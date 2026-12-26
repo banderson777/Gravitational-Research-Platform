@@ -23,6 +23,7 @@ require('./afs-reality-test.cjs');
 require('./afs-ranging-test.cjs');
 require('./afs-space-test.cjs');
 require('./lro-validation-test.cjs');
+require('./lro-campaign-test.cjs');
 const Warp = require('./dist/physics');
 const settings = { speed: .65, radius: 2.1, width: .37, compactness: .4 };
 const flat = { ...settings, model: 'flat', speed: 0 };

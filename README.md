@@ -2,6 +2,10 @@
 
 Exploring Warp Theory, Worm Holes, Gravity Wells, and their Effects
 
+## Seven-day LRO tracking campaign
+
+[Estimate orbit and clock errors](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/?lab=flight&source=campaign&v=86#afs-tx) on April 2–8, 2012. The [campaign analysis](research/lro-campaign.md) tests held-out measurements, next-day predictions and the orbit assumptions behind centimeter-level AFS simulations.
+
 ## LRO tracking validation
 
 [Compare LRO radio and laser observations](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/?lab=flight&source=lrocheck&v=85#afs-tx) with two lunar gravity models. The [reproducible study](research/lro-validation.md) tests the lunar clock term on held-out data and measures how simulated AFS positions respond to tracking discrepancies.

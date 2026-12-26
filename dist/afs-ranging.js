@@ -122,7 +122,7 @@ const AFSRanging=(()=>{
    const decay=Math.exp(-p.spacing/(3600*noise.correlation_h)),qvar=prior**2*(1-decay**2);
    const shrink=Float64Array.from({length:N},(_,i)=>Math.exp(-i*config.step/(3600*noise.correlation_h)));
    const samples=epochs.map(({counts},m)=>({time_s:m*p.spacing,ground:counts[0],cross:counts[1],laser:counts[2]}));
-   const obs=config.validation?(typeof module==='object'?require('./lro-validation'):LROValidation):null;
+   const obs=config.validation||config.campaign?(typeof module==='object'?require('./lro-validation'):LROValidation):null;
    const enu=obs?new Float64Array(3*N*T):null;
    const summary=[],trials=[],assisted=geometry.filter(g=>g.valid&&g.archived).length;
    const plans=[0,1,2,4,3,5,6,7,8].map(mask=>({mask})),technologyRows=[];
@@ -199,9 +199,10 @@ const AFSRanging=(()=>{
     if(!extra)summary.push(row);
     if(tech&&(mask===2||mask===7))technologyRows.push({...row,tech});
    }
-   const validation=obs?.reduce(config);
+   const validation=config.validation?obs.reduce(config):null;
+   const campaign=config.campaign?(typeof module==='object'?require('./lro-campaign'):LROCampaign).study(config,obs,geometry,issue,enu):null;
    if(validation)validation.stress=obs.stress(config,validation,geometry,issue,enu);
-   return {model:'afs-ranging-1',...(validation?{validation}:{}),totals,summary,samples,trace,trials,
+   return {model:'afs-ranging-1',...(validation?{validation}:{}),...(campaign?{campaign}:{}),totals,summary,samples,trace,trials,
     ...(space?{space:engine.report(technologyRows,{...totals,optical})}:{})};
   }
   return {orbit,record,run};
