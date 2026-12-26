@@ -15,20 +15,23 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   return fs.readFileSync(await d.path(),'utf8');
  }
  try{
-  await p.goto(process.env.RFURL+'?lab=flight&source=continuous&v=88#afs-tx');await wait();
+  await p.goto(process.env.RFURL+'?lab=flight&source=continuous&v=89#afs-tx');await wait();
   assert(await el('day').isEnabled());assert(await el('step').isDisabled());
   const d=JSON.parse(await file('arc-json')),v=d.experiment.tracking.continuous;
+  assert.equal(v.comparison[2].event_tests,8);
+  assert.equal(await el('arc-events').locator('tbody tr').count(),5);
+  assert.equal(await el('arc-model').inputValue(),'4');
   assert.equal(v.pairs.length,231);assert.equal(v.stress[1].geometry_bins,6);
-  for(const k of ['summary','daily','pairs','radio','forecast','trajectory','links','heights','stations','stress'])
+  for(const k of ['comparison','incidents','summary','daily','pairs','radio','forecast','trajectory','links','heights','stations','stress'])
    assert.equal((await file('arc-'+k)).trim().split('\n').length,v[k].length+1);
   assert.equal(await el('arc-score').locator('tbody tr').count(),5);
   await el('arc-metric').selectOption('gravity_ps');
   await click('arc-chart');assert.match(await el('arc-read').innerText(),/Gravity clock shift/);
-  if(process.env.PREVIEW)await el('arc').screenshot({path:process.env.PREVIEW+'arc88.png'});
+  if(process.env.PREVIEW)await el('arc').screenshot({path:process.env.PREVIEW+'arc89.png'});
   await click('arc-share');assert.match(await el('arc-message').innerText(),/Sign in/);
-  await el('arc-set-training').selectOption('60');await el('arc-set-pass_m').selectOption('1');
+  await el('arc-model').selectOption('1');await el('arc-set-training').selectOption('60');await el('arc-set-pass_m').selectOption('1');
   await el('day').selectOption('4');await el('n-trials').fill('2');await click('run');await wait();
-  const changed=JSON.parse(await file('arc-json'));assert.equal(changed.config.continuous.pass_m,1);
+  const changed=JSON.parse(await file('arc-json'));assert.equal(changed.config.continuous.pass_m,1);assert.equal(changed.config.continuous.repair,false);assert.equal(changed.config.continuous.degree,0);
   assert.equal(changed.experiment.tracking.continuous.stress[1].valid,0);
   await click('arc-save');await p.fill('#rn-title','Continuous LRO');await p.click('#rn-save');await p.waitForSelector('#rn-list summary');
   await p.goto(process.env.RFURL+'#afs-tx');await p.click('#rn-open');await p.click('#rn-list summary');await p.getByText('Replay & open',{exact:true}).click();await wait();

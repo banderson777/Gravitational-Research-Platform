@@ -163,7 +163,7 @@ function FlightView(){
  const openCorrections=p=>{
   reset();optical.hide();survey.clear();show();corrections.open(p);
  };
- const openContinuous=()=>openCorrections(LROContinuous.preset(AFSCorrections,AFSSpace,AFSReality,AFSRanging));
+ const openContinuous=()=>openCorrections(LROContinuous.preset(AFSCorrections,AFSSpace,AFSReality,AFSRanging,true));
  for(const id of ['cc-arc-open','cc-arc-jump'])document.getElementById(id).onclick=openContinuous;
  const openSurface=()=>openCorrections(LROSurface.preset(AFSCorrections,AFSSpace,AFSReality,AFSRanging));
  for(const id of ['cc-xo-open','cc-xo-jump'])document.getElementById(id).onclick=openSurface;

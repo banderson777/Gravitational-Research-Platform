@@ -280,7 +280,7 @@ function CorrectionView(){
    C.validate(p);
    for(const k of fields)$(k).value=p[k];fillNoise(p.noise);fillTracking(p.tracking,p.space);check.fill(p.validation);week.fill(p.campaign);surface.fill(p.surface);arc.fill(p.continuous);
    $('status').textContent='Loading the archived spacecraft ephemerides…';
-   const w=job=new Worker('correction-worker.js?v=88');
+   const w=job=new Worker('correction-worker.js?v=89');
    $('cancel').hidden=false;$('run').disabled=true;
    w.onerror=e=>{if(w===job){clear();$('status').textContent=e.message||'Could not load the correction study.';}};
    w.onmessage=({data:a})=>{
@@ -306,7 +306,7 @@ function CorrectionView(){
   open(p);
  };
  $('cancel').onclick=()=>{clear();$('status').textContent='Calculation stopped.';};
- $('reset').onclick=()=>open(arc.active()?LROContinuous.preset(C,S,R,G):surface.active()?LROSurface.preset(C,S,R,G):week.active()?LROCampaign.preset(C,S,R,G):check.active()?LROValidation.preset(C,S,R,G):$('network').value==='space'?{...C.defaults,interval:120,...S.preset('frontier',R,G)}:{...C.defaults,noise:R.defaults,tracking:G.defaults});
+ $('reset').onclick=()=>open(arc.active()?LROContinuous.preset(C,S,R,G,true):surface.active()?LROSurface.preset(C,S,R,G):week.active()?LROCampaign.preset(C,S,R,G):check.active()?LROValidation.preset(C,S,R,G):$('network').value==='space'?{...C.defaults,interval:120,...S.preset('frontier',R,G)}:{...C.defaults,noise:R.defaults,tracking:G.defaults});
  $('full').onclick=()=>$('json').click();
  $('noisecsv').onclick=()=>download('simulated-cadence',data.experiment.sweep);
  $('trialcsv').onclick=()=>download('trials',data.experiment.trials);

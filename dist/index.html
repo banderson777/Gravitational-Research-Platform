@@ -153,16 +153,16 @@
 <script defer src="lro-validation.js?v=85"></script>
 <script defer src="lro-campaign.js?v=86"></script>
 <script defer src="lro-surface.js?v=87"></script>
-<script defer src="lro-continuous.js?v=88"></script>
-<script defer src="continuous-view.js?v=88"></script>
+<script defer src="lro-continuous.js?v=89"></script>
+<script defer src="continuous-view.js?v=89"></script>
 <script defer src="surface-view.js?v=87"></script>
 <script defer src="campaign-view.js?v=86"></script>
 <script defer src="lro-view.js?v=85"></script>
 <script defer src="afs-ranging.js?v=88"></script>
 <script defer src="afs-reality.js?v=84"></script>
 <script defer src="afs-corrections.js?v=88"></script>
-<script defer src="correction-view.js?v=88"></script>
-<script defer src="flight-view.js?v=88"></script>
+<script defer src="correction-view.js?v=89"></script>
+<script defer src="flight-view.js?v=89"></script>
 <script defer src="afs-cable-view.js?v=81"></script>
 <script defer src="research-notebook.js"></script>
 <script defer src="lab-optics.js"></script>
@@ -300,7 +300,7 @@
    <form id="cc-form">
     <fieldset id="cc-arc-input" hidden>
      <small>LRO &nbsp; / &nbsp; 2–8 APRIL 2012</small>
-     <p>Fit one week of continuous position and velocity corrections relative to SPICE. Estimate antenna offsets, drift and pass biases from radio ranges while tying the orbit to LOLA heights and surface crossings.</p>
+     <p>Fit a continuous correction to the reconstructed SPICE orbit. Compare the central lunar field with GRAIL gravity gradients and inspect tracking events at White Sands and Kiruna. The fit also uses LOLA heights and crossovers.</p>
      <div class="fl-fields" id="cc-arc-fields"></div>
      <p>The fit fraction applies to each day’s radio bins per antenna and polar passes. Larger acceleration allowances let the orbit depart further from the gravity model. A separate forecast withholds April 8 entirely.</p>
      <div class="hb-actions"><button>Estimate orbit</button><button type="button" id="cc-arc-exit">Inspect surface crossings</button></div>
@@ -361,6 +361,23 @@
      <p id="cc-arc-scope"></p>
      <div id="cc-arc-cards"></div>
      <p id="cc-arc-note"></p>
+     <div id="cc-arc-diagnosis" hidden>
+      <h4>Do the corrections improve the orbit?</h4>
+      <p id="cc-arc-verdict"></p>
+      <div id="cc-arc-models" class="fl-scroll"></div>
+      <p>RMS errors in meters. The regular test omits all flagged events, including bins with a mix of affected and unaffected records. The event test scores the same bins across each row, even for screening alone. The April 8 forecast withholds the final day from calibration.</p>
+      <h4>What changed in the tracking records?</h4>
+      <div id="cc-arc-events" class="fl-scroll"></div>
+      <p id="cc-arc-detail"></p>
+      <details><summary>How the lab diagnoses each event</summary>
+       <p>White Sands shows two abrupt range jumps. Valid Doppler counts span the first jump and give a 25,778.53 m correction. The second jump crosses a Doppler validity gap. The lab tests the first correction again without recalibrating it.</p>
+       <p>Kiruna shows two displaced passes with no observed transition. The lab estimates a separate offset and linear drift from early bins. Range and Doppler slopes below are diagnostics across the whole event. The physical causes remain unconfirmed. The last column shows the largest modeled path change for a ±1 s time tag error. This cannot account for the full size of the four sustained events.</p>
+       <p>On April 8 a single invalid-Doppler range spike occurred inside a retained bin. Repair drops only that record and recomputes the median. The forecast does not fit any April 8 data.</p>
+       <div id="cc-arc-carrier" class="fl-scroll"></div>
+      </details>
+      <p><a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/lro-diagnostics.md" target="_blank" rel="noopener">Data, methods and limitations</a> · <a href="https://pgda.gsfc.nasa.gov/products/50" target="_blank" rel="noopener">NASA GRGM1200A</a></p>
+      <h4>Orbit fit comparison</h4>
+     </div>
      <div id="cc-arc-score" class="fl-scroll"></div>
      <p>All errors are in meters. The first four rows use the same withheld observations. The last row fits only April 2–7 and scores April 8 without updates. A station first observed on April 8 has no prior calibration.</p>
      <div class="hb-row"><h4>Seven-day trajectory</h4><label>Trace<select id="cc-arc-metric">
@@ -381,7 +398,7 @@
      <small>02 &nbsp; / &nbsp; AFS SENSITIVITY</small>
      <h3 id="cc-arc-live"></h3>
      <div id="cc-arc-impact" class="fl-scroll"></div>
-     <p>Daily and continuous tests inject the corresponding withheld White Sands discrepancy into one visible link at a time. Orbit shift applies the projected orbit and clock correction to every usable LRO epoch. This last row uses a different sample. No LRO AFS fixes were measured.</p>
+     <p>The residual tests inject the corresponding withheld White Sands discrepancy into one visible link at a time. Orbit shift applies the projected orbit and clock correction to every usable LRO epoch. This last row uses a different sample. No LRO AFS fixes were measured.</p>
      <p><a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/lro-continuous.md" target="_blank" rel="noopener">Methods and reproduction</a> · <a href="https://pds-geosciences.wustl.edu/missions/lro/rss.htm" target="_blank" rel="noopener">PDS tracking data</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6417890/" target="_blank" rel="noopener">LRO orbit determination</a></p>
      <div id="cc-arc-actions" class="hb-actions"></div>
      <p id="cc-arc-message" role="status"></p>

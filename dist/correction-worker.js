@@ -4,7 +4,7 @@ importScripts('gravity-data.js','gravity.js','astronomy.browser.min.js','lunar.j
 let LRODaily;
 onmessage=async({data})=>{
  try{
-  if(data.continuous)importScripts('lro-reference.js?v=88','lro-continuous.js?v=88');
+  if(data.continuous)importScripts('lro-reference.js?v=88','lro-continuous.js?v=89','lro-events.js?v=89','lro-gradients.js?v=89');
   if(data.surface||data.continuous)importScripts('lro-validation.js?v=85','lro-campaign.js?v=86','lro-surface.js?v=87','lro-surface-data.js?v=87');
   if(data.campaign){
    importScripts('lro-validation.js?v=85','lro-campaign.js?v=86','lro-campaign-data.js?v=86');
