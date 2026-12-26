@@ -55,7 +55,7 @@
 <script defer src="noise/GW170814-L1.js"></script>
 <script defer src="noise/GW170814-V1.js"></script>
 <script defer src="network-view.js"></script>
-<script defer src="cloud.js"></script>
+<script defer src="cloud.js?v=92"></script>
 <script defer src="accounts.js"></script>
 <script defer src="spacetime.js"></script>
 <script defer src="spacetime-view.js"></script>
@@ -164,7 +164,9 @@
 <script defer src="correction-view.js?v=91"></script>
 <script defer src="flight-view.js?v=91"></script>
 <script defer src="afs-cable-view.js?v=91"></script>
-<script defer src="research-notebook.js?v=91"></script>
+<link rel="stylesheet" href="notebook.css?v=92">
+<script defer src="notebook-projects.js?v=92"></script>
+<script defer src="research-notebook.js?v=92"></script>
 <script defer src="lab-optics.js"></script>
 <script defer src="lab-tools.js"></script>
 <script defer src="sweep.js"></script>
@@ -239,20 +241,35 @@
 <dialog id="rn-dialog" aria-labelledby="rn-heading">
   <div class="help-head"><h2 id="rn-heading">Research notebook</h2><button id="rn-close">Close</button></div>
   <div class="rn-actions"><button id="rn-account">Guest · Sign in</button><button id="rn-resume" hidden>Resume draft experiment</button></div>
-  <p id="rn-context"></p>
+  <div class="rn-projects">
+    <label>Project<select id="rn-project" aria-label="Filter by project"></select></label>
+    <div class="rn-actions">
+      <button id="rn-new">New project</button><button id="rn-rename" hidden>Rename</button>
+      <button id="rn-unfile" hidden>Remove project</button>
+      <button id="rn-project-export" hidden>Export project</button><button id="rn-project-share" hidden>Share project</button>
+    </div>
+  </div>
+  <form id="rn-editor" hidden>
+    <label>Project name<input id="rn-name" maxlength="80" required autocomplete="off" placeholder="e.g. Crisium altitude study"></label>
+    <button id="rn-create">Create project</button><button type="button" id="rn-cancel">Cancel</button>
+  </form>
+  <p id="rn-status" role="status"></p>
   <div class="rn-layout">
     <section>
+      <h3>Record an experiment</h3>
+      <p id="rn-context"></p>
       <form id="rn-form" autocomplete="off">
+        <label>Save to<select id="rn-destination"></select></label>
         <label>Entry title<input id="rn-title" maxlength="120" required></label>
         <label>Question or hypothesis<textarea id="rn-question" maxlength="3000" rows="2"></textarea></label>
         <label>Results and limitations<textarea id="rn-notes" maxlength="6000" rows="4"></textarea></label>
         <label>References<input id="rn-source" maxlength="1000"></label>
         <div class="rn-actions"><button id="rn-save" type="submit">Save new entry</button><button id="rn-clear" type="button">New draft</button></div>
       </form>
-      <p id="rn-status" role="status"></p>
     </section>
     <section>
-      <h3>Saved entries</h3>
+      <div class="rn-actions"><h3 id="rn-count">Saved entries</h3><button id="rn-compare" disabled>Compare (0/2)</button><button id="rn-reset-pair" hidden>Clear</button></div>
+      <p id="rn-selection" aria-live="polite">Select two entries to compare their results and settings.</p>
       <input type="search" id="rn-search" autocomplete="off" aria-label="Search saved entries" placeholder="Search notes, labs and references">
       <div id="rn-list"></div>
       <div class="rn-actions"><button id="rn-export">Export notebook</button><button id="rn-import">Import JSON</button></div>
@@ -260,6 +277,12 @@
       <p id="rn-policy">Guest entries and drafts stay in this browser. JSON exports contain unencrypted saved entries. Save your draft before exporting. Imports merge without replacing entries.</p>
     </section>
   </div>
+</dialog>
+<dialog id="rn-comparison" aria-labelledby="rn-comparison-title">
+  <div class="help-head"><h2 id="rn-comparison-title">Compare experiments</h2><button id="rn-done">Close</button></div>
+  <div class="rn-actions"><button id="rn-swap">Swap A and B</button><button id="rn-diff">Export comparison JSON</button></div>
+  <p>Change is B minus A for matching numerical results. Check the method, units and assumptions before interpreting differences.</p>
+  <div id="rn-table" tabindex="0" role="region" aria-label="Side-by-side results"></div>
 </dialog>
 <section id="directory" hidden aria-labelledby="dir-title">
  <div class="dir-top"><div><small id="dir-counter"></small><h1 id="dir-title" tabindex="-1">Laboratory directory</h1></div>

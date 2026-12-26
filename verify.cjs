@@ -28,6 +28,7 @@ require('./lro-surface-test.cjs');
 require('./lro-continuous-test.cjs');
 require('./lro-diagnostics-test.cjs');
 require('./lab-guides-test.cjs');
+require('./notebook-projects-test.cjs');
 const Warp = require('./dist/physics');
 const settings = { speed: .65, radius: 2.1, width: .37, compactness: .4 };
 const flat = { ...settings, model: 'flat', speed: 0 };

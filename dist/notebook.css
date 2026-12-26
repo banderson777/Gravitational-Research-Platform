@@ -1,0 +1,58 @@
+#rn-dialog,#rn-comparison{width:min(1110px,96vw);max-height:92dvh;padding:22px;color:var(--white);background:var(--panel);border:1px solid #39526b;border-radius:16px;overflow:auto}
+#rn-comparison::backdrop{background:#030916e6}
+#rn-dialog [hidden]{display:none!important}
+#rn-dialog .rn-actions,#rn-comparison .rn-actions{align-items:center}
+#rn-dialog .rn-actions h3{margin-right:auto}
+#rn-dialog .rn-projects,#rn-editor{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:14px 0 0;padding:14px 16px;background:#142337;border:1px solid #304560;border-radius:12px}
+#rn-dialog .rn-projects label,#rn-dialog #rn-editor label{flex:1;min-width:min(230px,100%);margin:0;color:var(--mint);font-weight:600}
+#rn-dialog select{background:#0a1322;color:#deebfb;width:100%;min-width:0;min-height:39px;border:1px solid #384e69;border-radius:7px;padding:8px 10px;overflow:hidden;text-overflow:ellipsis;font:inherit}
+#rn-dialog label{grid-template-columns:minmax(0,1fr)}
+#rn-dialog section{min-width:0}
+#rn-dialog button,#rn-comparison button{min-height:36px;border-radius:8px;padding:8px 12px}
+#rn-dialog :is(#rn-new,#rn-compare,#rn-save,#rn-project-share,#rn-create){color:#9ef7e8;background:#153842;border:1px solid #306365}
+#rn-dialog #rn-save,#rn-dialog #rn-compare:enabled{color:#052431;background:var(--mint);font-weight:650}
+#rn-dialog button:disabled{opacity:.58}
+#rn-dialog #rn-unfile{color:#ffbfaa}
+#rn-dialog #rn-selection,#rn-dialog #rn-policy,#rn-dialog #rn-context{font-size:.82rem;line-height:1.5}
+#rn-dialog #rn-list{max-height:43dvh;min-height:96px;scrollbar-color:#3e566e #0a1323}
+#rn-dialog .rn-entry{display:grid;grid-template-columns:22px minmax(0,1fr);gap:9px;border-bottom:1px solid #2b3c53;padding:3px 4px;align-items:start}
+#rn-dialog .rn-entry:has(input:checked){background:#153040}
+#rn-dialog .rn-entry input[type=checkbox]{width:17px;height:17px;accent-color:var(--mint);margin:14px 0 0;cursor:pointer}
+#rn-dialog .rn-entry details{border:none;margin:0}
+#rn-dialog .rn-entry summary{cursor:pointer;font-weight:600}
+#rn-dialog summary small{display:block;margin:4px 0 0 17px;font-size:.76rem;color:#9fbad5;font-weight:400}
+#rn-dialog #rn-status:empty{display:none}
+#rn-comparison p{margin:10px 0 14px;color:#b6cae2;font-size:.86rem}
+#rn-table{overflow:auto;max-height:61dvh;border:1px solid #31485e;border-radius:10px}
+#rn-table table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;text-align:left;font-size:.88rem}
+#rn-table td,#rn-table th{padding:10px 12px;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap;border-bottom:1px solid #2a3d55}
+#rn-table th{color:#b7cde3;font-weight:600}
+#rn-table thead th{position:sticky;top:0;background:#22354d;color:white;z-index:1}
+#rn-table thead th:first-child{width:19%}
+#rn-table thead th:last-child{width:16%}
+#rn-table th[colspan]{background:#133639;color:var(--mint)}
+#rn-table td:nth-child(2){background:#17283d}
+#rn-table td:nth-child(3){background:#19233b}
+#rn-table td:last-child{color:#92f1df;font-family:var(--mono)}
+#rn-table summary{cursor:pointer}
+#rn-table pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:780px){
+ #rn-dialog,#rn-comparison{padding:13px}
+ #rn-dialog .rn-projects,#rn-dialog #rn-editor{padding:10px;gap:9px}
+ #rn-dialog button,#rn-comparison button{padding:7px 9px;font-size:.8rem}
+ #rn-dialog .rn-actions{gap:6px}
+ #rn-dialog .rn-layout{gap:16px}
+ #rn-dialog .rn-layout:has(#rn-list .rn-entry) section:last-child{grid-row:1}
+ #rn-dialog #rn-list{max-height:35dvh}
+ #rn-table td,#rn-table th{padding:8px 6px;font-size:.78rem}
+ #rn-table table,#rn-table tbody{display:block;min-width:0}
+ #rn-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.87fr)}
+ #rn-table thead{display:block;position:sticky;top:0;z-index:1}
+ #rn-table thead th{position:static}
+ #rn-table thead th:first-child{display:none}
+ #rn-table thead th:last-child{width:auto}
+ #rn-table tbody th{grid-column:1/-1;padding:5px 6px}
+ #rn-table td{min-width:0}
+ #rn-table td:last-child{font-size:.73rem}
+ #rn-comparison h2{font-size:1.2rem}
+}

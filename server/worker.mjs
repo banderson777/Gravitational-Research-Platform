@@ -107,7 +107,7 @@ async function api(request,env,path){
   if(path==='list'){
     const [history,inbox,outbox]=await env.DB.batch([
       sql('SELECT revision,saved FROM revisions WHERE owner=? ORDER BY saved DESC LIMIT 20',owner),
-      ...['recipient','sender'].map(side=>sql('SELECT s.id,s.created,r.handle,json_extract(s.entry,\'$.title\') AS title FROM shares s JOIN researchers r ON s.'+
+      ...['recipient','sender'].map(side=>sql('SELECT s.id,s.created,r.handle,json_extract(s.entry,\'$.title\') AS title,json_extract(s.entry,\'$.mode\') AS kind FROM shares s JOIN researchers r ON s.'+
         (side==='sender'?'recipient':'sender')+'=r.owner WHERE s.'+side+'=? ORDER BY created DESC',owner))
     ]);
     return reply({history:history.results,inbox:inbox.results,outbox:outbox.results});
@@ -115,21 +115,44 @@ async function api(request,env,path){
   if(path==='share'){
     const e=body.entry;
     if(!validName(body.to)||body.to===user.handle||typeof e?.title!=='string'||!e.title.trim()||
-       e.title.length>120||typeof e.mode!=='string'||JSON.stringify(e).length>150000)fail('Check the recipient and entry.');
+       e.title.length>120||typeof e.mode!=='string')fail('Check the recipient and entry.');
+    const project=e.mode==='project-v1',payload=JSON.stringify(e);
+    if(project){
+      if(e.title.length>80||!Array.isArray(e.entries)||!e.entries.length||e.entries.length>200||
+         payload.length>1000200||e.entries.some(v=>typeof v?.title!=='string'||typeof v.mode!=='string'||v.mode==='project-v1'||v.projectId!==undefined))
+        fail('Invalid project or project too large.');
+    }else if(payload.length>150000)fail('Entry too large.');
     const recipient=await sql('SELECT owner FROM researchers WHERE handle=?',body.to).first();
     if(!recipient)fail('Recipient not found. Check the research user ID.',404);
-    const result=await sql('INSERT INTO shares SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM shares WHERE sender=?)<100 AND (SELECT count(*) FROM shares WHERE recipient=?)<200',
-      crypto.randomUUID(),owner,recipient.owner,now,JSON.stringify(e),owner,recipient.owner).run();
-    if(!result.meta.changes)fail('Share limit reached. Remove older shares first.',409);
+    // Keep the inbox small. The server-generated share ID is the only object locator.
+    const id=crypto.randomUUID();
+    const descriptor=project?JSON.stringify({title:e.title,mode:e.mode}):payload;
+    if(project)await env.BUCKET.put('project-shares/'+id,payload);
+    let result;
+    try{
+      result=await sql('INSERT INTO shares SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM shares WHERE sender=?)<100 AND (SELECT count(*) FROM shares WHERE recipient=?)<200',
+        id,owner,recipient.owner,now,descriptor,owner,recipient.owner).run();
+      if(!result.meta.changes)fail('Share limit reached. Remove older shares first.',409);
+    }catch(error){
+      if(project)await env.BUCKET.delete('project-shares/'+id);
+      throw error;
+    }
     return reply({ok:true});
   }
   if(path==='receive'){
     const row=await sql('SELECT entry FROM shares WHERE id=? AND recipient=?',body.id,owner).first();
     if(!row)fail('This share is unavailable.',404);
-    return reply({entry:JSON.parse(row.entry)});
+    const entry=JSON.parse(row.entry);
+    if(entry.mode==='project-v1'){
+      const file=await env.BUCKET.get('project-shares/'+body.id);
+      if(!file)fail('This project is unavailable.',404);
+      return reply({entry:await file.json()});
+    }
+    return reply({entry});
   }
   if(path==='remove'){
-    await sql('DELETE FROM shares WHERE id=? AND (sender=? OR recipient=?)',body.id,owner,owner).run();
+    const result=await sql('DELETE FROM shares WHERE id=? AND (sender=? OR recipient=?)',body.id,owner,owner).run();
+    if(result.meta.changes)await env.BUCKET.delete('project-shares/'+body.id);
     return reply({ok:true});
   }
   fail('Unknown operation.',404);

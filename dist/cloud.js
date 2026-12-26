@@ -165,11 +165,17 @@ function CloudAccounts(){
     };
   }
   function share(entry){
-    show('Share selected entry');
+    const project=entry.mode==='project-v1';
+    show(project?'Share project':'Share selected entry');
     element('strong',entry.title);
     element('p','The recipient can view and copy this snapshot, including notes, references, measurements and settings. Shared copies are readable by the server. Revoking stops future access to the share. Copies already saved remain.');
+    if(project){
+      element('p','All '+entry.entries.length+' saved entries are included, even when search hides some. Later edits stay private.');
+      const preview=element('details');element('summary','Included experiments',preview);
+      for(const e of entry.entries)element('p',e.title+' · '+new Date(e.date).toLocaleString(),preview);
+    }
     const id=input(box,'Recipient research user ID','share-to');
-    button('Share entry',async()=>{
+    button(project?'Share project':'Share entry',async()=>{
       const to=id.value.trim().toLowerCase();
       await call('share',{to,entry});show('Shared with '+to);element('p','Manage access from your account under Sent.');
     }).id='send-share';
@@ -205,16 +211,24 @@ function CloudAccounts(){
             s.data=data;s.revision=result.revision;apply();dialog.close();
           },row);
         }else{
-          element('span',item.title+' · '+(kind==='inbox'?'from ':'to ')+item.handle+' · '+date,row);
+          element('span',(item.kind==='project-v1'?'Project · ':'')+item.title+' · '+(kind==='inbox'?'from ':'to ')+item.handle+' · '+date,row);
           if(kind==='inbox')button('Review',async()=>{
             const {entry}=await call('receive',{id:item.id});
             show('From '+item.handle);element('strong',item.title);
-            if((entry.mode==='lun-mode'||entry.mode==='rf-mode'||entry.mode==='hil-mode'||entry.mode==='tx-mode')&&typeof entry.result==='string')element('p',entry.result);
-            for(const field of ['question','notes','source'])if(typeof entry[field]==='string')element('p',entry[field]);
-            const details=element('details');element('summary','Experiment settings',details);
-            element('pre',JSON.stringify(entry.run,null,2),details);
-            button('Copy to notebook',async()=>{
-              ResearchNotebook.importShared(entry);await pending;dialog.close();
+            const project=entry.mode==='project-v1';
+            const entries=project?ResearchNotebook.reviewProject(entry):[entry];
+            if(project)element('p',entries.length+' saved experiments. Copy this snapshot to your notebook to compare or replay them.');
+            for(const e of entries){
+              const parent=project?element('details'):box;
+              if(project)element('summary',e.title+' · '+new Date(e.date).toLocaleString(),parent);
+              if(typeof e.result==='string')element('p',e.result,parent);
+              for(const field of ['question','notes','source'])if(typeof e[field]==='string'&&e[field])element('p',e[field],parent);
+              if(e.readings?.length)element('pre',JSON.stringify(e.readings,null,2),parent);
+              const details=element('details',undefined,parent);element('summary','Experiment settings',details);
+              element('pre',JSON.stringify(e.run,null,2),details);
+            }
+            button(project?'Copy project':'Copy to notebook',async()=>{
+              ResearchNotebook.importShared(entry,item.id);await pending;dialog.close();
               if(!$('rn-dialog').open)$('rn-open').click();
             });
             button('Back',dashboard);

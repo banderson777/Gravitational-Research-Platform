@@ -52,6 +52,8 @@ The tracking records come from LRO. The AFS position fixes are simulated. A smal
 
 ## Save and share your work
 
+In **Research notebook**, choose **New project** to group experiments. Select two entries and choose **Compare** to see results side by side. **Share project** sends a read-only snapshot of the entire selected project to a research ID. See [Projects and comparisons](#projects-and-comparisons) for a lunar example.
+
 - **Guest.** Entries stay in the current browser profile. Use **Research notebook** → **Export notebook** before clearing browser data or changing devices. Use **Import JSON** to restore entries. Notebook exports contain readable research.
 - **Hosted account.** Select **Sign in** on the hosted site, sign in with ChatGPT and choose a research ID and a notebook password of at least 14 characters. Keep the recovery code separately. Import guest entries explicitly and wait for **Syncing…** to clear. See [server accounts](#server-accounts) for backups and recovery.
 - **Sharing.** Expand a saved entry and choose **Share** to send a read-only snapshot to another research ID. Review the contents first. For reproducibility, keep the lab's numerical exports alongside the [notebook](#research-notebook). Replay can recalculate results from saved settings.
@@ -861,6 +863,19 @@ The browser derives a non-extractable AES-256-GCM key with PBKDF2-HMAC-SHA-256, 
 Run `node verify.cjs` for numerical checks. With Playwright installed, `node development-browser-test.cjs` exercises local accounts, encrypted restore in a fresh browser context, draft recovery, replay, exports and mobile layout. Set `EDGE` to a Chromium executable if needed.
 
 ## Research notebook
+
+### Projects and comparisons
+
+1. Open [Gravity wells](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#lab/crisium), choose **Moon · Crisium basin** and **Regional detail**, and set the altitude to 25 km. Open **Research notebook**, choose **New project**, name it *Crisium basin* and select **Create project**. Verify **Save to**, enter *Crisium at 25 km* as the title and select **Save new entry**.
+2. Close the notebook, change only altitude to 100 km, and save a second entry in that project. To organize older entries, choose **All entries**, expand an entry and use **Move to**. **Remove project** moves its entries to **Unfiled**. Entries from earlier notebook versions also start in **Unfiled**.
+3. Check the 25 km entry first and the 100 km entry second. Select **Compare**. For the default degree 64 and probe at 17° N, 59° E, the selected gravity anomaly falls by about 108 mGal. **Swap A and B** reverses the sign. Selections persist across searches and project filters.
+4. Inspect changed settings, questions, notes and references. **Export comparison JSON** includes both entries and the comparison. Numerical changes use B minus A for matching quantities and units. A dash means no comparable value is available. Gravity, orbital and development readings are recalculated from saved inputs using the current model. Other labs can include recorded summaries and displayed readings at their original precision. Older entries may have only settings and notes. Check the original lab exports for full precision.
+
+Use **Export project** to transfer a single project or **Export notebook** to back up all projects and unfiled entries. **Import JSON** accepts both and keeps earlier notebook files compatible. Exports are readable by anyone with the file.
+
+To share, unlock your hosted account, select a project and choose **Share project**. Review **Included experiments** and enter the recipient’s research ID. The snapshot includes every saved entry in that project, including entries hidden by a search. It excludes unsaved drafts and other projects. Shared contents are readable by the server and the recipient. The recipient can choose **Account → Shared with me → Review → Copy project** to save an independent copy. Later edits stay private. Use **Account → Sent → Revoke** to stop future access. Copies already saved remain available.
+
+### Saving and replaying entries
 
 Open **Research notebook** from the simulator workspace bar. Enter a title, question or hypothesis, results and limitations, and references. **Save new entry** records a timestamp and the active workspace. The notebook preserves prior entries when you revise a hypothesis. Expand a saved title to review its contents or remove it. You can undo the most recent removal in the current tab.
 
