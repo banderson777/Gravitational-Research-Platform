@@ -259,9 +259,23 @@ export default {
     }
     const file=pathname==='/'?'/index.html':pathname;
     if(!Object.hasOwn(assets,file)||!['GET','HEAD'].includes(request.method))return new Response('Not found',{status:404});
-    const [mime,encoded,direct]=assets[file];
-    const stream=direct?encoded:new Blob([Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))])
+    const [mime,encoded,direct,planes]=assets[file];
+    let stream=direct?encoded:new Blob([Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))])
       .stream().pipeThrough(new DecompressionStream('gzip'));
+    if(planes&&request.method==='GET'){
+      const [prefix,sizes,suffix]=planes;
+      const bytes=new Uint8Array(await new Response(stream).arrayBuffer()),n=bytes.length/5;
+      const data={};
+      let k=0;
+      for(const [id,length] of sizes){
+        const values=data[id]=new Array(length);
+        for(let i=0;i<length;i++,k++){
+          const top=bytes[k+4*n];
+          values[i]=bytes[k]+256*(bytes[k+n]+256*(bytes[k+2*n]+256*(bytes[k+3*n]+256*(top>=128?top-256:top))));
+        }
+      }
+      stream=prefix+JSON.stringify(data)+suffix;
+    }
     return new Response(request.method==='HEAD'?null:stream,{headers:{'Content-Type':mime+'; charset=utf-8',
       'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-cache'}});
   }

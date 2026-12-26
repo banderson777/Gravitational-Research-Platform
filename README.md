@@ -12,6 +12,8 @@ Use this browser laboratory to explore how gravity affects clocks, orbits, light
 
 ## Quick start
 
+Select [Quick start](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#quick-start) and **Start walkthrough** to try the lunar basin example below. The guide highlights each control or reading. **Locate** brings the current step back into view. Minimize the guide to inspect a plot, or exit with **×**. Examples change the current settings, so save work in progress first. Completed walkthroughs are marked in this browser. Save the actual results separately in the notebook.
+
 **How does altitude change the gravity signal above a lunar basin?** Try this in a browser as a guest. You need no installation, account or special equipment.
 
 1. Open [Gravity wells](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#gravity-wells). Under **Explore**, select **Moon · Crisium basin**, then **Regional detail**.
@@ -22,7 +24,7 @@ Use this browser laboratory to explore how gravity affects clocks, orbits, light
 
 ## Choose a laboratory
 
-Use the workspace buttons on the [home page](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/). The links below lead to instructions for each activity.
+Select [Browse labs](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#labs) and choose a topic or search for a capability such as *clock drift*, *LRO* or *wormholes*. Each entry describes an experiment. **Open lab** takes you to its controls. **Walkthrough** starts a guided example. Some studies need time to download data or calculate results. Hardware walkthroughs leave connecting and operating equipment to you.
 
 | What would you like to investigate? | Where to start |
 | --- | --- |
@@ -36,7 +38,7 @@ Use the workspace buttons on the [home page](https://gravitational-research-plat
 
 ### Try a mission data comparison
 
-1. Open the [LRO tracking laboratory](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/?lab=flight&source=continuous&v=89#afs-tx) and wait for the seven-day study to finish. From the home page, use **Cabled TX** → **Continuous LRO orbit**. This analysis runs in software.
+1. Open the [LRO tracking laboratory](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/?lab=flight&source=continuous&v=89#afs-tx) and wait for the seven-day study to finish. From **Browse labs**, search for **Continuous LRO orbit** and select **Open lab**. This analysis runs in software.
 2. Under **Do the corrections improve the orbit?**, compare **Central + repair** with **GRGM1200A + repair**. Both use the same tracking corrections. **Radio RMS** summarizes errors on withheld measurements throughout the week. **Forecast RMS** tests April 8 after fitting only April 2–7. RMS means root mean square. Lower values mean closer agreement with the selected observations.
 3. Check both columns. With the default settings the higher-resolution gravity model improves the forecast but slightly worsens the ordinary radio fit. Open **How the lab diagnoses each event** to inspect the evidence, or download **Gravity CSV** and **Events CSV** to analyze it yourself.
 

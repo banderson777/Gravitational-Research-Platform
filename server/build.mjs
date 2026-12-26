@@ -13,8 +13,21 @@ for(const filename of fs.readdirSync('dist',{recursive:true})){
   if(name!=='afs-stability.py'&&name!=='afs-sync.py'&&name!=='afs-cable.py'&&name!=='afs-sdr.py'&&!/^(?:(?:benchmarks|noise)\/)?[\w.-]+\.(html|css|js|csv|json)$/.test(name))continue;
   let bytes=fs.readFileSync('dist/'+name);
   if(name==='index.html')bytes=Buffer.from(bytes.toString().replace('<head>','<head>\n<meta name="research-server" content="1">'));
+  // Transpose the signed 40-bit ephemeris samples into byte planes so gzip
+  // can compress their slowly changing high bytes. Preserve the JS wrapper.
+  if(name==='moon-samples.js'){
+    const src=bytes.toString('utf8'),i=src.indexOf('{'),j=src.lastIndexOf('}')+1;
+    const data=JSON.parse(src.slice(i,j)),rows=Object.entries(data),values=Object.values(data).flat();
+    if(JSON.stringify(data)!==src.slice(i,j)||!values.every(Number.isSafeInteger))throw Error('Unexpected MoonSamples format');
+    const buf=Buffer.alloc(5*values.length);
+    values.forEach((v,k)=>buf.writeIntLE(v,5*k,5));
+    const planes=buf.map((_,k)=>buf[5*(k%values.length)+Math.floor(k/values.length)]);
+    assets['/'+name]=[types.js,gzipSync(planes,{level:9}).toString('base64'),false,
+      [src.slice(0,i),rows.map(([key,v])=>[key,v.length]),src.slice(j)]];
+    continue;
+  }
   // Already encoded spectra and SPICE vectors compress better directly in the Worker archive.
-  const direct=['moon-samples.js','afs-fleet-data.js','afs-nac-data.js'].includes(name)||name==='afs-spice-week.js'||name==='afs-spice-index.js'||name.startsWith('noise/');
+  const direct=['afs-fleet-data.js','afs-nac-data.js'].includes(name)||name==='afs-spice-week.js'||name==='afs-spice-index.js'||name.startsWith('noise/');
   assets['/'+name]=direct?[types[name.split('.').at(-1)],bytes.toString('utf8'),true]:
     [types[name.split('.').at(-1)],gzipSync(bytes,{level:9}).toString('base64')];
 }

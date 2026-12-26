@@ -1,0 +1,72 @@
+'use strict';
+// Run with Playwright, RFURL set to the preview root and optional EDGE executable.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const {tours}=require('./dist/lab-guides');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.EDGE});
+ try{
+  const p=await browser.newPage({viewport:{width:1320,height:820}});
+  p.setDefaultTimeout(20000);
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  const click=id=>p.click('#'+id);
+  const read=id=>p.textContent('#'+id);
+  const step=target=>p.waitForSelector('body:has(#'+target+'.guided-focus) #coach-next:enabled');
+  await p.goto(new URL('/#quick-start',process.env.RFURL).href,{waitUntil:'domcontentloaded'});
+  await p.waitForSelector('#directory[open]');
+  assert.equal(await p.locator('.dir-row').count(),tours.length);
+  await p.fill('#dir-query','ZZZmissing');
+  assert.equal(await read('dir-count'),'0 experiments');
+  await click('dir-reset');
+  await p.fill('#dir-query','LRO anomalies');
+  assert(await p.isVisible('.dir-go[data-lab-id="cc-arc"]'));
+  await click('dir-reset');
+  await click('dir-start');
+  await step('grav-readings');
+  assert.match(await read('grav-readings'),/231\.18/);
+  await click('coach-mini');
+  assert(await p.isHidden('#coach-body'));
+  await click('coach-mini');
+  await click('coach-next');
+  await step('grav-readings');
+  assert.match(await read('grav-readings'),/123\.26/);
+  await click('coach-back');
+  await step('grav-readings');
+  assert.equal(await p.inputValue('#grav-height'),'25');
+  for(const target of ['grav-readings','grav-clock','grav-json']){
+   await click('coach-next');await step(target);
+  }
+  await click('coach-next');
+  assert(await p.isHidden('#coach'));
+  await click('grav-log');
+  await p.fill('#rn-title','Directory guest check');
+  await click('rn-save');
+  await p.waitForSelector('#rn-list summary');
+  await click('rn-close');
+  await click('dir-open');
+  await p.click('.dir-go[data-lab-id="bh"]');
+  assert(await p.isHidden('#coach'));
+  assert.equal(await read('dir-current'),'Black holes');
+  await p.setViewportSize({width:390,height:844});
+  await click('dir-quick');
+  await p.selectOption('#dir-topic','6');
+  assert.equal(await p.locator('.dir-row').count(),tours.filter(t=>t.group===6).length);
+  await p.click('.dir-guide[data-lab-id="bh"]');
+  await step(tours.find(t=>t.id==='bh').steps[0].target);
+  for(const id of ['coach','observatory'])assert(await p.locator('#'+id).evaluate(e=>e.scrollWidth<=e.clientWidth+1),id);
+  await click('coach-end');
+  await p.goto(new URL('/#labs',process.env.RFURL).href);
+  await p.reload({waitUntil:'domcontentloaded'});
+  await p.waitForSelector('#directory[open]');
+  assert(await p.locator('#directory').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  assert.match(await read('dir-counter'),/^1 \//);
+  await p.click('.dir-go[data-lab-id="notebook"]');
+  await p.click('#rn-list summary');
+  await p.getByRole('button',{name:'Replay & open'}).first().click();
+  await p.waitForSelector('#grav-readings');
+  assert.equal(await p.inputValue('#grav-height'),'100');
+  assert.deepEqual(errors,[]);
+  console.log('Desktop and mobile directory, walkthrough, persistence and guest replay passed.');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

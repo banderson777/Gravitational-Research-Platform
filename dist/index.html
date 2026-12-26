@@ -168,9 +168,12 @@
 <script defer src="lab-optics.js"></script>
 <script defer src="lab-tools.js"></script>
 <script defer src="sweep.js"></script>
+<link rel="stylesheet" href="lab-directory.css?v=90">
+<script defer src="lab-guides.js?v=90"></script>
+<script defer src="lab-directory.js?v=90"></script>
 </head>
 <body>
-<header class="top"><div class="brand"><span class="mark" aria-hidden="true">◎</span> Gravitational Research Platform</div><nav aria-label="Main"><a href="#tunnel">Simulator</a><a href="#metric-lab">Metric Lab</a><a href="#research-lab">Shell experiments</a><button id="open-help" type="button" aria-haspopup="dialog">Help</button><button id="account-open" aria-haspopup="dialog">Sign in</button></nav></header>
+<header class="top"><div class="brand"><span class="mark" aria-hidden="true">◎</span> Gravitational Research Platform</div><nav aria-label="Main"><a href="#tunnel">Simulator</a><a href="#research">Papers</a><button id="open-help" type="button" aria-haspopup="dialog">Help</button><button id="account-open" aria-haspopup="dialog">Sign in</button></nav></header>
 <dialog id="account" aria-labelledby="account-heading">
   <div class="help-head"><h2 id="account-heading">Local account</h2><button id="account-close">Close</button></div>
   <form id="account-form">
@@ -254,6 +257,30 @@
     </section>
   </div>
 </dialog>
+<dialog id="directory" aria-labelledby="dir-title">
+ <div class="dir-top"><div><small id="dir-counter"></small><h2 id="dir-title">Research laboratories</h2></div><button id="dir-close" aria-label="Close directory">×</button></div>
+ <div class="dir-search"><input type="search" id="dir-query" aria-label="Search experiments and capabilities" placeholder="Search experiments" autocomplete="off"><button id="dir-reset">Clear</button></div>
+ <div class="dir-layout">
+  <select id="dir-topic" aria-label="Research topic"></select><div id="dir-groups" role="group" aria-label="Research topics"></div>
+  <div id="dir-scroll"><div id="dir-first" hidden>
+   <small>FIRST EXPERIMENT &nbsp; / &nbsp; GUEST ACCESS</small>
+   <h3>Gravity above a lunar basin</h3>
+   <p>Raise a probe from 25 to 100 km. See how the pull of the Crisium basin changes, then save your results.</p>
+   <button id="dir-start">Start walkthrough →</button>
+  </div><div class="dir-sub"><strong id="dir-count" role="status"></strong><span>Examples change live settings. Save work first.</span></div><div id="dir-list"></div></div>
+ </div>
+ <details id="dir-info"><summary>Saving, sharing and interpreting experiments</summary>
+ <p>Use Research notebook → Save new entry to keep the current setup. Expand a saved entry and choose Replay &amp; open when available. Export numerical arrays from the lab. Guest entries stay in this browser. Export notebook and Import JSON transfer entries.</p>
+ <p>Sign in for synchronized storage and sharing. Keep your recovery code and use a notebook password of at least 14 characters. Review each snapshot before sharing. Avoid proprietary data. Verify AI-generated models independently. Simulated results do not certify equipment or mission performance.</p></details>
+</dialog>
+<aside id="coach" hidden aria-label="Interactive walkthrough">
+ <div class="coach-line"><button id="coach-list">All labs</button><span id="coach-number"></span><button id="coach-locate">Locate</button><button id="coach-mini" aria-label="Minimize walkthrough">−</button><button id="coach-end" aria-label="Exit walkthrough">×</button></div>
+ <div id="coach-body">
+  <div id="coach-track"><span></span></div>
+  <div aria-live="polite"><h3 id="coach-heading"></h3><p id="coach-tip"></p><small id="coach-state"></small></div>
+  <div class="coach-controls"><button id="coach-back">Back</button><button id="coach-next"></button></div>
+ </div>
+</aside>
 <main>
 <section class="intro" id="tunnel">
   <div class="eyebrow"><span></span> GENERAL RELATIVITY LAB</div>
@@ -261,6 +288,8 @@
   <p>Exploring Warp Theory, Worm Holes, Gravity Wells, and their Effects</p>
 </section>
 <div class="view-controls lab-switch" id="observatory" aria-label="Simulator workspace">
+  <button id="dir-open" aria-haspopup="dialog" hidden><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1" y="1" width="5" height="5" rx="1"/><rect x="10" y="1" width="5" height="5" rx="1"/><rect x="1" y="10" width="5" height="5" rx="1"/><rect x="10" y="10" width="5" height="5" rx="1"/></svg>Browse labs</button>
+  <span id="dir-current" hidden></span><button id="dir-quick" hidden aria-haspopup="dialog">Quick start</button>
   <button id="tunnel-mode" aria-pressed="true">Warp Drive Wind Tunnel</button>
   <button id="lun-mode" aria-pressed="false">Lunar time &amp; AFS</button>
   <button id="rf-mode" aria-pressed="false">AFS RF &amp; decoder</button>
@@ -270,7 +299,7 @@
   <button id="grav-mode" aria-pressed="false">Gravity wells</button>
   <button id="orb-mode" aria-pressed="false">Earth · Moon · Sun</button>
   <button id="dev-mode" aria-pressed="false">Technology development</button>
-  <button id="rn-open" aria-haspopup="dialog">Research notebook</button>
+  <button id="rn-open" aria-haspopup="dialog" aria-label="Research notebook"><span>Research</span> notebook</button>
   <button id="eht-mode" aria-pressed="false">EHT observations</button>
   <button id="strain-mode" aria-pressed="false">GW observations</button>
   <button id="mf-mode" aria-pressed="false">Matched filtering</button>
