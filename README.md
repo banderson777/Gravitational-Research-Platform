@@ -1,6 +1,20 @@
+> **Disclaimer**
+>
+> Note that this project has been wholly created by AI. AI can make mistakes, come to incorrect conclusions, have hallucinations, be poisoned with bad data, etc., and its results need human validation and verification. This platform is an experiment, and available for entertainment purposes only, and in no way claims to be accurate in its findings, uses, tests, evaluations, or in any other respect. Additionally, it may not be secure, and so should not be used to hold proprietary data. It may, perhaps, serve as a somewhat useful way to explore ideas, can be freely forked to create more useful platforms, etc. under the Apache 2.0 license.
+
 # Gravitational Research Platform
 
 Exploring Warp Theory, Worm Holes, Gravity Wells, and their Effects
+
+## License
+
+The original project code is licensed under the [Apache License, Version 2.0](LICENSE) (`Apache-2.0`). You may use, modify, fork and redistribute it under the terms of that license. When redistributing, include the license, mark modified files and retain applicable notices. The software is provided without warranties as described in the [official license text](https://www.apache.org/licenses/LICENSE-2.0).
+
+Third-party software and data retain their own licenses and attribution requirements. These include Astronomy Engine (MIT), GWOSC data (CC BY 4.0) and the EHT release (ODC-PDDL 1.0). See the source credits in the relevant sections below.
+
+## LRO polar crossovers and multi-station tracking
+
+[Compare four orbit fits](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/?lab=flight&source=crossovers&v=87#afs-tx) using Earth-based radio tracking, LOLA polar heights and intersections between laser tracks. The [experiment and results](research/lro-surface.md) separate held-out tracking residuals from simulated AFS navigation accuracy.
 
 ## Seven-day LRO tracking campaign
 

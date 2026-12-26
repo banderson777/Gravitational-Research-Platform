@@ -13,7 +13,7 @@ for(const filename of fs.readdirSync('dist',{recursive:true})){
   if(name!=='afs-stability.py'&&name!=='afs-sync.py'&&name!=='afs-cable.py'&&name!=='afs-sdr.py'&&!/^(?:(?:benchmarks|noise)\/)?[\w.-]+\.(html|css|js|csv|json)$/.test(name))continue;
   let bytes=fs.readFileSync('dist/'+name);
   if(name==='index.html')bytes=Buffer.from(bytes.toString().replace('<head>','<head>\n<meta name="research-server" content="1">'));
-  assets['/'+name]=[types[name.split('.').at(-1)],gzipSync(bytes).toString('base64')];
+  assets['/'+name]=[types[name.split('.').at(-1)],gzipSync(bytes,{level:9}).toString('base64')];
 }
 fs.mkdirSync('dist/server',{recursive:true});
 if(fs.existsSync('.openai/hosting.json')){

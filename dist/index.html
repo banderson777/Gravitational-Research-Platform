@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="afs-cable.css">
 <link rel="stylesheet" href="afs-mission.css">
 <link rel="stylesheet" href="afs-corridor.css">
-<link rel="stylesheet" href="flight-lab.css?v=86">
+<link rel="stylesheet" href="flight-lab.css?v=87">
 <script defer src="equations.js"></script>
 <script defer src="tensor.js"></script>
 <script defer src="metrics.js"></script>
@@ -152,13 +152,15 @@
 <script defer src="afs-space.js?v=84"></script>
 <script defer src="lro-validation.js?v=85"></script>
 <script defer src="lro-campaign.js?v=86"></script>
+<script defer src="lro-surface.js?v=87"></script>
+<script defer src="surface-view.js?v=87"></script>
 <script defer src="campaign-view.js?v=86"></script>
 <script defer src="lro-view.js?v=85"></script>
-<script defer src="afs-ranging.js?v=86"></script>
+<script defer src="afs-ranging.js?v=87"></script>
 <script defer src="afs-reality.js?v=84"></script>
-<script defer src="afs-corrections.js?v=86"></script>
-<script defer src="correction-view.js?v=86"></script>
-<script defer src="flight-view.js?v=86"></script>
+<script defer src="afs-corrections.js?v=87"></script>
+<script defer src="correction-view.js?v=87"></script>
+<script defer src="flight-view.js?v=87"></script>
 <script defer src="afs-cable-view.js?v=81"></script>
 <script defer src="research-notebook.js"></script>
 <script defer src="lab-optics.js"></script>
@@ -283,17 +285,24 @@
 <section id="tx-lab" hidden>
  <div class="hb-row">
   <div><span class="eyebrow">SDR BENCH · CONDUCTED TEST</span><h2>Cabled AFS playback</h2></div>
-  <div class="hb-actions"><button id="tx-back">SDR bench</button><button id="msn-open">Lunar mission</button><button id="cc-week-jump">LRO tracking campaign</button><button id="cc-check-jump">LRO tracking validation</button><button id="cc-space-jump">Spacecraft ranging</button><button id="cc-jump">AFS clock corrections</button><button id="fl-open">NASA / JPL · Flight data</button><button id="cr-all">Moonbase · Artemis atlas</button><button id="cr-open">Moonbase · Long traverses</button><button id="msn-polar">Moonbase · South pole &amp; Artemis</button><button id="msn-nac">Moonbase · Hazards &amp; power</button><button id="msn-plan">Moonbase · Plan rover routes</button><button id="msn-terrain">Moonbase · Terrain &amp; rovers</button><button id="msn-join">Moonbase · Joint AFS</button><button id="msn-spice">Compare SPICE missions</button><button id="msn-grail">NASA/JPL GRAIL replay</button><button id="tx-jump">Synchronized TX/RX</button><button id="stab-jump">Long-term stability</button><button id="tx-save">Save to notebook</button><button id="tx-share">Share study</button></div>
+  <div class="hb-actions"><button id="tx-back">SDR bench</button><button id="msn-open">Lunar mission</button><button id="cc-xo-jump">LOLA crossovers</button><button id="cc-week-jump">LRO tracking campaign</button><button id="cc-check-jump">LRO tracking validation</button><button id="cc-space-jump">Spacecraft ranging</button><button id="cc-jump">AFS clock corrections</button><button id="fl-open">NASA / JPL · Flight data</button><button id="cr-all">Moonbase · Artemis atlas</button><button id="cr-open">Moonbase · Long traverses</button><button id="msn-polar">Moonbase · South pole &amp; Artemis</button><button id="msn-nac">Moonbase · Hazards &amp; power</button><button id="msn-plan">Moonbase · Plan rover routes</button><button id="msn-terrain">Moonbase · Terrain &amp; rovers</button><button id="msn-join">Moonbase · Joint AFS</button><button id="msn-spice">Compare SPICE missions</button><button id="msn-grail">NASA/JPL GRAIL replay</button><button id="tx-jump">Synchronized TX/RX</button><button id="stab-jump">Long-term stability</button><button id="tx-save">Save to notebook</button><button id="tx-share">Share study</button></div>
  </div>
  <section id="fl-panel" hidden aria-labelledby="fl-title">
   <div class="hb-row"><div><small>NASA PDS &nbsp; / &nbsp; JPL NAIF</small><h2 id="fl-title">Flight data comparison</h2></div><button id="fl-close">Close</button></div>
   <p>Predict a lunar orbit from an archived state. Test how much the Moon's uneven gravity changes the fit to tracking data and reconstructed trajectories.</p>
-  <div class="hb-actions"><button id="cc-week-open">LRO tracking campaign</button><button id="cc-check-open">LRO tracking validation</button><button id="cc-space-open">AFS without lunar lasers</button><button id="cc-open">AFS corrections &amp; ranging</button><button id="adaptive-open">GRAIL gravity and AFS</button><button id="segments-open">Recover GRAIL orbits</button><button id="jointorbits-open">Joint GRAIL orbit estimator</button><button id="multiday-open">Multi-day GRAIL orbits</button><button id="orbits-open">Reconstruct GRAIL orbits</button><button id="tracking-open">GRAIL Doppler &amp; ranging</button><button id="redshift-open">Clock &amp; orbit optimizer</button><button id="optimize-open">Mission optimizer</button><button id="mit-open">Comb stabilization</button><button id="env-open">Comb environmental tests</button><button id="ot-open">Lunar optical transfer</button><button id="fu-open">AFS + optical links</button><button id="tech-open">Technology feasibility</button><button id="rq-open">5σ requirements</button><button id="iso-open">AFS-only 5σ test</button><button id="cp-open">Carrier tracking</button><button id="kf-open">Joint Kalman filter</button><button id="es-open">Error budget</button><button id="pc-open">Clock requirements</button><button id="gs-open">Search all GRAIL data</button><button id="fl-packets">Raw timing &amp; AFS</button><button id="fl-primary">GRAIL · Primary mission</button><button id="fl-extended">GRAIL · Extended mission</button><button id="fl-orbiter">LRO · November 2022</button></div>
+  <div class="hb-actions"><button id="cc-xo-open">LOLA crossovers</button><button id="cc-week-open">LRO tracking campaign</button><button id="cc-check-open">LRO tracking validation</button><button id="cc-space-open">AFS without lunar lasers</button><button id="cc-open">AFS corrections &amp; ranging</button><button id="adaptive-open">GRAIL gravity and AFS</button><button id="segments-open">Recover GRAIL orbits</button><button id="jointorbits-open">Joint GRAIL orbit estimator</button><button id="multiday-open">Multi-day GRAIL orbits</button><button id="orbits-open">Reconstruct GRAIL orbits</button><button id="tracking-open">GRAIL Doppler &amp; ranging</button><button id="redshift-open">Clock &amp; orbit optimizer</button><button id="optimize-open">Mission optimizer</button><button id="mit-open">Comb stabilization</button><button id="env-open">Comb environmental tests</button><button id="ot-open">Lunar optical transfer</button><button id="fu-open">AFS + optical links</button><button id="tech-open">Technology feasibility</button><button id="rq-open">5σ requirements</button><button id="iso-open">AFS-only 5σ test</button><button id="cp-open">Carrier tracking</button><button id="kf-open">Joint Kalman filter</button><button id="es-open">Error budget</button><button id="pc-open">Clock requirements</button><button id="gs-open">Search all GRAIL data</button><button id="fl-packets">Raw timing &amp; AFS</button><button id="fl-primary">GRAIL · Primary mission</button><button id="fl-extended">GRAIL · Extended mission</button><button id="fl-orbiter">LRO · November 2022</button></div>
   <section id="cc-panel" hidden aria-labelledby="cc-heading">
    <small>LUNAR NAVIGATION &nbsp; / &nbsp; AFS</small>
    <h3 id="cc-heading">Can combined tracking improve AFS navigation?</h3>
    <p>Replay LRO and GRAIL A/B as hypothetical transmitters alongside simulated relays. Test whether relativistic clock corrections hold up under clock instability, orbit errors, receiver noise and delayed updates. These spacecraft did not broadcast AFS.</p>
    <form id="cc-form">
+    <fieldset id="cc-xo-input" hidden>
+     <small>2–8 APRIL 2012 &nbsp; / &nbsp; LRO</small>
+     <p>Compare single-station radio tracking with the full network, then add LOLA heights and crossings between polar tracks. Change the assumed noise per observation to adjust its weight in the orbit fit.</p>
+     <div class="fl-fields" id="cc-xo-fields"></div>
+     <p>The first fraction of each day's bins per antenna and each day's polar passes trains the fit. Crossovers enter the fit only when both tracks are in training. The selected AFS day below controls the navigation replay.</p>
+     <div class="hb-actions"><button>Compare orbit fits</button><button type="button" id="cc-xo-exit">Clock campaign</button></div>
+    </fieldset>
     <fieldset id="cc-week-input" hidden>
      <small>LRO &nbsp; / &nbsp; 2–8 APRIL 2012</small>
      <p>Estimate orbit corrections from radio alone, then fit clock offset and drift to laser timing. Test each fit on later observations and again on the following day without refitting.</p>
@@ -337,6 +346,40 @@
    </form>
    <p id="cc-status" role="status"></p>
    <div id="cc-results" hidden>
+    <section id="cc-xo" hidden>
+     <small>01 &nbsp; / &nbsp; ORBIT ACCURACY</small>
+     <h3 id="cc-xo-title"></h3>
+     <p id="cc-xo-scope"></p>
+     <div id="cc-xo-cards"></div>
+     <p id="cc-xo-note"></p>
+     <div id="cc-xo-score" class="fl-scroll"></div>
+     <p>All errors above are held-out RMS in meters. White Sands uses the same test observations for all four fits. The last column scores only crossings where both tracks were withheld.</p>
+     <div class="hb-row"><h4>South polar intersections</h4><label>Track selection<select id="cc-xo-filter"><option value="test">Held-out crossings</option><option value="blind">Both tracks held out</option><option value="fit">Calibration</option><option value="all">All intersections</option></select></label></div>
+     <div class="xo-map">
+      <canvas id="cc-xo-chart" role="img" aria-label="Polar stereographic view of LOLA track intersections. Select a point to inspect its residual."></canvas>
+      <div><h4 id="cc-xo-key"></h4>
+       <p>Teal marks positive residuals and amber marks negative residuals. Larger points have greater absolute error. Rings are spaced 10 km apart from the lunar south pole.</p>
+       <label>Intersection<input type="range" id="cc-xo-point" min="0" value="0" step="1"></label>
+       <p id="cc-xo-read" aria-live="polite"></p>
+      </div>
+     </div>
+     <h4>Daily errors and coverage</h4>
+     <div id="cc-xo-days" class="fl-scroll"></div>
+     <p>Each day needs held-out radio, height and crossover errors at or below the target at the 95th percentile, plus formal 3D uncertainty within target. Shared tracks make these errors correlated. A missing test gives no evidence of accuracy.</p>
+     <details><summary>Station biases and radio residuals</summary><div id="cc-xo-pads" class="fl-scroll"></div></details>
+     <details><summary>Data sources and limitations</summary>
+      <p>Each day has one radial, along-track and orbit-normal correction relative to SPICE, plus a bias for each antenna. A polar pass contributes one median height difference against a 20 m LOLA grid. Each track pair contributes one median difference at intersecting segments. Both constrain only radial corrections in this approximation.</p>
+      <p>The grid and measured heights share LOLA data. The orbit reconstruction may include the radio measurements. Formal uncertainty assumes independent observations and cannot certify true orbit accuracy.</p>
+      <p><a href="https://pds-geosciences.wustl.edu/missions/lro/rss.htm" target="_blank" rel="noopener">Radio archive</a> · <a href="https://pds.nasa.gov/ds-view/pds/viewProfile.jsp?dsid=LRO-L-LOLA-3-RDR-V1.0" target="_blank" rel="noopener">LOLA reduced data</a> · <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/lro-surface.md" target="_blank" rel="noopener">Methods and file hashes</a></p>
+     </details>
+     <small>02 &nbsp; / &nbsp; SIMULATED AFS NAVIGATION</small>
+     <h3 id="cc-xo-live"></h3>
+     <p id="cc-xo-links"></p>
+     <div id="cc-xo-impact" class="fl-scroll"></div>
+     <p>This stress test adds one held-out White Sands residual to one visible link at the nearest 10 s epoch. Earth tracking discrepancies include station and model errors. They cannot predict actual AFS receiver errors. LRO did not transmit AFS.</p>
+     <div id="cc-xo-actions" class="hb-actions"></div>
+     <p id="cc-xo-message" role="status"></p>
+    </section>
     <section id="cc-week" hidden>
      <small>01 &nbsp; / &nbsp; LRO RADIO AND LASER TRACKING</small>
      <h3 id="cc-week-title"></h3>
