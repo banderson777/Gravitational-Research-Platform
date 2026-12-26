@@ -259,9 +259,9 @@ export default {
     }
     const file=pathname==='/'?'/index.html':pathname;
     if(!Object.hasOwn(assets,file)||!['GET','HEAD'].includes(request.method))return new Response('Not found',{status:404});
-    const [mime,encoded]=assets[file];
-    const data=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
-    const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const [mime,encoded,direct]=assets[file];
+    const stream=direct?encoded:new Blob([Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))])
+      .stream().pipeThrough(new DecompressionStream('gzip'));
     return new Response(request.method==='HEAD'?null:stream,{headers:{'Content-Type':mime+'; charset=utf-8',
       'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-cache'}});
   }

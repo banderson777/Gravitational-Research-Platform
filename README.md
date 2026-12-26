@@ -12,6 +12,10 @@ The original project code is licensed under the [Apache License, Version 2.0](LI
 
 Third-party software and data retain their own licenses and attribution requirements. These include Astronomy Engine (MIT), GWOSC data (CC BY 4.0) and the EHT release (ODC-PDDL 1.0). See the source credits in the relevant sections below.
 
+## Continuous LRO orbit estimation
+
+[Run the seven-day laboratory](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/?lab=flight&source=continuous&v=88#afs-tx) to adjust station offsets, drift, pass biases and tracking anomaly handling. Explore gravitational and kinetic clock changes along the corrected trajectory. With the default screening, radio RMS on 233 withheld bins fell from 17.97 m to 3.20 m. The separate April 8 forecast gave 20.92 m RMS. These data do not demonstrate sustained millimeter orbit accuracy or centimeter AFS navigation. See the [methods, limitations and reproducible results](research/lro-continuous.md).
+
 ## LRO polar crossovers and multi-station tracking
 
 [Compare four orbit fits](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/?lab=flight&source=crossovers&v=87#afs-tx) using Earth-based radio tracking, LOLA polar heights and intersections between laser tracks. The [experiment and results](research/lro-surface.md) separate held-out tracking residuals from simulated AFS navigation accuracy.

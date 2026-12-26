@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="afs-cable.css">
 <link rel="stylesheet" href="afs-mission.css">
 <link rel="stylesheet" href="afs-corridor.css">
-<link rel="stylesheet" href="flight-lab.css?v=87">
+<link rel="stylesheet" href="flight-lab.css?v=88">
 <script defer src="equations.js"></script>
 <script defer src="tensor.js"></script>
 <script defer src="metrics.js"></script>
@@ -153,14 +153,16 @@
 <script defer src="lro-validation.js?v=85"></script>
 <script defer src="lro-campaign.js?v=86"></script>
 <script defer src="lro-surface.js?v=87"></script>
+<script defer src="lro-continuous.js?v=88"></script>
+<script defer src="continuous-view.js?v=88"></script>
 <script defer src="surface-view.js?v=87"></script>
 <script defer src="campaign-view.js?v=86"></script>
 <script defer src="lro-view.js?v=85"></script>
-<script defer src="afs-ranging.js?v=87"></script>
+<script defer src="afs-ranging.js?v=88"></script>
 <script defer src="afs-reality.js?v=84"></script>
-<script defer src="afs-corrections.js?v=87"></script>
-<script defer src="correction-view.js?v=87"></script>
-<script defer src="flight-view.js?v=87"></script>
+<script defer src="afs-corrections.js?v=88"></script>
+<script defer src="correction-view.js?v=88"></script>
+<script defer src="flight-view.js?v=88"></script>
 <script defer src="afs-cable-view.js?v=81"></script>
 <script defer src="research-notebook.js"></script>
 <script defer src="lab-optics.js"></script>
@@ -285,17 +287,24 @@
 <section id="tx-lab" hidden>
  <div class="hb-row">
   <div><span class="eyebrow">SDR BENCH · CONDUCTED TEST</span><h2>Cabled AFS playback</h2></div>
-  <div class="hb-actions"><button id="tx-back">SDR bench</button><button id="msn-open">Lunar mission</button><button id="cc-xo-jump">LOLA crossovers</button><button id="cc-week-jump">LRO tracking campaign</button><button id="cc-check-jump">LRO tracking validation</button><button id="cc-space-jump">Spacecraft ranging</button><button id="cc-jump">AFS clock corrections</button><button id="fl-open">NASA / JPL · Flight data</button><button id="cr-all">Moonbase · Artemis atlas</button><button id="cr-open">Moonbase · Long traverses</button><button id="msn-polar">Moonbase · South pole &amp; Artemis</button><button id="msn-nac">Moonbase · Hazards &amp; power</button><button id="msn-plan">Moonbase · Plan rover routes</button><button id="msn-terrain">Moonbase · Terrain &amp; rovers</button><button id="msn-join">Moonbase · Joint AFS</button><button id="msn-spice">Compare SPICE missions</button><button id="msn-grail">NASA/JPL GRAIL replay</button><button id="tx-jump">Synchronized TX/RX</button><button id="stab-jump">Long-term stability</button><button id="tx-save">Save to notebook</button><button id="tx-share">Share study</button></div>
+  <div class="hb-actions"><button id="tx-back">SDR bench</button><button id="msn-open">Lunar mission</button><button id="cc-arc-jump">Continuous LRO orbit</button><button id="cc-xo-jump">LOLA crossovers</button><button id="cc-week-jump">LRO tracking campaign</button><button id="cc-check-jump">LRO tracking validation</button><button id="cc-space-jump">Spacecraft ranging</button><button id="cc-jump">AFS clock corrections</button><button id="fl-open">NASA / JPL · Flight data</button><button id="cr-all">Moonbase · Artemis atlas</button><button id="cr-open">Moonbase · Long traverses</button><button id="msn-polar">Moonbase · South pole &amp; Artemis</button><button id="msn-nac">Moonbase · Hazards &amp; power</button><button id="msn-plan">Moonbase · Plan rover routes</button><button id="msn-terrain">Moonbase · Terrain &amp; rovers</button><button id="msn-join">Moonbase · Joint AFS</button><button id="msn-spice">Compare SPICE missions</button><button id="msn-grail">NASA/JPL GRAIL replay</button><button id="tx-jump">Synchronized TX/RX</button><button id="stab-jump">Long-term stability</button><button id="tx-save">Save to notebook</button><button id="tx-share">Share study</button></div>
  </div>
  <section id="fl-panel" hidden aria-labelledby="fl-title">
   <div class="hb-row"><div><small>NASA PDS &nbsp; / &nbsp; JPL NAIF</small><h2 id="fl-title">Flight data comparison</h2></div><button id="fl-close">Close</button></div>
   <p>Predict a lunar orbit from an archived state. Test how much the Moon's uneven gravity changes the fit to tracking data and reconstructed trajectories.</p>
-  <div class="hb-actions"><button id="cc-xo-open">LOLA crossovers</button><button id="cc-week-open">LRO tracking campaign</button><button id="cc-check-open">LRO tracking validation</button><button id="cc-space-open">AFS without lunar lasers</button><button id="cc-open">AFS corrections &amp; ranging</button><button id="adaptive-open">GRAIL gravity and AFS</button><button id="segments-open">Recover GRAIL orbits</button><button id="jointorbits-open">Joint GRAIL orbit estimator</button><button id="multiday-open">Multi-day GRAIL orbits</button><button id="orbits-open">Reconstruct GRAIL orbits</button><button id="tracking-open">GRAIL Doppler &amp; ranging</button><button id="redshift-open">Clock &amp; orbit optimizer</button><button id="optimize-open">Mission optimizer</button><button id="mit-open">Comb stabilization</button><button id="env-open">Comb environmental tests</button><button id="ot-open">Lunar optical transfer</button><button id="fu-open">AFS + optical links</button><button id="tech-open">Technology feasibility</button><button id="rq-open">5σ requirements</button><button id="iso-open">AFS-only 5σ test</button><button id="cp-open">Carrier tracking</button><button id="kf-open">Joint Kalman filter</button><button id="es-open">Error budget</button><button id="pc-open">Clock requirements</button><button id="gs-open">Search all GRAIL data</button><button id="fl-packets">Raw timing &amp; AFS</button><button id="fl-primary">GRAIL · Primary mission</button><button id="fl-extended">GRAIL · Extended mission</button><button id="fl-orbiter">LRO · November 2022</button></div>
+  <div class="hb-actions"><button id="cc-arc-open">Continuous LRO orbit</button><button id="cc-xo-open">LOLA crossovers</button><button id="cc-week-open">LRO tracking campaign</button><button id="cc-check-open">LRO tracking validation</button><button id="cc-space-open">AFS without lunar lasers</button><button id="cc-open">AFS corrections &amp; ranging</button><button id="adaptive-open">GRAIL gravity and AFS</button><button id="segments-open">Recover GRAIL orbits</button><button id="jointorbits-open">Joint GRAIL orbit estimator</button><button id="multiday-open">Multi-day GRAIL orbits</button><button id="orbits-open">Reconstruct GRAIL orbits</button><button id="tracking-open">GRAIL Doppler &amp; ranging</button><button id="redshift-open">Clock &amp; orbit optimizer</button><button id="optimize-open">Mission optimizer</button><button id="mit-open">Comb stabilization</button><button id="env-open">Comb environmental tests</button><button id="ot-open">Lunar optical transfer</button><button id="fu-open">AFS + optical links</button><button id="tech-open">Technology feasibility</button><button id="rq-open">5σ requirements</button><button id="iso-open">AFS-only 5σ test</button><button id="cp-open">Carrier tracking</button><button id="kf-open">Joint Kalman filter</button><button id="es-open">Error budget</button><button id="pc-open">Clock requirements</button><button id="gs-open">Search all GRAIL data</button><button id="fl-packets">Raw timing &amp; AFS</button><button id="fl-primary">GRAIL · Primary mission</button><button id="fl-extended">GRAIL · Extended mission</button><button id="fl-orbiter">LRO · November 2022</button></div>
   <section id="cc-panel" hidden aria-labelledby="cc-heading">
    <small>LUNAR NAVIGATION &nbsp; / &nbsp; AFS</small>
    <h3 id="cc-heading">Can combined tracking improve AFS navigation?</h3>
    <p>Replay LRO and GRAIL A/B as hypothetical transmitters alongside simulated relays. Test whether relativistic clock corrections hold up under clock instability, orbit errors, receiver noise and delayed updates. These spacecraft did not broadcast AFS.</p>
    <form id="cc-form">
+    <fieldset id="cc-arc-input" hidden>
+     <small>LRO &nbsp; / &nbsp; 2–8 APRIL 2012</small>
+     <p>Fit one week of continuous position and velocity corrections relative to SPICE. Estimate antenna offsets, drift and pass biases from radio ranges while tying the orbit to LOLA heights and surface crossings.</p>
+     <div class="fl-fields" id="cc-arc-fields"></div>
+     <p>The fit fraction applies to each day’s radio bins per antenna and polar passes. Larger acceleration allowances let the orbit depart further from the gravity model. A separate forecast withholds April 8 entirely.</p>
+     <div class="hb-actions"><button>Estimate orbit</button><button type="button" id="cc-arc-exit">Inspect surface crossings</button></div>
+    </fieldset>
     <fieldset id="cc-xo-input" hidden>
      <small>2–8 APRIL 2012 &nbsp; / &nbsp; LRO</small>
      <p>Compare single-station radio tracking with the full network, then add LOLA heights and crossings between polar tracks. Change the assumed noise per observation to adjust its weight in the orbit fit.</p>
@@ -346,6 +355,37 @@
    </form>
    <p id="cc-status" role="status"></p>
    <div id="cc-results" hidden>
+    <section id="cc-arc" hidden>
+     <small>01 &nbsp; / &nbsp; CONTINUOUS ORBIT ESTIMATION</small>
+     <h3 id="cc-arc-title"></h3>
+     <p id="cc-arc-scope"></p>
+     <div id="cc-arc-cards"></div>
+     <p id="cc-arc-note"></p>
+     <div id="cc-arc-score" class="fl-scroll"></div>
+     <p>All errors are in meters. The first four rows use the same withheld observations. The last row fits only April 2–7 and scores April 8 without updates. A station first observed on April 8 has no prior calibration.</p>
+     <div class="hb-row"><h4>Seven-day trajectory</h4><label>Trace<select id="cc-arc-metric">
+      <option value="radial_m">Radial correction · m</option><option value="along_m">Along-track correction · m</option>
+      <option value="normal_m">Orbit-normal correction · m</option><option value="dvt_mm_s">Along-track velocity change · mm/s</option>
+      <option value="formal_mm">Formal 3D uncertainty · mm</option><option value="gravity_ps">Gravity clock shift · ps</option>
+      <option value="kinetic_ps">Kinetic clock shift · ps</option><option value="combined_ps">Combined clock shift · ps</option></select></label></div>
+     <canvas id="cc-arc-chart" role="img" aria-label="Continuous LRO correction relative to SPICE, April 2 through April 8"></canvas>
+     <label>Epoch<input id="cc-arc-cursor" type="range" min="0" max="672" value="96"></label>
+     <p id="cc-arc-read" aria-live="polite"></p>
+     <p id="cc-arc-clock"></p>
+     <h4>Where does the orbit meet the target?</h4>
+     <div id="cc-arc-days" class="fl-scroll"></div>
+     <p>Each day needs formal 3D uncertainty and held-out 95th percentile errors in all three channels within target. Formal uncertainty depends on the assumed dynamics and weights. SPICE and the terrain grid can reuse observations, so these checks cannot certify absolute accuracy.</p>
+     <h4>Station calibration</h4><p id="cc-arc-cal"></p>
+     <div id="cc-arc-pads" class="fl-scroll"></div>
+     <details><summary>Tracking anomalies and exclusions</summary><p id="cc-arc-reasons"></p><div id="cc-arc-outliers" class="fl-scroll"></div></details>
+     <small>02 &nbsp; / &nbsp; AFS SENSITIVITY</small>
+     <h3 id="cc-arc-live"></h3>
+     <div id="cc-arc-impact" class="fl-scroll"></div>
+     <p>Daily and continuous tests inject the corresponding withheld White Sands discrepancy into one visible link at a time. Orbit shift applies the projected orbit and clock correction to every usable LRO epoch. This last row uses a different sample. No LRO AFS fixes were measured.</p>
+     <p><a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/lro-continuous.md" target="_blank" rel="noopener">Methods and reproduction</a> · <a href="https://pds-geosciences.wustl.edu/missions/lro/rss.htm" target="_blank" rel="noopener">PDS tracking data</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6417890/" target="_blank" rel="noopener">LRO orbit determination</a></p>
+     <div id="cc-arc-actions" class="hb-actions"></div>
+     <p id="cc-arc-message" role="status"></p>
+    </section>
     <section id="cc-xo" hidden>
      <small>01 &nbsp; / &nbsp; ORBIT ACCURACY</small>
      <h3 id="cc-xo-title"></h3>
@@ -370,7 +410,7 @@
      <details><summary>Data sources and limitations</summary>
       <p>Each day has one radial, along-track and orbit-normal correction relative to SPICE, plus a bias for each antenna. A polar pass contributes one median height difference against a 20 m LOLA grid. Each track pair contributes one median difference at intersecting segments. Both constrain only radial corrections in this approximation.</p>
       <p>The grid and measured heights share LOLA data. The orbit reconstruction may include the radio measurements. Formal uncertainty assumes independent observations and cannot certify true orbit accuracy.</p>
-      <p><a href="https://pds-geosciences.wustl.edu/missions/lro/rss.htm" target="_blank" rel="noopener">Radio archive</a> · <a href="https://pds.nasa.gov/ds-view/pds/viewProfile.jsp?dsid=LRO-L-LOLA-3-RDR-V1.0" target="_blank" rel="noopener">LOLA reduced data</a> · <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/lro-surface.md" target="_blank" rel="noopener">Methods and file hashes</a></p>
+      <p><a href="https://pds-geosciences.wustl.edu/missions/lro/rss.htm" target="_blank" rel="noopener">Radio archive</a> · <a href="https://pds.nasa.gov/ds-view/pds/viewProfile.jsp?dsid=LRO-L-LOLA-3-RDR-V1.0" target="_blank" rel="noopener">LOLA reduced data</a> · <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/lro-surface.md" target="_blank" rel="noopener">Methods and file hashes</a></p>
      </details>
      <small>02 &nbsp; / &nbsp; SIMULATED AFS NAVIGATION</small>
      <h3 id="cc-xo-live"></h3>
@@ -409,7 +449,7 @@
      <p>Separate 24 h runs at 15° N, 35° E assume 1 mm orbit uncertainty per axis, 0.25 mm shared uncertainty, 5 mm crosslinks and 60 s updates. They reuse the same seed. The settings above change only the selected AFS replay, leaving this comparison fixed.</p>
      <div id="cc-week-reference" class="fl-scroll"></div>
      <p>Each day must reach 95% within 1 cm across scheduled fixes and again when an archived spacecraft is visible. Missing updates count as misses. Days without archived visibility lack the second test. The bundled ephemeris ends at the start of April 8.</p>
-     <p><a target="_blank" rel="noopener" href="https://pds-geosciences.wustl.edu/missions/lro/rss.htm">NASA PDS tracking data</a> · <a target="_blank" rel="noopener" href="https://ntrs.nasa.gov/citations/20180007208">LRO orbit determination</a> · <a target="_blank" rel="noopener" href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/lro-campaign.md">Methods and source files</a></p>
+     <p><a target="_blank" rel="noopener" href="https://pds-geosciences.wustl.edu/missions/lro/rss.htm">NASA PDS tracking data</a> · <a target="_blank" rel="noopener" href="https://ntrs.nasa.gov/citations/20180007208">LRO orbit determination</a> · <a target="_blank" rel="noopener" href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/lro-campaign.md">Methods and source files</a></p>
      <div class="hb-actions"><button id="cc-week-summary">Daily CSV</button><button id="cc-week-rows">Paired bins CSV</button><button id="cc-week-stress">Sensitivity CSV</button><button id="cc-week-json">Full JSON</button><button id="cc-week-save">Save study</button><button id="cc-week-share">Share study</button></div>
      <p id="cc-week-message" role="status"></p>
     </section>
@@ -434,7 +474,7 @@
      <details><summary>Data, calibration and references</summary>
       <div id="cc-check-counts" class="fl-scroll"></div>
       <p>Radio uses valid UTDF two-way light times divided by two. Laser records pair ground transmit UTC with spacecraft receive time on the LRO clock. Each path includes an approximate atmosphere and relativistic propagation delay. Radio fits one offset. Laser and paired data fit clock offset and drift separately in each pass. The clock test holds the SPICE trajectory fixed.</p>
-      <p><a href="https://pds-geosciences.wustl.edu/missions/lro/rss.htm" target="_blank" rel="noopener">NASA PDS tracking archive</a> · <a href="https://pgda.gsfc.nasa.gov/products/55" target="_blank" rel="noopener">LOLA laser timing</a> · <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/lro-validation.md" target="_blank" rel="noopener">Methods and reproduction</a></p>
+      <p><a href="https://pds-geosciences.wustl.edu/missions/lro/rss.htm" target="_blank" rel="noopener">NASA PDS tracking archive</a> · <a href="https://pgda.gsfc.nasa.gov/products/55" target="_blank" rel="noopener">LOLA laser timing</a> · <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/lro-validation.md" target="_blank" rel="noopener">Methods and reproduction</a></p>
       <p>Download JSON for the source URLs, SHA-256 hashes, settings and full results.</p>
      </details>
      <div class="hb-actions"><button id="cc-check-rows">Observations CSV</button><button id="cc-check-summary">Gravity CSV</button><button id="cc-check-export">AFS sensitivity CSV</button><button id="cc-check-json">Full JSON</button><button id="cc-check-save">Save study</button><button id="cc-check-share">Share study</button></div>
@@ -457,11 +497,11 @@
        <tr><td>1 mm optical</td><td>7/7</td><td>4/7</td><td>7/7</td><td>5/7</td></tr>
        <tr><td>0.5 mm optical</td><td>7/7</td><td>6/7</td><td>7/7</td><td>6/7</td></tr>
        <tr><td>0.1 mm optical</td><td>7/7</td><td>6/7</td><td>7/7</td><td>7/7</td></tr></tbody></table></div>
-      <p>Counts use eight seeded trials per day, 1–7 April 2012, with no lunar surface laser stations. The table is a fixed study. The interactive results above use your inputs. <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/afs-space-week.csv">Download the daily comparisons</a>.</p>
+      <p>Counts use eight seeded trials per day, 1–7 April 2012, with no lunar surface laser stations. The table is a fixed study. The interactive results above use your inputs. <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/afs-space-week.csv">Download the daily comparisons</a>.</p>
      </details>
      <details><summary>What has actually been demonstrated?</summary>
       <p><a href="https://www.sciencedirect.com/science/article/abs/pii/S0273117724001662">BeiDou-3 Ka-band data</a> motivate a 50 mm radio case. A calibrated <a href="https://doi.org/10.1103/PhysRevApplied.22.054020">LISA optical bench</a> achieved 20–81 mm absolute ranging with one processing method. We test the favorable 20 mm end. These are scenario scales, with no guarantee of equivalent lunar performance.</p>
-      <p>The finer cases are engineering targets. <a href="https://doi.org/10.1093/nsr/nwaf352">Dual-comb experiments over 113 km</a> show potential on Earth. High precision in range change alone does not resolve absolute distance. This study assumes resolved ambiguities, known pointing, a simple acquisition delay and fixed calibration biases. <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/afs-space.md">Methods and weekly comparisons</a></p>
+      <p>The finer cases are engineering targets. <a href="https://doi.org/10.1093/nsr/nwaf352">Dual-comb experiments over 113 km</a> show potential on Earth. High precision in range change alone does not resolve absolute distance. This study assumes resolved ambiguities, known pointing, a simple acquisition delay and fixed calibration biases. <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/afs-space.md">Methods and weekly comparisons</a></p>
      </details>
     </section>
     <section id="cc-lro">
@@ -483,7 +523,7 @@
      <details><summary>How tracking changes the orbit estimate</summary>
       <p>All seven combinations use the same truth, range noise, link biases, clock histories and delivery schedule. A joint Kalman filter estimates three position errors per spacecraft, retaining cross-spacecraft covariance. Two-way ground and laser ranges constrain absolute position along each sightline. Inter-satellite ranges measure differences and cannot sense a common translation. Ranging does not directly correct the AFS clocks.</p>
       <p>Earth stations use three illustrative rotating locations, a 10° elevation mask and lunar occultation. The optional lunar laser network uses six surveyed anchors on a sphere. Satellite pairs use three fixed index offsets and require a clear path past the Moon. All visible links can be sampled concurrently. The model omits scheduling contention, atmosphere, terrain and tracking processing time. Each tracking error evolves under the same Gauss–Markov prior as the simulation. This is an optimistic position-error model without velocity estimation or independent flight observations.</p>
-      <p>Baseline settings draw on <a href="https://ipnpr.jpl.nasa.gov/progress_report/42-203/203C.pdf#page=6">JPL radio ranging</a> and <a href="https://doi.org/10.1186/s40623-020-01243-w">Grasse laser measurements of LRO</a>. Their reported precision does not establish network performance. The crosslink inputs are design assumptions. <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/afs-ranging.md">Read the seven-day study and assumptions</a>.</p>
+      <p>Baseline settings draw on <a href="https://ipnpr.jpl.nasa.gov/progress_report/42-203/203C.pdf#page=6">JPL radio ranging</a> and <a href="https://doi.org/10.1186/s40623-020-01243-w">Grasse laser measurements of LRO</a>. Their reported precision does not establish network performance. The crosslink inputs are design assumptions. <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/afs-ranging.md">Read the seven-day study and assumptions</a>.</p>
      </details>
     </section>
     <section id="cc-real" hidden>
@@ -500,7 +540,7 @@
      <div class="hb-actions"><button id="cc-noisecsv">Simulation sweep CSV</button><button id="cc-trialcsv">Trials CSV</button><button id="cc-samplecsv">First trial CSV</button><button id="cc-full">Full results JSON</button></div>
      <details><summary>What passed across the seven archived days?</summary>
       <p>With 300 s phase and rate updates, daily P95 position error ranged from 14.65 to 16.22 m for the baseline, 31.3 to 33.8 cm for the precision concept, and 6.95 to 7.45 mm for the submillimeter concept. The last case needs 0.5 mm orbit error per axis, 1 ps synchronization and 0.5 mm zenith tracking noise. These are hypothetical assumptions.</p>
-      <p>Eight trials per day used the default station, relays and delivery settings. These pooled 95% thresholds differ from the peak limits of the deterministic reference. <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/afs-noise.md">Read the methods and daily results</a>.</p>
+      <p>Eight trials per day used the default station, relays and delivery settings. These pooled 95% thresholds differ from the peak limits of the deterministic reference. <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/afs-noise.md">Read the methods and daily results</a>.</p>
      </details>
      <details><summary>Assumptions, definitions and evidence</summary>
       <p>Clock synchronization error and three inertial orbit components follow independent first-order Gauss–Markov processes. Orbit σ is per axis. The receiver projects each error onto the moving line of sight. White frequency noise uses the 1 s Allan deviation. Frequency random walk is the standard deviation of a 1 s frequency increment. Each issue corrects the instantaneous random-walk frequency and accumulated offset with a residual synchronization error.</p>
@@ -526,7 +566,7 @@
     </div>
     <details><summary>Seven-day reference comparison · 1–7 April 2012</summary>
      <p>Across seven separate 24-hour runs with the default station, 24 simulated relays, matched gravity models and zero additional errors, phase and rate updates passed every day at 1,500 s for 1 m and 160 s for 1 cm. Including drift gave 1,700 s and 150 s respectively. These are the longest common tested intervals. Each day restarted the clock fit and relay simulation.</p>
-     <p>At 160 s the centimeter case allowed 1.44 ps of clock phase error or 0.431 mm of projected orbit error considered separately. Try shorter intervals to reserve margin for other errors. <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/continuous-afs.md">Methods and daily results</a></p>
+     <p>At 160 s the centimeter case allowed 1.44 ps of clock phase error or 0.431 mm of projected orbit error considered separately. Try shorter intervals to reserve margin for other errors. <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/continuous-afs.md">Methods and daily results</a></p>
     </details>
     <details><summary>All tested intervals and 95th percentiles</summary><p>Errors in meters. The two P95 columns use all valid fixes and only those with an archived link, respectively. Peak bounds include the entered errors. Coverage is reported separately.</p><div class="fl-scroll" id="cc-all"></div></details>
     <details><summary>Model, limitations and source files</summary>
@@ -695,7 +735,7 @@
       <button id="ot-gap-projection">Sensitivity CSV</button>
       <details><summary>Methods, sources and limits</summary>
        <p>The optical detection forecast and AFS navigation example answer separate questions. The AFS scenario assumes circular orbits at three altitudes, perfect orbit messages and no atmospheric, hardware or RF errors. It isolates clock effects relative to the selected lunar site. It does not establish AFS compliance.</p>
-       <p>Read the <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/adaptive-afs.md" target="_blank" rel="noopener">analysis guide</a>, the <a href="https://www.nasa.gov/wp-content/uploads/2025/02/lunanet-signal-in-space-recommended-standard-augmented-forward-signal-vol-a.pdf#page=13" target="_blank" rel="noopener">NASA AFS standard</a>, the <a href="https://ntrs.nasa.gov/citations/20250009447" target="_blank" rel="noopener">NASA timing study</a> and <a href="https://doi.org/10.3847/1538-3881/ad643a" target="_blank" rel="noopener">Ashby and Patla on lunar time</a>.</p>
+       <p>Read the <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/adaptive-afs.md" target="_blank" rel="noopener">analysis guide</a>, the <a href="https://www.nasa.gov/wp-content/uploads/2025/02/lunanet-signal-in-space-recommended-standard-augmented-forward-signal-vol-a.pdf#page=13" target="_blank" rel="noopener">NASA AFS standard</a>, the <a href="https://ntrs.nasa.gov/citations/20250009447" target="_blank" rel="noopener">NASA timing study</a> and <a href="https://doi.org/10.3847/1538-3881/ad643a" target="_blank" rel="noopener">Ashby and Patla on lunar time</a>.</p>
       </details>
      </section>
      <section id="ot-od-recovery" hidden>
@@ -742,12 +782,12 @@
      <p id="ot-od-read"></p>
      <div class="hb-actions"><button id="ot-od-trace">State vectors CSV</button><button id="ot-od-rows">Orbit checks CSV</button><button id="ot-od-summary">Phase results CSV</button></div>
      <details><summary>Model limits and source records</summary>
-      <p id="ot-od-segment-limit" hidden>We split failed arcs at large burns, interior thruster clusters or a midpoint. Separate fits leave gaps near firing times. The correlated model transforms residuals and their derivatives using one-minute correlations of 0.80 for S-band and 0.95 for Ka-band. It resets after gaps or station changes. It omits cross-channel biases. See the <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/segmented-orbits.md" target="_blank" rel="noopener">recovery methods and results</a>.</p>
-      <p id="ot-od-joint-limit" hidden>The force and impulse coefficients are fitted estimates. The thruster and mass histories help locate possible burns but do not specify exact main-engine thrust. Shadow geometry, panel response and the thermal cycle are approximate. Shared biases and model errors can exceed the formal uncertainty. The optical trials reuse mission templates. Read the <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/joint-orbits.md" target="_blank" rel="noopener">estimation and validation guide</a>, the <a href="https://pds-geosciences.wustl.edu/grail/grail-l-lgrs-3-cdr-v1/grail_0101/level_1b/" target="_blank" rel="noopener">NASA flight archive</a> and <a href="https://doi.org/10.1002/jgre.20097" target="_blank" rel="noopener">Konopliv et al. on GRAIL forces</a>.</p>
-      <p id="ot-od-multi-limit" hidden>One state per spacecraft is fitted across each two- or three-day arc. The trajectory uses rotating spherical harmonics, Earth and Sun tides and no state resets within that arc. Maneuvers, radiation pressure and unmodeled accelerations can dominate the errors. The formal phase uncertainty excludes common biases and force-model uncertainty. Optical detections use the existing GRAIL templates. The model comparison cannot establish a measured 5σ redshift. See the <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/multiday.md" target="_blank" rel="noopener">methods and files</a>, <a href="https://pds-geosciences.wustl.edu/lunar/lp-l-rss-5-glgm3_gravity-v1/lp_1201/data/shadr/" target="_blank" rel="noopener">GLGM-3 archive</a> and <a href="https://pgda.gsfc.nasa.gov/products/50" target="_blank" rel="noopener">GRGM1200A description</a>.</p>
+      <p id="ot-od-segment-limit" hidden>We split failed arcs at large burns, interior thruster clusters or a midpoint. Separate fits leave gaps near firing times. The correlated model transforms residuals and their derivatives using one-minute correlations of 0.80 for S-band and 0.95 for Ka-band. It resets after gaps or station changes. It omits cross-channel biases. See the <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/segmented-orbits.md" target="_blank" rel="noopener">recovery methods and results</a>.</p>
+      <p id="ot-od-joint-limit" hidden>The force and impulse coefficients are fitted estimates. The thruster and mass histories help locate possible burns but do not specify exact main-engine thrust. Shadow geometry, panel response and the thermal cycle are approximate. Shared biases and model errors can exceed the formal uncertainty. The optical trials reuse mission templates. Read the <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/joint-orbits.md" target="_blank" rel="noopener">estimation and validation guide</a>, the <a href="https://pds-geosciences.wustl.edu/grail/grail-l-lgrs-3-cdr-v1/grail_0101/level_1b/" target="_blank" rel="noopener">NASA flight archive</a> and <a href="https://doi.org/10.1002/jgre.20097" target="_blank" rel="noopener">Konopliv et al. on GRAIL forces</a>.</p>
+      <p id="ot-od-multi-limit" hidden>One state per spacecraft is fitted across each two- or three-day arc. The trajectory uses rotating spherical harmonics, Earth and Sun tides and no state resets within that arc. Maneuvers, radiation pressure and unmodeled accelerations can dominate the errors. The formal phase uncertainty excludes common biases and force-model uncertainty. Optical detections use the existing GRAIL templates. The model comparison cannot establish a measured 5σ redshift. See the <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/multiday.md" target="_blank" rel="noopener">methods and files</a>, <a href="https://pds-geosciences.wustl.edu/lunar/lp-l-rss-5-glgm3_gravity-v1/lp_1201/data/shadr/" target="_blank" rel="noopener">GLGM-3 archive</a> and <a href="https://pgda.gsfc.nasa.gov/products/50" target="_blank" rel="noopener">GRGM1200A description</a>.</p>
       <p id="ot-od-kepler-limit">Short-arc Kepler fits assume a spherical Moon, near-polar motion and approximate station and light-time models. X-band residuals remove pass offset and drift. S-band residuals retain both. Low line-of-sight residuals can coexist with large transverse errors.</p>
       <p id="ot-od-kepler-phase">Formal uncertainty propagates the fitted covariance into the detrended differential kinetic clock phase. It omits force-model errors, mirror solutions and correlated biases. It cannot certify the kinetic scale or its bias. The optical forecast retains published GRAIL templates that share tracking inputs. Only the orbit fit is independent of those templates.</p>
-      <p>See the NASA <a href="https://pds-geosciences.wustl.edu/grail/grail-l-rss-2-edr-v1/grail_0201/odf/" target="_blank" rel="noopener">S-band orbit data</a>, <a href="https://pds-geosciences.wustl.edu/grail/grail-l-rss-2-edr-v1/grail_0201/tdm/" target="_blank" rel="noopener">X-band Doppler</a> and the <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/orbits.md" target="_blank" rel="noopener">reproduction guide</a>.</p>
+      <p>See the NASA <a href="https://pds-geosciences.wustl.edu/grail/grail-l-rss-2-edr-v1/grail_0201/odf/" target="_blank" rel="noopener">S-band orbit data</a>, <a href="https://pds-geosciences.wustl.edu/grail/grail-l-rss-2-edr-v1/grail_0201/tdm/" target="_blank" rel="noopener">X-band Doppler</a> and the <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/orbits.md" target="_blank" rel="noopener">reproduction guide</a>.</p>
      </details>
      <h4>Reference simulation with calibration available everywhere</h4>
      <p>The optimizer and daily map below show the original optical design search without the orbit checks.</p>
@@ -767,7 +807,7 @@
      <details><summary>Why the calibration remains uncertain</summary>
       <p>Two Earth lines of sight and one inter-spacecraft range rate constrain at most three combinations of six instantaneous velocity components. The hidden fraction is the mean fraction of the kinetic gradient's length outside those three directions. It measures geometry, not error probability. A dynamical solution could add information across time.</p>
       <p>One-way Doppler also contains transmitter drift, propagation and station effects. The approximate light-time alignment and pass fits here cannot separate all of them. An independent test needs a new orbit solution with held-out observations, clock and force models, and propagated covariance for the kinetic term.</p>
-      <p>Inspect the <a href="https://pds-geosciences.wustl.edu/grail/grail-l-rss-2-edr-v1/grail_0201/tdm/" target="_blank" rel="noopener">DSN frequency files</a>, <a href="https://pds-geosciences.wustl.edu/grail/grail-l-lgrs-3-cdr-v1/grail_0101/level_1b/" target="_blank" rel="noopener">KBR1C and GNV1B products</a>, <a href="https://pds-geosciences.wustl.edu/grail/grail-l-lgrs-2-edr-v1/grail_0001/document/dpsis.pdf#page=16" target="_blank" rel="noopener">JPL data specification</a> and <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/tracking.md" target="_blank" rel="noopener">reproduction guide and exclusions</a>.</p>
+      <p>Inspect the <a href="https://pds-geosciences.wustl.edu/grail/grail-l-rss-2-edr-v1/grail_0201/tdm/" target="_blank" rel="noopener">DSN frequency files</a>, <a href="https://pds-geosciences.wustl.edu/grail/grail-l-lgrs-3-cdr-v1/grail_0101/level_1b/" target="_blank" rel="noopener">KBR1C and GNV1B products</a>, <a href="https://pds-geosciences.wustl.edu/grail/grail-l-lgrs-2-edr-v1/grail_0001/document/dpsis.pdf#page=16" target="_blank" rel="noopener">JPL data specification</a> and <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/tracking.md" target="_blank" rel="noopener">reproduction guide and exclusions</a>.</p>
      </details>
      <h4>Optical simulation with full calibration availability</h4>
      <p>The design search, daily map and optical replay below assume the selected design applies everywhere, including gaps in the tracking archive.</p>
@@ -2594,7 +2634,7 @@ python afs-sdr.py --device driver=uhd --rate 20460000 --frequency 2492028000 --g
       <p>Download a preset and open it with <strong>Open experiment</strong>. The CSVs compare the wind tunnel and Warpax on matching meridional grids.</p>
       <p>Alcubierre · <a href="benchmarks/alcubierre.json" download>Experiment</a> · <a href="benchmarks/alcubierre-25.csv" download>25 × 25 CSV</a> · <a href="benchmarks/alcubierre-49.csv" download>49 × 49 CSV</a></p>
       <p>Natário · <a href="benchmarks/natario.json" download>Experiment</a> · <a href="benchmarks/natario-25.csv" download>25 × 25 CSV</a> · <a href="benchmarks/natario-49.csv" download>49 × 49 CSV</a></p>
-      <p><a href="benchmarks/summary.json" download>Numerical summary</a> · <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/benchmark_warpax.md">Method and reproduction ↗</a></p>
+      <p><a href="benchmarks/summary.json" download>Numerical summary</a> · <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/benchmark_warpax.md">Method and reproduction ↗</a></p>
     </section>
     <section aria-labelledby="null-title">
       <h3 id="null-title">Directional null energy</h3>
@@ -2669,10 +2709,10 @@ python afs-sdr.py --device driver=uhd --rate 20460000 --frequency 2492028000 --g
   </div>
   <p id="shell-limits"></p>
   <div class="shell-links">
-    <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/positive_energy_shell.md">Static and rotation derivations ↗</a>
-    <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/vlasov_evolution.md">Evolution method and results ↗</a>
-    <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/vlasov_rotation.md">Counterrotation calculation ↗</a>
-    <a href="https://github.com/banderson777/Warp-Drive-Wind-Tunnel/blob/main/research/vlasov_second_order.md">Second-order calculation ↗</a>
+    <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/positive_energy_shell.md">Static and rotation derivations ↗</a>
+    <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/vlasov_evolution.md">Evolution method and results ↗</a>
+    <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/vlasov_rotation.md">Counterrotation calculation ↗</a>
+    <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/vlasov_second_order.md">Second-order calculation ↗</a>
     <a href="#research">Research library ↓</a>
   </div>
 </section>

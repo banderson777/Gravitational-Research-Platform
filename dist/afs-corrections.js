@@ -9,7 +9,7 @@ const AFSCorrections=(()=>{
  const methods=['Phase only','Phase + rate','Phase + rate + drift'];
  function validate(p){
   const inRange=(k,a,b)=>Number.isFinite(p[k])&&p[k]>=a&&p[k]<=b;
-  if(!p||Object.keys(p).some(k=>k!=='noise'&&k!=='tracking'&&k!=='space'&&k!=='surface'&&k!=='campaign'&&k!=='validation'&&!Object.hasOwn(defaults,k))||p.revision!==1||!Number.isInteger(p.day)||!inRange('day',1,7)||
+  if(!p||Object.keys(p).some(k=>k!=='noise'&&k!=='tracking'&&k!=='space'&&k!=='continuous'&&k!=='surface'&&k!=='campaign'&&k!=='validation'&&!Object.hasOwn(defaults,k))||p.revision!==1||!Number.isInteger(p.day)||!inRange('day',1,7)||
      ![6,12,24].includes(p.hours)||![5,10].includes(p.step)||p.hours*3600/p.step>12000||
      !inRange('lat',-90,90)||!inRange('lon',-180,180)||!inRange('mask',0,90)||![12,24,36].includes(p.count)||
      !['grgm1200a','grgm900c','sphere'].includes(p.field)||!inRange('phase_ps',0,1e6)||!inRange('rate_e15',0,1e6)||
@@ -23,6 +23,10 @@ const AFSCorrections=(()=>{
   if(p.space!==undefined){
    if(p.tracking?.laser!=='earth')throw Error('Space ranging comparisons exclude lunar laser stations.');
    (node?require('./afs-space'):AFSSpace).validate(p.space);
+  }
+  if(p.continuous!==undefined){
+   if(!p.space||p.surface!==undefined||p.validation!==undefined||p.campaign!==undefined||p.day<2||p.hours!==24||p.step!==10)throw Error('Select a full AFS day from 2–7 April.');
+   (node?require('./lro-continuous'):LROContinuous).validate(p.continuous);
   }
   if(p.surface!==undefined){
    if(!p.space||p.validation!==undefined||p.campaign!==undefined||p.day<2||p.hours!==24||p.step!==10)throw Error('Surface ties require a full AFS day from 2–7 April.');
@@ -122,6 +126,10 @@ const AFSCorrections=(()=>{
     j:l.j,truth:l.truth,delay:l.delay,col:fit.columns[q],sine:-l.h[2],
     u:F.u.map((v,d)=>-l.h[0]*F.east[d]-l.h[1]*F.north[d]-l.h[2]*v)
    })):[]});
+   if(config.continuous&&valid&&lro.used){
+    const link=geometry[i].links.find(l=>l.j===0);
+    link.rtn=(node?require('./lro-continuous'):LROContinuous).projection(F.spice[0],link.u);
+   }
    if(config.tracking&&t%config.tracking.spacing===0)geometry[i].ranges=ranging().frame(config,t,F,[...F.spice,...prop.states],L);
    const firstAge=i?0:Math.max(...links.map(l=>l.delay));
    const row={utc:new Date(p.utc+1000*t).toISOString(),time_s:t,links:visible.length,archive_links:archived,
