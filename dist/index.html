@@ -32,7 +32,7 @@
 <script defer src="warp-optics.js"></script>
 <script defer src="strong-field.js"></script>
 <script defer src="lab-replay.js"></script>
-<script defer src="observatory.js"></script>
+<script defer src="observatory.js?v=91"></script>
 <script defer src="black-holes.js"></script>
 <script defer src="wormhole.js"></script>
 <script defer src="wormhole-view.js"></script>
@@ -104,7 +104,7 @@
 <script defer src="afs-terrain.js"></script>
 <script defer src="afs-terrain-view.js"></script>
 <script defer src="afs-mission.js"></script>
-<script defer src="afs-mission-view.js"></script>
+<script defer src="afs-mission-view.js?v=91"></script>
 <script defer src="afs-validation.js"></script>
 <script defer src="afs-holdover.js"></script>
 <script defer src="afs-holdover-view.js"></script>
@@ -115,7 +115,7 @@
 <script defer src="afs-region.js"></script>
 <script defer src="afs-impact.js"></script>
 <script defer src="afs-corridor.js"></script>
-<script defer src="afs-corridor-view.js"></script>
+<script defer src="afs-corridor-view.js?v=91"></script>
 <script defer src="raw-timing.js?v=61"></script>
 <script defer src="flight-lab.js?v=61"></script>
 <script defer src="precision.js?v=70"></script>
@@ -136,7 +136,7 @@
 <script defer src="gap-view.js?v=80"></script>
 <script defer src="multiday.js?v=80"></script>
 <script defer src="reconstruction-view.js?v=80"></script>
-<script defer src="optical-view.js?v=80"></script>
+<script defer src="optical-view.js?v=91"></script>
 <script defer src="fusion.js?v=70"></script>
 <script defer src="fusion-view.js?v=70"></script>
 <script defer src="requirements.js?v=70"></script>
@@ -148,7 +148,7 @@
 <script defer src="error-view.js"></script>
 <script defer src="precision-view.js?v=70"></script>
 <script defer src="grail-survey.js?v=70"></script>
-<script defer src="survey-view.js?v=70"></script>
+<script defer src="survey-view.js?v=91"></script>
 <script defer src="afs-space.js?v=84"></script>
 <script defer src="lro-validation.js?v=85"></script>
 <script defer src="lro-campaign.js?v=86"></script>
@@ -161,19 +161,20 @@
 <script defer src="afs-ranging.js?v=88"></script>
 <script defer src="afs-reality.js?v=84"></script>
 <script defer src="afs-corrections.js?v=88"></script>
-<script defer src="correction-view.js?v=89"></script>
-<script defer src="flight-view.js?v=89"></script>
-<script defer src="afs-cable-view.js?v=81"></script>
-<script defer src="research-notebook.js"></script>
+<script defer src="correction-view.js?v=91"></script>
+<script defer src="flight-view.js?v=91"></script>
+<script defer src="afs-cable-view.js?v=91"></script>
+<script defer src="research-notebook.js?v=91"></script>
 <script defer src="lab-optics.js"></script>
 <script defer src="lab-tools.js"></script>
 <script defer src="sweep.js"></script>
-<link rel="stylesheet" href="lab-directory.css?v=90">
+<link rel="stylesheet" href="lab-directory.css?v=91">
 <script defer src="lab-guides.js?v=90"></script>
-<script defer src="lab-directory.js?v=90"></script>
+<script defer src="lab-work.js?v=91"></script>
+<script defer src="lab-directory.js?v=91"></script>
 </head>
 <body>
-<header class="top"><div class="brand"><span class="mark" aria-hidden="true">◎</span> Gravitational Research Platform</div><nav aria-label="Main"><a href="#tunnel">Simulator</a><a href="#research">Papers</a><button id="open-help" type="button" aria-haspopup="dialog">Help</button><button id="account-open" aria-haspopup="dialog">Sign in</button></nav></header>
+<header class="top"><div class="brand"><span class="mark" aria-hidden="true">◎</span> Gravitational Research Platform</div><nav aria-label="Main"><a href="#labs" id="home-link">Laboratories</a><a href="#research">Papers</a><button id="open-help" type="button" aria-haspopup="dialog">Help</button><button id="account-open" aria-haspopup="dialog">Sign in</button></nav></header>
 <dialog id="account" aria-labelledby="account-heading">
   <div class="help-head"><h2 id="account-heading">Local account</h2><button id="account-close">Close</button></div>
   <form id="account-form">
@@ -202,15 +203,18 @@
 </dialog>
 <dialog id="sim-help" aria-labelledby="help-title">
   <form method="dialog" class="help-head">
-    <h2 id="help-title">How the wind tunnel works</h2>
+    <h2 id="help-title">Using the research platform</h2>
     <button type="submit" autofocus>Close</button>
   </form>
+  <p>Use <strong>All labs</strong> to search the directory. Choose a lab to open its experiment page or select <strong>Walkthrough</strong> for a guided example. A bookmark returns to the lab. The star adds it to <strong>Favorites</strong>.</p>
+  <p>Open <strong>Recent</strong> to resume a checkpoint. Save results in the research notebook before starting another experiment. Sign in first to sync across devices. Guest work stays in this browser.</p>
+  <h3>Warp Drive Wind Tunnel</h3>
   <p>The tunnel computes how light travels through selected spacetime geometries and maps the energy density, expansion, or shift that goes with those geometries.</p>
   <dl>
     <dt>Run an experiment</dt><dd>Choose a model and change its speed, radius, or wall scale. Turn on <strong>Compare two models</strong> to view each model with its own scale and photon settings.</dd>
     <dt>Read the views</dt><dd>The <strong>2D slice</strong> maps the field across a plane. The <strong>3D view</strong> shows the reference-radius surface and photon paths rotated around the symmetry axis. Drag the view or focus it and use the arrow keys. Both comparison panels rotate together.</dd>
     <dt>Compare clocks</dt><dd>The <strong>Clock rate</strong> map shows proper time per unit of model coordinate time for clocks held in place in the model coordinates. Amber marks positions where that motion cannot be followed by a clock.</dd>
-    <dt>Save and reproduce</dt><dd><strong>Experiment tools</strong> saves runs, exports samples, and tests numerical sensitivity. <strong>Guided labs</strong> loads examples to explore.</dd>
+    <dt>Save and reproduce</dt><dd>Search for <strong>Experiment files</strong> to save runs or export samples and <strong>Numerical checks</strong> to test sensitivity. <strong>Guided labs</strong> loads examples to explore.</dd>
     <dt>Technology development</dt><dd>Choose a research path, adjust its parameters and compare x,y measurements to the prediction. Export the curve and residuals or cite a paper in the notebook.</dd>
     <dt>Gravity wells</dt><dd>Rotate a planetary field or click the map to sample it. The well follows the selected latitude. Play Time change to see weekly Earth estimates or a simulated tidal cycle on other bodies.</dd>
     <dt>Research notebook</dt><dd>Sign in for an encrypted notebook or use the guest notebook. Save an entry to capture the current simulator settings. Export a JSON backup before clearing browser data.</dd>
@@ -257,9 +261,12 @@
     </section>
   </div>
 </dialog>
-<dialog id="directory" aria-labelledby="dir-title">
- <div class="dir-top"><div><small id="dir-counter"></small><h2 id="dir-title">Research laboratories</h2></div><button id="dir-close" aria-label="Close directory">×</button></div>
- <div class="dir-search"><input type="search" id="dir-query" aria-label="Search experiments and capabilities" placeholder="Search experiments" autocomplete="off"><button id="dir-reset">Clear</button></div>
+<section id="directory" hidden aria-labelledby="dir-title">
+ <div class="dir-top"><div><small id="dir-counter"></small><h1 id="dir-title" tabindex="-1">Laboratory directory</h1></div>
+ <div class="dir-actions"><button id="dir-intro">Quick start</button><button id="dir-notes">Research notebook</button></div></div>
+ <div id="dir-resume" hidden></div>
+ <div class="dir-tabs" role="group" aria-label="My laboratories"><button id="dir-all">All labs</button><button id="dir-favorites"></button><button id="dir-recent"></button></div>
+ <div class="dir-search"><input type="search" id="dir-query" aria-label="Search experiments and capabilities" placeholder="Search labs, missions or tools" autocomplete="off"><button id="dir-reset">Clear</button></div>
  <div class="dir-layout">
   <select id="dir-topic" aria-label="Research topic"></select><div id="dir-groups" role="group" aria-label="Research topics"></div>
   <div id="dir-scroll"><div id="dir-first" hidden>
@@ -267,12 +274,13 @@
    <h3>Gravity above a lunar basin</h3>
    <p>Raise a probe from 25 to 100 km. See how the pull of the Crisium basin changes, then save your results.</p>
    <button id="dir-start">Start walkthrough →</button>
-  </div><div class="dir-sub"><strong id="dir-count" role="status"></strong><span>Examples change live settings. Save work first.</span></div><div id="dir-list"></div></div>
+  </div><div class="dir-sub"><strong id="dir-count" role="status"></strong><span id="dir-scope"></span></div><div id="dir-list"></div></div>
  </div>
- <details id="dir-info"><summary>Saving, sharing and interpreting experiments</summary>
+ <details id="dir-info"><summary>Saving, resuming and sharing experiments</summary>
+ <p>Star a lab to keep it in Favorites. Recent lists up to 12 experiments. Resume restores the last available settings and may repeat calculations. Large studies, incomplete runs and files may need to be reopened. Use the notebook or export to keep results. Walkthroughs change live settings.</p>
  <p>Use Research notebook → Save new entry to keep the current setup. Expand a saved entry and choose Replay &amp; open when available. Export numerical arrays from the lab. Guest entries stay in this browser. Export notebook and Import JSON transfer entries.</p>
  <p>Sign in for synchronized storage and sharing. Keep your recovery code and use a notebook password of at least 14 characters. Review each snapshot before sharing. Avoid proprietary data. Verify AI-generated models independently. Simulated results do not certify equipment or mission performance.</p></details>
-</dialog>
+</section>
 <aside id="coach" hidden aria-label="Interactive walkthrough">
  <div class="coach-line"><button id="coach-list">All labs</button><span id="coach-number"></span><button id="coach-locate">Locate</button><button id="coach-mini" aria-label="Minimize walkthrough">−</button><button id="coach-end" aria-label="Exit walkthrough">×</button></div>
  <div id="coach-body">
@@ -288,8 +296,8 @@
   <p>Exploring Warp Theory, Worm Holes, Gravity Wells, and their Effects</p>
 </section>
 <div class="view-controls lab-switch" id="observatory" aria-label="Simulator workspace">
-  <button id="dir-open" aria-haspopup="dialog" hidden><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1" y="1" width="5" height="5" rx="1"/><rect x="10" y="1" width="5" height="5" rx="1"/><rect x="1" y="10" width="5" height="5" rx="1"/><rect x="10" y="10" width="5" height="5" rx="1"/></svg>Browse labs</button>
-  <span id="dir-current" hidden></span><button id="dir-quick" hidden aria-haspopup="dialog">Quick start</button>
+  <button id="dir-open" hidden><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1" y="1" width="5" height="5" rx="1"/><rect x="10" y="1" width="5" height="5" rx="1"/><rect x="1" y="10" width="5" height="5" rx="1"/><rect x="10" y="10" width="5" height="5" rx="1"/></svg>All labs</button>
+  <span id="dir-current" hidden></span><button id="dir-star" hidden></button><button id="dir-quick" hidden>Walkthrough</button>
   <button id="tunnel-mode" aria-pressed="true">Warp Drive Wind Tunnel</button>
   <button id="lun-mode" aria-pressed="false">Lunar time &amp; AFS</button>
   <button id="rf-mode" aria-pressed="false">AFS RF &amp; decoder</button>
@@ -313,6 +321,7 @@
   <button id="wh-mode" aria-pressed="false">Wormholes</button>
   <button id="bh-mode" aria-pressed="false">Black holes</button>
 </div>
+<div id="dir-head" hidden><small></small><h1 tabindex="-1"></h1><p></p></div>
 <section id="tx-lab" hidden>
  <div class="hb-row">
   <div><span class="eyebrow">SDR BENCH · CONDUCTED TEST</span><h2>Cabled AFS playback</h2></div>

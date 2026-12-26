@@ -8,6 +8,8 @@ Exploring Warp Theory, Worm Holes, Gravity Wells, and their Effects
 
 Use this browser laboratory to explore how gravity affects clocks, orbits, light and navigation. You can change one assumption, compare the result with a baseline, and save the settings so someone else can repeat the experiment. The platform also lets you compare simulations with public mission and observatory data.
 
+In the [Warp Drive Wind Tunnel](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#lab/tunnel), change a proposed warp bubble’s speed and wall thickness, then compare how the Alcubierre and Natário models affect light paths, clock rates and energy density. In [Wormholes](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#lab/wh), vary the throat geometry to see which light rays pass through and which turn back. Compare those paths with capture and escape near [black holes](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#lab/bh). These experiments explore the consequences of assumed spacetime geometries. They cannot establish that a warp engine or traversable wormhole can be built.
+
 [Open the platform](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/) · [Quick start](#quick-start) · [Choose a laboratory](#choose-a-laboratory) · [Save and share your work](#save-and-share-your-work) · [License](#license)
 
 ## Quick start
@@ -24,7 +26,11 @@ Select [Quick start](https://gravitational-research-platform.ben-anderson534104.
 
 ## Choose a laboratory
 
-Select [Browse labs](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#labs) and choose a topic or search for a capability such as *clock drift*, *LRO* or *wormholes*. Each entry describes an experiment. **Open lab** takes you to its controls. **Walkthrough** starts a guided example. Some studies need time to download data or calculate results. Hardware walkthroughs leave connecting and operating equipment to you.
+The [laboratory directory](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/) is the home page. Choose a topic or search for *clock drift*, *LRO* or *wormholes*. **Open lab** takes you to the experiment’s own page. Bookmark its address to return to the lab. The link leaves your settings and private results out of the URL. **Walkthrough** starts a guided example. Some studies need time to download data or calculate results. Hardware walkthroughs leave connecting and operating equipment to you.
+
+Select the star on an experiment card or in the lab toolbar to add it to **Favorites**. Use **All labs** to return home. The **Recent** tab keeps up to 12 experiments. **Resume** restores the last available settings and walkthrough step, and may rerun the calculation. **Reopen** takes you back to the lab if a checkpoint is unavailable. **Remove** clears a recent item and leaves notebook entries intact.
+
+Guests keep favorites and recent work in the current browser. Sign in before starting to sync them with your research account. Wait for syncing to finish before closing the page. Keep important runs in the notebook or export them, especially for large datasets, equipment captures or unfinished studies. You may need to select local files again.
 
 | What would you like to investigate? | Where to start |
 | --- | --- |
@@ -38,7 +44,7 @@ Select [Browse labs](https://gravitational-research-platform.ben-anderson534104.
 
 ### Try a mission data comparison
 
-1. Open the [LRO tracking laboratory](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/?lab=flight&source=continuous&v=89#afs-tx) and wait for the seven-day study to finish. From **Browse labs**, search for **Continuous LRO orbit** and select **Open lab**. This analysis runs in software.
+1. Open the [LRO tracking laboratory](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#lab/cc-arc) and wait for the seven-day study to finish. From **All labs**, search for **Continuous LRO orbit** and select **Open lab**. This analysis runs in software.
 2. Under **Do the corrections improve the orbit?**, compare **Central + repair** with **GRGM1200A + repair**. Both use the same tracking corrections. **Radio RMS** summarizes errors on withheld measurements throughout the week. **Forecast RMS** tests April 8 after fitting only April 2–7. RMS means root mean square. Lower values mean closer agreement with the selected observations.
 3. Check both columns. With the default settings the higher-resolution gravity model improves the forecast but slightly worsens the ordinary radio fit. Open **How the lab diagnoses each event** to inspect the evidence, or download **Gravity CSV** and **Events CSV** to analyze it yourself.
 
@@ -532,7 +538,7 @@ Use `node server/check.mjs` with Node 24 for SQLite and object-store tests. Afte
 
 ## Warp models and gravitational wave walkthrough
 
-1. Open `dist/index.html`. The **Help** button summarizes the interface. Close it with **Close** or Escape.
+1. Open **Warp Drive Wind Tunnel** from the directory or visit `dist/index.html#lab/tunnel`. The **Help** button summarizes the interface. Close it with **Close** or Escape.
 2. Start with **Alcubierre bubble** and **Energy density**. Change **Bubble speed** or **Wall scale** to see the field and photon paths update.
 3. Enable **Compare two models** and choose **Natário bubble**. Compare **Expansion** and then **Energy density**.
 4. Choose **3D view** to rotate the bubble and photon bundle. Choose **Clock rate** to compare the center and wall.

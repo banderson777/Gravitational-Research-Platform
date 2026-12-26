@@ -261,7 +261,7 @@
     active=key==='sky';
     if(active)schedule();
     if(key==='tunnel')queue();
-    history.replaceState(null,'','#'+spaces[key]);
+    if(!document.body.classList.contains('directory-ready'))history.replaceState(null,'','#'+spaces[key]);
   }
   for(const key of Object.keys(spaces))byId(key+'-mode').onclick=()=>mode(key);
   $('2d').onclick=()=>{spatial=false;schedule();};$('3d').onclick=()=>{spatial=true;schedule();};

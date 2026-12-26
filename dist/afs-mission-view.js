@@ -622,5 +622,5 @@ function MissionView(model,study){
   if(p){config=structuredClone(p);run(config);}
  }
  fill(M.defaults);
- return {snapshot:()=>config?{mission:config}:{},summary:()=>config?'Lunar mission '+(config.orbitSource?.startsWith('spice-')?'SPICE '+(config.fleet?'Moonbase '+(config.surface?config.surface.sites.length+' receivers · ':'')+config.fleet.length+' spacecraft':config.orbitSource==='spice-all'?'comparison':missionNames[config.orbitSource.slice(6)])+' · ':'')+fmt(config.hours)+' h · '+config.count+' satellites'+(output?' · '+fmt(output.summary.coverage_pct,4)+'% fix coverage':'' ):'',restore};
+ return {inputs:()=>({mission:!dirty&&config?config:read()}),snapshot:()=>config?{mission:config}:{},summary:()=>config?'Lunar mission '+(config.orbitSource?.startsWith('spice-')?'SPICE '+(config.fleet?'Moonbase '+(config.surface?config.surface.sites.length+' receivers · ':'')+config.fleet.length+' spacecraft':config.orbitSource==='spice-all'?'comparison':missionNames[config.orbitSource.slice(6)])+' · ':'')+fmt(config.hours)+' h · '+config.count+' satellites'+(output?' · '+fmt(output.summary.coverage_pct,4)+'% fix coverage':'' ):'',restore};
 }

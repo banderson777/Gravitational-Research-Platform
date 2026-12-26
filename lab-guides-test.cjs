@@ -26,3 +26,32 @@ for(const t of tours){
  }
 }
 console.log('Directory covers',modes.length,'workspaces and',tours.length,'experiments.');
+
+// Exercise checkpoint retention and the guest/account boundary without a live account.
+const memory=new Map();
+let altitude=25,syncs=0;
+const context={
+ window:{addEventListener(){}},document:{getElementById:()=>null},structuredClone,
+ localStorage:{getItem:key=>memory.get(key),setItem:(key,value)=>memory.set(key,value)},
+ Accounts:{save:async()=>{syncs++;}},
+ ResearchNotebook:{experiment:()=>({snapshot:()=>({altitude})})}
+};
+require('node:vm').runInNewContext(require('node:fs').readFileSync(__dirname+'/dist/lab-work.js','utf8'),context);
+const work=context.LabWork(tours,()=>{},assert.fail),gravity=tours.find(t=>t.id==='crisium');
+work.toggle('crisium');work.remember(gravity,1,true);
+altitude=100;work.remember(gravity,-1,false);
+assert.equal(work.recent[0].state.run.altitude,25);
+assert.equal(work.recent[0].step,1);
+context.Accounts.data={entries:[{title:'Keep me'}]};
+work.load();
+assert.equal(work.favorites.size,0);assert.equal(work.recent.length,0);
+work.toggle('wh');
+for(const item of tours.filter(t=>t.open&&!t.open.startsWith('tx-mode')).slice(0,16))work.remember(item,-1,true);
+assert.equal(work.recent.length,12);assert(syncs>0);
+const last=work.recent[0].id;
+work.load();assert(work.favorites.has('wh'));assert.equal(work.recent[0].id,last);
+work.remove(last);assert.equal(work.recent.length,11);
+assert.equal(context.Accounts.data.entries[0].title,'Keep me');
+context.Accounts.data=null;work.load();
+assert(work.favorites.has('crisium'));assert(!work.favorites.has('wh'));
+assert.equal(work.recent.length,1);assert.equal(work.recent[0].state.run.altitude,25);

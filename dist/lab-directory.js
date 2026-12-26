@@ -27,59 +27,123 @@
  const normalize=s=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[-·,/]/g,' ');
  const featured=['crisium','notebook','nav','cc-arc','bh','tunnel','system','strain'];
  const order=[...featured.map(find),...tours.filter(t=>!featured.includes(t.id))];
+ const main=document.querySelector('main'),bar=byId('observatory'),heading=d('head');
+
+ bar.before(dialog);
+ const message=make(main,'div','','lab-message');
+ message.setAttribute('role','status');message.hidden=true;
+ let tab='all',active=null,dirty=false,saveTimer,generation=0,restoring=false,notice;
+ function notify(msg){
+  message.hidden=false;message.textContent=msg;clearTimeout(notice);
+  notice=setTimeout(()=>message.hidden=true,8000);
+ }
+ const work=LabWork(tours,refresh,notify);
+ function star(b,item){
+  const on=work.favorites.has(item.id);
+  b.classList.add('lab-star');b.textContent=on?'★':'☆';
+  b.setAttribute('aria-pressed',on);
+  b.title=(on?'Remove from favorites':'Add to favorites')+' · '+item.name;
+  b.setAttribute('aria-label',b.title);b.onclick=()=>work.toggle(item.id);
+ }
+ function refresh(){
+  if(active)star(d('star'),active);
+  else{
+   const current=document.activeElement.closest('.dir-row')?.querySelector('.dir-go')?.dataset.labId;
+   render();
+   if(current)d('list').querySelector('[data-lab-id="'+current+'"]')?.closest('.dir-row')?.querySelector('.lab-star').focus({preventScroll:true});
+  }
+ }
+ const date=r=>new Date(r.at).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+ function resumeButton(parent,r){
+  const name=find(r.id).name;
+  const b=make(parent,'button',r.state?'Resume':'Reopen','dir-resume');
+  b.dataset.labId=r.id;b.setAttribute('aria-label',b.textContent+' · '+name);
+  b.onclick=()=>launch(find(r.id),false,r);
+ }
  function render(){
   const terms=normalize(d('query').value).trim().split(/\s+/).filter(Boolean);
   const list=d('list');list.replaceChildren();
   d('topic').value=topic;
-  const first=quick&&topic===-1&&!terms.length;
-  d('first').hidden=!first;
-  d('title').textContent=quick?'Quick start':'Research laboratories';
-  d('counter').textContent=completed.size+' / '+tours.length+' WALKTHROUGHS FINISHED';
-  for(const [i,btn] of [...d('groups').children].entries())btn.setAttribute('aria-pressed',i===topic+1);
-  const matches=order.filter(t=>{
+  const first=topic===-1&&!terms.length;
+  d('first').hidden=!(quick&&first);
+  d('title').textContent=quick?'Quick start':'Laboratory directory';
+  d('intro').textContent=quick?'All laboratories':'Quick start';
+  d('counter').textContent=quick?completed.size+' / '+tours.length+' WALKTHROUGHS FINISHED':groups.length+' TOPICS   /   '+tours.length+' EXPERIMENTS';
+  d('favorites').textContent='Favorites · '+work.favorites.size;
+  d('recent').textContent='Recent · '+work.recent.length;
+  for(const id of ['all','favorites','recent'])d(id).setAttribute('aria-pressed',tab===id);
+  const pool=tab==='recent'?work.recent.map(r=>find(r.id)):tab==='favorites'?order.filter(t=>work.favorites.has(t.id)):order;
+  const recent=work.recent[0],banner=d('resume');banner.replaceChildren();
+  banner.hidden=!(first&&recent&&tab==='all'&&!quick);
+  if(!banner.hidden){
+   const info=make(banner,'div','');
+   make(info,'small',recent.state?'CONTINUE RESEARCH':'LAST OPENED');
+   make(info,'h3',find(recent.id).name);
+   make(info,'p',date(recent)+(recent.step>=0?' · Walkthrough step '+(recent.step+1):''));
+   resumeButton(banner,recent);
+  }
+  for(const [i,btn] of [...d('groups').children].entries()){
+   btn.setAttribute('aria-pressed',i===topic+1);
+   const count=pool.filter(t=>!i||t.group===i-1).length;
+   btn.lastElementChild.textContent=count;
+   d('topic').options[i].text=(i?groups[i-1]:'All topics')+' · '+count;
+  }
+  const matches=pool.filter(t=>{
    if(topic!==-1&&topic!==t.group)return false;
    const search=normalize([t.name,t.goal,groups[t.group],aliases[t.id]||'',t.id,...t.steps.map(s=>s.tip)].join(' '));
    return terms.every(word=>search.includes(word));
   });
   d('count').textContent=matches.length+' experiment'+(matches.length===1?'':'s');
+  d('scope').textContent=tab==='recent'?'Resume restores saved settings. Reopen starts the lab again.':
+   (Accounts.data?(Accounts.share?'Synced with your research account':'Saved in your local account'):'Guest · Saved in this browser');
   if(terms.length)matches.sort((a,b)=>Number(!terms.every(w=>normalize(a.name).includes(w)))-Number(!terms.every(w=>normalize(b.name).includes(w))));
   if(!matches.length){
-   make(list,'p','No matching experiment. Try a shorter search or look across all topics.');
-   make(list,'button','Show all labs').onclick=clear;
+   make(list,'p',!pool.length?(tab==='favorites'?'Select the star on a laboratory to save it here.':'Open a laboratory to see it here. Your last 12 experiments appear in this list.'):'No matching experiment. Try a shorter search or look across all topics.');
+   make(list,'button','Show all labs').onclick=()=>home('all');
   }
   for(const item of matches){
-   const row=make(list,'article','','dir-row');
+   const row=make(list,'article','','dir-row');row.dataset.topic=item.group;
    const info=make(row,'div','');
    make(info,'small',groups[item.group]+(completed.has(item.id)?'   ✓ Completed':''));
-   make(info,'h3',item.name);
+   const label=make(info,'h3','');
+   const link=make(label,'a',item.name);link.href='#lab/'+item.id;
+   link.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();launch(item,false);};
    make(info,'p',item.goal);
+   star(make(row,'button',''),item);
+   const r=work.recent.find(r=>r.id===item.id);
    const buttons=make(row,'div','','dir-actions');
-   for(const guided of [quick,!quick]){
-    const label=guided?'Walkthrough':'Open lab';
-    const b=make(buttons,'button',label,guided?'dir-guide':'dir-go');
-    b.setAttribute('aria-label',label+' · '+item.name);
-    b.dataset.labId=item.id;
-    b.onclick=()=>launch(item,guided);
+   if(tab==='recent'){
+    make(info,'p',date(r)+(r.step>=0?' · Step '+(r.step+1):''),'dir-time');
+    resumeButton(buttons,r);
+    const remove=make(buttons,'button','Remove');
+    remove.setAttribute('aria-label','Remove from recent · '+item.name);
+    remove.onclick=()=>work.remove(item.id);
+   }else{
+    if(r?.state&&!quick)resumeButton(buttons,r);
+    for(const guided of [quick,!quick]){
+     const label=guided?'Walkthrough':'Open lab';
+     const b=make(buttons,'button',label,guided?'dir-guide':'dir-go');
+     b.setAttribute('aria-label',label+' · '+item.name);
+     b.dataset.labId=item.id;
+     b.onclick=()=>launch(item,guided);
+    }
    }
   }
-  d('scroll').scrollTop=0;
  }
  function clear(){topic=-1;d('query').value='';render();d('query').focus();}
- function show(isQuick=false,category=-1){
-  quick=isQuick;topic=category;d('query').value='';d('info').open=false;
-  render();dialog.showModal();
-  if(innerWidth>700)d('query').focus();else d('close').focus();
- }
  ['All topics',...groups].forEach((name,i)=>{
-  d('topic').add(new Option(name+'  ·  '+(i?tours.filter(t=>t.group===i-1).length:tours.length),i-1));
-  const b=make(d('groups'),'button',name);
-  make(b,'span',i?tours.filter(t=>t.group===i-1).length:tours.length);
+  d('topic').add(new Option(name,i-1));
+  const b=make(d('groups'),'button',name);make(b,'span','');
   b.onclick=()=>{topic=i-1;render();};
  });
  d('topic').onchange=()=>{topic=+d('topic').value;render();};
  d('query').oninput=render;d('reset').onclick=clear;
- d('open').onclick=()=>show();d('quick').onclick=()=>show(true);
- d('close').onclick=()=>dialog.close();d('start').onclick=()=>launch(find('crisium'),true);
+ d('open').onclick=()=>home('all');
+ d('quick').onclick=()=>launch(active,true);
+ d('notes').onclick=()=>byId('rn-open').click();
+ d('intro').onclick=()=>home(quick?'all':'quick-start');
+ d('start').onclick=()=>launch(find('crisium'),true);
+ for(const id of ['all','recent','favorites'])d(id).onclick=()=>home(id);
  const selectors={moon:'#grav-examples [data-gravity=moon]',earth:'#grav-examples [data-gravity=earth]',
   gravity:'[data-case=gravity]',motion:'[data-case=motion]',reference:'[data-case=reference]',
   alignment:'[data-sky=alignment]',stellar:'[data-sky=stellar]',rho:'[data-field=rho]',clock:'[data-field=clock]'};
@@ -169,14 +233,15 @@
   c('body').hidden=value;c('mini').textContent=value?'+':'−';
   c('mini').setAttribute('aria-label',value?'Expand walkthrough':'Minimize walkthrough');
  }
- function step(n){
+ function step(n,resuming=false){
   const s=tour.steps[n];
-  if(!reading&&!apply(s.actions)){
+  if(resuming&&tour.id==='library'&&n>0)apply('tunnel-mode model=alcubierre @rho');
+  if(!resuming&&!reading&&!apply(s.actions)){
    if(index===0&&n===0)c('next').textContent='Retry';
    c('state').textContent='Control unavailable. Wait for the lab or reopen the walkthrough.';
    return;
   }
-  index=n;name(tour.name);c('state').textContent='';
+  index=n;if(tour.id==='library')showView(tour);if(!resuming)changed();name(tour.name);c('state').textContent='';
   c('number').textContent=tour.name+' · '+(n+1)+' / '+tour.steps.length;
   c('track').firstElementChild.style.width=100*(n+1)/tour.steps.length+'%';
   c('heading').textContent=s.label;c('tip').textContent=s.tip;
@@ -189,20 +254,117 @@
   }
   locate(s.target,true);
  }
- function launch(item,guided){
-  dialog.close();stop();
-  if(!guided&&item.id==='notebook'){byId('rn-open').click();return;}
-  if(!guided&&item.id==='earth'){apply('grav-mode @earth grav-time');name(item.name);locate('grav-clock',false);return;}
-  const opened=apply(item.open);name(item.name);
-  if(!guided&&opened){locate(item.anchor,false);return;}
+ // Show one research area while leaving the underlying solvers and their event handlers intact.
+ const toolSections={archive:'run',guided:'guided',numerics:'numerics',scale:'scale',optics:'optics'};
+ function showView(item){
+  active=item;
+  const id=item?.id,mode=item?.open.split(' ')[0];
+  document.body.dataset.lab=id||'';
+  const panels=new Set(item?['observatory','dir-head']:['directory']);
+  if(mode)panels.add(mode==='tunnel-mode'?'wind-lab':mode.replace('-mode','-lab'));
+  if(id==='shell')panels.add('research-lab');
+  if(id==='metric')panels.add('metric-lab');
+  if(id==='library'){
+   panels.add('research');
+   if(tour&&index>0)panels.add('wind-lab');
+  }
+  if(id==='equations'||id==='tunnel')panels.add('equation-editor');
+  const tools=toolSections[id]||id==='sweep'||id==='tunnel';
+  if(tools){
+   panels.add('experiment-tools');
+   byId('parameter-sweep').classList.toggle('lab-away',!['tunnel','sweep'].includes(id));
+   for(const section of document.querySelectorAll('.experiment-columns > section')){
+    const key=section.getAttribute('aria-labelledby')?.replace('-title','');
+    section.classList.toggle('lab-away',id==='tunnel'?!['run','benchmark','null'].includes(key):toolSections[id]!==key);
+   }
+  }
+  if(id==='tunnel'||id==='library'&&tour&&index>0)panels.add('model-notes');
+  for(const el of main.children)if(el!==message)el.classList.toggle('lab-away',!panels.has(el.id)&&!(el.contains(byId('model-notes'))&&panels.has('model-notes')));
+  dialog.hidden=!!item;
+  if(!item)return;
+  heading.hidden=false;heading.querySelector('small').textContent=groups[item.group];
+  heading.querySelector('h1').textContent=item.name;heading.querySelector('p').textContent=item.goal;
+  d('quick').textContent=completed.has(id)?'✓ Walkthrough':'Walkthrough';name(item.name);star(d('star'),item);
+  document.title=item.name+' · Gravitational Research Platform';
+  if(mode==='tx-mode'){
+   const panel=item.group===2?(id.startsWith('route-')?'cr-panel':'msn-panel'):item.group===3?'fl-panel':null;
+   for(const el of byId('tx-lab').children)el.classList.toggle('lab-away',panel?el.id!==panel:el.id?.endsWith('-panel'));
+   for(const key of ['cc-panel','gs-panel','ot-panel','gs-single']){
+    byId(key).classList.toggle('lab-away',!!panel&&panel==='fl-panel'&&key!==item.anchor);
+   }
+   byId('tx-sync').classList.toggle('lab-away',!['sync','validation-sdr'].includes(id));
+   byId('stab-lab').classList.toggle('lab-away',!['stability','holdover'].includes(id));
+   byId('tx-downloads').classList.toggle('lab-away',id!=='tx');
+   byId('hc-home').classList.toggle('lab-away',id!=='holdover');
+  }
+ }
+ const path=id=>'#lab/'+id;
+ function navigate(hash){
+  if(location.hash!==hash)history.pushState(null,'',location.pathname+hash);
+ }
+ function checkpoint(){
+  clearTimeout(saveTimer);
+  if(!active||restoring||!dirty)return;
+  work.remember(active,tour?index:-1,dirty==='edit');
+  dirty=false;
+ }
+ function changed(edit=true){
+  if(!active||restoring)return;
+  if(edit||!dirty)dirty=edit?'edit':'visit';
+  clearTimeout(saveTimer);saveTimer=setTimeout(checkpoint,550);
+ }
+ function home(view='all',push=true){
+  generation++;checkpoint();restoring=false;stop();showView(null);
+  quick=view==='quick-start';tab=quick?'all':view;
+  if(push)navigate('#'+(view==='all'?'labs':view));
+  topic=-1;d('query').value='';d('info').open=false;
+  document.title='Laboratory directory · Gravitational Research Platform';
+  render();window.scrollTo(0,0);d('title').focus({preventScroll:true});
+ }
+ function guide(item,n=0,resuming=false){
   dock.hidden=false;document.body.classList.add('guiding');minimize(false);
   tour=item;index=0;c('heading').textContent=item.name;c('tip').textContent=item.goal;
   c('number').textContent=item.name;c('next').textContent='Retry';c('back').disabled=true;
-  if(opened)step(0);else c('state').textContent='The workspace could not open. Retry from All labs.';
+  step(n,resuming);
   c('locate').focus({preventScroll:true});
  }
- c('list').onclick=()=>show(true);
- c('end').onclick=stop;c('mini').onclick=()=>minimize(!c('body').hidden);
+ async function launch(item,guided=false,recent=null,push=true){
+  if(!item)return home();
+  checkpoint();stop();const ticket=++generation;
+  if(push)navigate(path(item.id));
+  showView(item);
+  restoring=true;
+  const mode=item.open.split(' ')[0];
+  let restored=false;
+  if(recent?.state){
+   try{
+    if(mode)apply(mode);
+    await work.restore(item,recent.state);
+    restored=true;
+   }catch{notify('Could not restore this checkpoint. Opening the laboratory with its current settings.');}
+  }
+  if(ticket!==generation)return;
+  if(!restored){
+   const actions=!guided&&item.id==='earth'?'grav-mode @earth grav-time':item.open;
+   if(!apply(actions))notify('This experiment is busy. Try again after the current calculation.');
+  }
+  if(item.id==='validation-sdr')apply('qa-guide');
+  if(item.id==='sweep')byId('parameter-sweep').open=true;
+  restoring=false;
+  if(guided||restored&&Number.isInteger(recent.step)&&item.steps[recent.step]){
+   guide(item,guided?0:recent.step,restored);
+  }else{
+   heading.querySelector('h1').focus({preventScroll:true});
+   window.scrollTo(0,0);
+   if(restored&&item.id==='library'&&Number.isInteger(recent.state.paper))
+    byId('papers').children[recent.state.paper]?.scrollIntoView({block:'start'});
+   if(['equations','sweep','archive','guided','optics','numerics','bayes','sync','validation-sdr','stability','holdover'].includes(item.id))locate(item.anchor,false);
+  }
+  changed(guided);
+  if(item.id==='notebook'&&!guided&&!recent)byId('rn-open').click();
+ }
+ c('list').onclick=()=>home('quick-start');
+ c('end').onclick=()=>{stop();changed();};c('mini').onclick=()=>minimize(!c('body').hidden);
  c('back').onclick=()=>{if(reading){reading=false;step(resume);}else if(index)step(index-1);};
  c('locate').onclick=()=>{if(reading){reading=false;step(resume);}else locate(tour.steps[index].target,true);};
  c('next').onclick=()=>{
@@ -212,26 +374,38 @@
   if(index+1<tour.steps.length){step(index+1);return;}
   completed.add(tour.id);
   try{localStorage.setItem(key,JSON.stringify([...completed]));}catch{}
-  stop();d('quick').textContent='✓ Quick start';d('quick').focus({preventScroll:true});
+  stop();changed();d('quick').textContent='✓ Walkthrough';d('quick').focus({preventScroll:true});
  };
  document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&tour&&!document.querySelector('dialog[open]'))stop();
+  if(e.key==='Escape'&&tour&&!document.querySelector('dialog[open]')){stop();changed();}
  });
- const bar=byId('observatory');
- // Preserve existing workspace buttons, handlers, notebook replay and URL routing.
- const pressed=()=>bar.querySelector('button[id$="-mode"][aria-pressed=true]');
- name(pressed()?.textContent||'Simulator');
- for(const b of bar.querySelectorAll('button[id$="-mode"]'))b.addEventListener('click',()=>{
-  name(b.textContent);
-  if(tour&&!applying&&tour.open.split(' ')[0]!==b.id)stop();
- });
- for(const item of tours){
-  const a=item.open.split(' ');
-  if(a.length>1&&!['stab-jump','tx-jump'].includes(a[1]))byId(a[1])?.addEventListener('click',()=>name(item.name));
+ for(const key of ['open','current','quick','star'])d(key).hidden=false;
+ const byMode=id=>tours.find(t=>t.open===id)||tours.find(t=>t.open.startsWith(id+' '));
+ function adopted(item,push=true){
+  if(!item)return;
+  generation++;restoring=false;stop();showView(item);
+  if(push)navigate(path(item.id));
+  changed(false);
  }
- for(const key of ['open','current','quick'])d(key).hidden=false;
+ const links=new Map();
+ for(const item of tours){
+  const target=item.open.split(' ')[1];
+  if(target&&!links.has(target))links.set(target,item);
+  if(target?.startsWith('cc-'))links.set(target.replace('-open','-jump'),item);
+ }
+ links.set('fl-open',find('fl-primary'));links.set('stab-link',find('stability'));
+ document.addEventListener('click',event=>{
+  if(applying||restoring)return;
+  const button=event.target.closest('button');
+  if(!button)return;
+  const item=links.get(button.id)||(bar.contains(button)&&byMode(button.id));
+  if(item&&item!==active){
+   checkpoint();adopted(item);
+  }
+ },true);
+ for(const key of ['fl-close','msn-hide','cr-hide'])byId(key).addEventListener('click',()=>home());
  for(const key of ['tx-lab','fl-panel']){
-  const row=byId(key).querySelector(':scope > .hb-actions');
+  const row=byId(key).querySelector(key==='tx-lab'?':scope > .hb-row > .hb-actions':':scope > .hb-actions');
   if(!row)continue;
   if(key==='tx-lab'){
    const tools=document.createElement('div');tools.className='hb-actions dir-tools';
@@ -243,16 +417,64 @@
   row.before(more);more.append(row);
   row.addEventListener('click',e=>{if(e.target.tagName==='BUTTON')more.open=false;});
  }
- const shortcuts=make(bar,'div','','dir-shortcuts');
- bar.after(shortcuts);
- for(const [i,s] of ['Gravity','Lunar AFS','Missions','Tracking','Radio','Observations','Spacetime','Tools'].entries()){
-  make(shortcuts,'button',s).onclick=()=>show(false,i);
- }
- document.body.classList.add('directory-ready');
- const hash=location.hash;
- if(hash==='#afs-tx'&&new URLSearchParams(location.search).get('source')==='continuous')name(find('cc-arc').name);
- if(hash==='#quick-start'||hash==='#labs')show(hash==='#quick-start');
- window.addEventListener('hashchange',()=>{
-  if(!dialog.open&&(location.hash==='#quick-start'||location.hash==='#labs'))show(location.hash==='#quick-start');
+ for(const type of ['input','change','click','submit','pointerup','wheel'])main.addEventListener(type,e=>{
+  if(!active||applying||restoring||bar.contains(e.target)||dialog.contains(e.target))return;
+  if(type==='wheel'&&!e.target.closest('canvas'))return;
+  changed();
  });
+ window.addEventListener('scroll',()=>{if(active?.id==='library'&&!tour&&window.scrollY>120)changed();},{passive:true});
+ window.addEventListener('beforeunload',checkpoint,{capture:true});
+ window.addEventListener('pagehide',checkpoint);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint();});
+ window.addEventListener('research-account',()=>{
+  dirty=false;clearTimeout(saveTimer);work.load();refresh();
+ });
+ window.addEventListener('research-replay',e=>{
+  const {mode,lab,run}=e.detail,stored=find(lab);
+  let item=stored?.open.startsWith(mode)?stored:byMode(mode);
+  if(!stored&&mode==='lun-mode')item=find(run?.panel)||item;
+  if(!stored&&mode==='tx-mode'){
+   const cc=run?.corrections;
+   if(cc)item=find(cc.continuous?'cc-arc':cc.surface?'cc-xo':cc.campaign?'cc-week':cc.validation?'cc-check':cc.space?'cc-space':'cc');
+   else if(run?.mission)item=find('open');
+   else if(run?.corridor)item=find('route-open');
+   else if(run?.flight)item=find('fl-primary');
+   else if(run?.survey)item=find(run.survey.optical?'ot':'gs');
+   else if(run?.stability)item=find('stability');
+  }
+  adopted(item);changed();
+ });
+ const legacy=['tunnel','gravity-wells','orbital-wells','solar-system','lunar-pnt','afs-rf','afs-hil','afs-tx','development','observatory','eht','gw-observations','matched-filter','network','analog','optics','spacetime','quantum','waves','wormholes','black-holes'];
+ const modes=['tunnel','grav','orb','sol','lun','rf','hil','tx','dev','sky','eht','strain','mf','net','al','to','st','q','gw','wh','bh'];
+ function route(initial=false){
+  const hash=location.hash.slice(1);
+  if(!hash||hash==='labs')return home('all',false);
+  if(['quick-start','recent','favorites'].includes(hash))return home(hash,false);
+  if(hash.startsWith('lab/')){
+   const item=find(hash.slice(4));
+   if(item)return launch(item,false,null,false);
+   home('all',false);notify('Laboratory not found. Choose an experiment below.');return;
+  }
+  if(hash==='research')return launch(find('library'),false,null,false);
+  if(legacy.includes(hash)){
+   const item=byMode(modes[legacy.indexOf(hash)]+'-mode');
+    const search=new URLSearchParams(location.search);
+    const source=search.get('source');
+    const study={continuous:'cc-arc',crossovers:'cc-xo',campaign:'cc-week',lrocheck:'cc-check',space:'cc-space',corrections:'cc',optical:'ot',survey:'gs',raw:'fl-packets'};
+    const fallback={stabilization:'mit',environment:'env',fusion:'fu',technology:'tech',requirements:'rq',isolation:'iso',carrier:'cp',kalman:'kf',errors:'es',precision:'pc'};
+    const studyId=study[source]||fallback[source]||source;
+    const selected=find(studyId);
+    const destination=hash==='afs-tx'&&search.get('lab')==='flight'?(selected?.group===3?selected:find('fl-primary')):item;
+    if(initial)return adopted(destination,false);
+    return launch(destination,false,null,false);
+  }
+  const el=byId(hash);
+  const dest=tours.find(t=>t.anchor===hash)||tours.find(t=>el&&byId(t.anchor)?.contains(el));
+  if(dest)launch(dest,false,null,false);
+  else if(initial)home('all',false);
+ }
+ byId('home-link').onclick=e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();home();}};
+ window.addEventListener('hashchange',()=>route());
+ document.body.classList.add('directory-ready');
+ route(true);
 })();

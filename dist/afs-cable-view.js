@@ -185,5 +185,14 @@ const CableView=(()=>{
  function start(){if(!result)refresh();else draw();}
  $('mode').addEventListener('click',start);fill();budget();
  if(location.hash==='#afs-tx'){start();$('lab').scrollIntoView();}
- return {snapshot,record,restore};
+ function checkpoint(study){
+  if(!study)return snapshot();
+  const source=study==='mission'?mission:study==='corridor'?corridor:flight;
+  const saved=source.snapshot();
+  const settings=study==='mission'||!saved[study]?source.inputs():saved;
+  const value=structuredClone({version:'tx-1',tag,model,options:opts,receipt:null,pvt:null,timing:null,...settings});
+  X.check(value);
+  return value;
+ }
+ return {snapshot,record,restore,checkpoint};
 })();

@@ -415,5 +415,5 @@ function CorridorView(){
   stop();controls(p||C.defaults);$('panel').hidden=!p;if(p)run(p);
  }
  controls(C.defaults);
- return {restore,snapshot:()=>active?{corridor:config}:{},summary:()=>active?'Moonbase · '+C.label(config.start)+' to '+C.label(config.end)+' · '+fmt(result.options[0].summary.distance_km)+' km':''};
+ return {restore,inputs:()=>({corridor:active?config:settings()}),snapshot:()=>active?{corridor:config}:{},summary:()=>active?'Moonbase · '+C.label(config.start)+' to '+C.label(config.end)+' · '+fmt(result.options[0].summary.distance_km)+' km':''};
 }

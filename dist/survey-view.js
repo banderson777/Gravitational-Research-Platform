@@ -153,13 +153,13 @@ function SurveyView(replay){
   w.postMessage({settings});
  }
  $('form').oninput=()=>{reset();txt('status','Settings changed. Search again to update results.');};
- $('form').onsubmit=e=>{
-  e.preventDefault();
+ function inputs(){
   const p={...D};
   for(const k of Object.keys(D))if(k!=='version')p[k]=k==='phase'?$(k).value:Number($(k).value);
   if(pc.read())p.precision={...pc.read(),...(focus?{focus}:{})};
-  start(p);
- };
+  return p;
+ }
+ $('form').onsubmit=e=>{e.preventDefault();start(inputs());};
  $('stop').onclick=()=>{reset();txt('status','Search stopped.');};
  $('replay').onclick=()=>{
   const {lat,lon,count,mask,drift}=result.settings,{hour,hours,day}=choice;
@@ -176,7 +176,7 @@ function SurveyView(replay){
  $('json').onclick=()=>EHTView.download('grail-search.json',JSON.stringify({...result,settings:config(),selected:choice,trace,experiment}),'application/json');
  $('save').onclick=()=>document.getElementById('tx-save').click();
  $('share').onclick=()=>{if(!Accounts.data||!Accounts.share)return txt('message','Sign in to share or download the search JSON.');document.getElementById('tx-share').click();};
- return {open(settings){
+ return {inputs,open(settings){
    if(settings||!result&&!worker)start(settings||D);
    else if(result?.settings.precision)start(D);
    else{$('panel').hidden=false;$('single').hidden=true;draw();}

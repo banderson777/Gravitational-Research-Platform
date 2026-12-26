@@ -408,7 +408,7 @@ function OpticalView(){
  $('json').onclick=()=>EHTView.download('optical-study.json',JSON.stringify({...study,settings:config(),detail}),'application/json');
  $('save').onclick=()=>document.getElementById('tx-save').click();
  $('share').onclick=()=>{if(!Accounts.data||!Accounts.share)return txt('status','Sign in to share or download the study JSON.');document.getElementById('tx-share').click();};
- return {open,shown,hide(){clear();$('panel').hidden=true;},
+ return {inputs:()=>({version:1,optical:read()}),open,shown,hide(){clear();$('panel').hidden=true;},
   snapshot:()=>study&&shown()?{survey:config()}:{},
   summary:()=>shown()&&study?(study.orbits?.field?(study.orbits.nav?'Gravity and AFS · ':study.orbits.noise?'GRAIL segments · '+study.orbits.noise+' · ':study.orbits.maneuvers?'Joint GRAIL · ':'Multi-day GRAIL · ')+MultiDay.labels[study.orbits.field]+' · '+num(100*study.orbits.summary[0].detect_rate)+'% conditional detections · ':study.orbits?'Independent GRAIL orbit study · '+num(100*study.orbits.summary[0].detect_rate)+'% conditional detections · ':study.tracking?'GRAIL tracking · independent calibration unverified · '+num(100*study.tracking.summary[0].detect_rate)+'% conditional detections · ':study.settings.optical.redshift?'Clock and orbit optimizer · '+num(100*study.validation[2].detect_rate)+'% detections · ':study.settings.optical.optimization?'GRAIL optimizer · '+num(100*study.validation[2].target_rate)+'% at target · ':study.settings.optical.mitigation?'Comb stabilization · '+study.comparison[1].meets5+' protected at 5σ · ':study.settings.optical.environment?'Comb environment · '+study.protected5+' protected at 5σ · ':'Optical transfer · ')+O.models[study.settings.optical.model]+' · '+study.rows.length+' intervals':''};
 }

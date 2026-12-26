@@ -120,7 +120,9 @@ const ResearchNotebook=(()=>{
     busy=true;
     try{
       if(e.run)await experiment(e.mode).restore(e.run);
-      modes.get(e.mode).click();draft(e);saveDraft();context();
+      modes.get(e.mode).click();
+      window.dispatchEvent(new CustomEvent('research-replay',{detail:e}));
+      draft(e);saveDraft();context();
       $('dialog').close();document.getElementById('observatory').scrollIntoView();
       status('Entry opened. Saving again creates a new entry.');
     }catch{status('Could not replay these settings. Check the experiment version.');}
@@ -187,6 +189,8 @@ const ResearchNotebook=(()=>{
     try{
       const run=structuredClone(experiment(mode).snapshot());
       const e={mode,date:new Date().toISOString(),run};
+      const lab=document.body.dataset.lab;
+      if(lab)e.lab=lab;
       if(mode==='net-mode')e.result=NetworkView.record();
       if(mode==='tx-mode')e.result=CableView.record();
       if(mode==='hil-mode')e.result=HILView.record();
@@ -251,6 +255,7 @@ const ResearchNotebook=(()=>{
       entries=book;undo=null;storage=true;$('search').value='';draft(data.draft);list();
       $('account').textContent=user+' · Encrypted notebook';
       $('policy').textContent=(Accounts.share?'Your notebook syncs to the server. Open your account for backups and sharing. ':'Your notebook is encrypted in this browser. ')+'JSON exports are unencrypted.';
+      queueMicrotask(()=>window.dispatchEvent(new Event('research-account')));
       context();status('Signed in. Resume a draft or replay a saved entry.');
     };
   }
@@ -265,5 +270,5 @@ const ResearchNotebook=(()=>{
     if(entries.some(e=>JSON.stringify(e)===JSON.stringify(item)))throw Error('Already in your notebook.');
     $('search').value='';persist([item,...entries],'Shared entry copied.');
   }
-  return {prepareAccount,importShared,cite,registerTunnel:(snapshot,restore)=>{tunnel={snapshot,restore};}};
+  return {experiment,prepareAccount,importShared,cite,registerTunnel:(snapshot,restore)=>{tunnel={snapshot,restore};}};
 })();

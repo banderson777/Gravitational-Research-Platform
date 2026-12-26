@@ -294,8 +294,8 @@ function CorrectionView(){
  $('form').oninput=()=>{clear();$('status').textContent='Inputs changed. Calculate to refresh results.';};
  $('step').onchange=()=>{if($('step').value==='5'&&$('hours').value==='24')$('hours').value='12';};
  $('hours').onchange=()=>{if($('hours').value==='24')$('step').value='10';};
- $('form').onsubmit=e=>{
-  e.preventDefault();const p={revision:1};for(const k of fields)p[k]=k==='field'?$(k).value:+$(k).value;
+ function inputs(){
+  const p={revision:1};for(const k of fields)p[k]=k==='field'?$(k).value:+$(k).value;
   if($('profile').value!=='off')p.noise=Object.fromEntries(Object.keys(labels).map(k=>[k,+$('n-'+k).value]));
   if(p.noise&&$('network').value!=='off')p.tracking=Object.fromEntries(Object.keys(trackingLabels).map(k=>[k,k==='laser'?$('g-'+k).value:+$('g-'+k).value]));
   if(p.tracking&&$('network').value==='space')p.space=Object.fromEntries(Object.keys(spaceLabels).map(k=>[k,+$('s-'+k).value]));
@@ -303,8 +303,9 @@ function CorrectionView(){
   if(surface.active())p.surface=surface.read();
   if(week.active())p.campaign=week.read();
   if(check.active())p.validation=check.read();
-  open(p);
- };
+  return p;
+ }
+ $('form').onsubmit=e=>{e.preventDefault();open(inputs());};
  $('cancel').onclick=()=>{clear();$('status').textContent='Calculation stopped.';};
  $('reset').onclick=()=>open(arc.active()?LROContinuous.preset(C,S,R,G,true):surface.active()?LROSurface.preset(C,S,R,G):week.active()?LROCampaign.preset(C,S,R,G):check.active()?LROValidation.preset(C,S,R,G):$('network').value==='space'?{...C.defaults,interval:120,...S.preset('frontier',R,G)}:{...C.defaults,noise:R.defaults,tracking:G.defaults});
  $('full').onclick=()=>$('json').click();
@@ -324,6 +325,6 @@ function CorrectionView(){
   if(!Accounts.data||!Accounts.share){$('notice').textContent='Sign in to share by research ID or export the results as JSON.';return;}
   document.getElementById('tx-share').click();
  };
- return {open,hide(){clear();$('panel').hidden=true;},shown:()=>!$('panel').hidden,
+ return {inputs,open,hide(){clear();$('panel').hidden=true;},shown:()=>!$('panel').hidden,
   snapshot:()=>data?{corrections:data.config}:{},summary:()=>data?.config.continuous?'Continuous LRO orbit · '+data.config.continuous.training+'% fit · AFS day '+data.config.day+' · '+data.config.interval+' s':data?.config.surface?'LRO crossovers · '+LROSurface.modes[data.config.surface.mode]+' · AFS day '+data.config.day+' · '+data.config.interval+' s':data?.config.campaign?'LRO campaign · 2–8 Apr · '+data.config.campaign.training+'% fit · AFS day '+data.config.day+' · '+data.config.interval+' s':data?.config.validation?'LRO tracking · 2 Apr 2012 · '+(data.config.validation.pass?'pass '+data.config.validation.pass:'all passes')+' · '+data.config.validation.stress+' · '+data.config.interval+' s':data?(data.config.space?'AFS space ranging · ':'AFS clock corrections · ')+data.config.day+' Apr 2012 · '+C.methods[data.config.order]+' · '+data.config.interval+' s'+(data.experiment?.tracking?' · combined tracking P95 '+fmt(data.experiment.tracking.summary.find(s=>s.mask===7).p95_m)+' m':data.experiment?' · '+data.config.noise.trials+' trials · P95 '+fmt(data.experiment.selected.p95_m)+' m':''):''};
 }
