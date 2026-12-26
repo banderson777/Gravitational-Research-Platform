@@ -1,0 +1,50 @@
+#live-dialog{width:min(970px,96vw);max-height:92dvh;background:var(--panel);color:var(--white);border:1px solid #374f68;border-radius:16px;padding:22px;overflow:auto;overflow-wrap:anywhere}
+#live-dialog::backdrop{background:#030919df}
+#live-dialog [hidden]{display:none!important}
+#live-dialog h3{margin:0;font-size:1.3rem;line-height:1.35}
+#live-dialog p{margin:10px 0;color:#b8cce1;font-size:.9rem;white-space:pre-wrap}
+#live-dialog small{display:block;color:#95b4d1;font-size:.8rem}
+#live-dialog .live-row,#live-dialog .live-tabs{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#live-dialog .live-row>:is(div,input,select,strong){flex:1;min-width:0}
+#live-dialog .live-row>:is(input,select){min-width:min(200px,100%)}
+#live-dialog label{display:grid;gap:5px;margin:10px 0;font-size:.9rem;color:#cddbf0}
+#live-dialog :is(input:not([type=checkbox]),select,textarea){background:#091423;color:var(--white);border:1px solid #394e68;border-radius:7px;padding:10px;width:100%;font:inherit;font-size:.92rem;resize:vertical;min-width:0}
+#live-dialog button,#rn-dialog #live-open,#rn-dialog #live-start{border:1px solid #39516e;border-radius:8px;padding:8px 12px;color:#ddedff;background:#1b2b41;font-size:.87rem;min-height:36px}
+#live-dialog button:hover{border-color:var(--mint)}
+#live-dialog button:disabled{opacity:.48}
+#live-dialog .live-primary,#rn-dialog #live-open,#rn-dialog #live-start{color:#9bf2df;background:#133b40;border-color:#366367}
+#live-dialog .live-switch{margin:10px 0 18px}
+#live-dialog .live-heading{background:linear-gradient(105deg,#163637,#172a43);border:1px solid #2a575e;border-radius:12px;padding:15px}
+#live-dialog #live-status{color:var(--mint);margin-bottom:4px}
+#live-dialog #live-status.bad,#live-dialog #live-notice.bad{color:#ffbfab}
+#live-dialog #live-notice:not(:empty){padding:8px 12px;background:#142539;color:var(--mint);border-radius:7px;position:sticky;top:0;z-index:2}
+#live-dialog .live-tabs{margin:10px 0 16px;border-bottom:1px solid #38475c}
+#live-dialog .live-tabs button{border:0;border-radius:0;border-bottom:3px solid transparent;color:#a9c0d7;background:transparent;padding:10px}
+#live-dialog .live-tabs button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+#live-dialog :is(#live-create,#live-editor,#live-preview,#live-conflict){padding:14px;border-radius:10px;border:1px solid #3c556f;margin:15px 0;background:#111f34}
+#live-dialog #live-conflict{background:#342835;border-color:#9b695e}
+#live-dialog #live-picked{font-size:.86rem;color:#b9ccdf}
+#live-cards article,#live-thread .live-note,#live-versions>div,#live-members>div{padding:14px 4px;border-bottom:1px solid #2c4058}
+#live-cards article{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:start}
+#live-cards article:has(details[open]){grid-template-columns:20px minmax(0,1fr)}
+#live-cards article:has(details[open]) .live-row{grid-column:2}
+#live-cards input{margin:9px 0;width:17px;height:17px;accent-color:var(--mint)}
+#live-dialog summary{cursor:pointer;font-weight:600;padding:6px 0}
+#live-dialog details{min-width:0;margin:0}
+#live-dialog pre{white-space:pre-wrap;font-size:.8rem;overflow:auto;max-height:30dvh;overflow-wrap:anywhere}
+#live-dialog #live-members select{max-width:155px}
+#live-dialog :is(#live-thread,#live-versions,#live-members)>div small{margin-top:3px}
+#live-dialog #live-members span{color:var(--mint)}
+#live-dialog[aria-busy=true] button{cursor:progress}
+@media(max-width:680px){
+ #live-dialog{padding:13px}
+ #live-dialog .live-row,#live-dialog .live-tabs{gap:6px}
+ #live-dialog button,#live-dialog .live-tabs button{font-size:.8rem;padding:7px}
+ #live-dialog .live-tabs{display:grid;grid-template-columns:1fr 1fr}
+ #live-dialog .live-heading>div,#live-dialog .live-switch select,#live-dialog #live-add select{flex-basis:100%}
+ #live-cards article{grid-template-columns:20px minmax(0,1fr)}
+ #live-cards article .live-row{grid-column:2}
+ #live-dialog #live-members>div strong{flex-basis:100%}
+ #live-dialog #live-members select{min-width:100px}
+ #live-dialog h3{font-size:1.15rem}
+}

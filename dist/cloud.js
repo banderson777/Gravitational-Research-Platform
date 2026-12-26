@@ -40,7 +40,7 @@ function CloudAccounts(){
       method:'POST',headers:{'Content-Type':'application/json','X-Research-Request':'1'},body:JSON.stringify(body)
     }:{}});
     const data=await res.json();
-    if(!res.ok)throw Error(data.error||'Server request failed.');
+    if(!res.ok)throw Object.assign(Error(data.error||'Server request failed.'),{status:res.status});
     return data;
   }
   const call=(path,data={})=>request(path,{...data,token:session.token});
@@ -190,6 +190,11 @@ function CloudAccounts(){
     });
     const signout=link('Sign out of ChatGPT on this site','signout');
     signout.onclick=e=>{if(dirty){e.preventDefault();message('Wait for sync or export your work and lock the notebook first.');}};
+    button('Live projects',async()=>{
+      dialog.close();
+      if(!$('rn-dialog').open)$('rn-open').click();
+      $('live-open').click();
+    });
     button('Refresh',dashboard);
     try{await pending;}catch(e){report(e);button('Retry sync',async()=>{await save();await dashboard();});}
     const lists=await call('list');
@@ -260,5 +265,5 @@ function CloudAccounts(){
   }
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true;}});
   window.addEventListener('pageshow',e=>{if(e.persisted&&session)location.reload();});
-  return {get data(){return session?.data;},save,share};
+  return {get data(){return session?.data;},save,share,live:(op,data)=>call('live/'+op,data)};
 }

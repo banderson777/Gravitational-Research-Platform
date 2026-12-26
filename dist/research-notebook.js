@@ -162,6 +162,7 @@ const ResearchNotebook=(()=>{
     const selected=project(filter),hasEntries=entries.some(e=>e.projectId===filter);
     for(const id of ['rename','unfile','project-export','project-share'])$(id).hidden=!selected;
     $('project-share').disabled=!hasEntries;
+    document.getElementById('live-start').hidden=!selected;
     $('export').disabled=!entries.length&&!projects.length;
   }
   function selectProject(id){
@@ -220,8 +221,9 @@ const ResearchNotebook=(()=>{
     }
   }
   $('reset-pair').onclick=()=>{pair=[];syncPair();};
+  let livePair=null;
   function renderPair(){
-    const [a,b]=pair;
+    const [a,b]=livePair?.entries||pair;
     if(!a||!b)return;
     const data=P.compare(a,b);
     const root=$('table');root.replaceChildren();
@@ -239,7 +241,7 @@ const ResearchNotebook=(()=>{
       for(const value of [x,y,change])create(tr,'td',P.pretty(value));
     }
     function section(title){create(create(body,'tr'),'th',title).colSpan=4;}
-    row('Project',labelFor(a),labelFor(b));
+    row('Project',livePair?.name||labelFor(a),livePair?.name||labelFor(b));
     row('Laboratory',labName(a),labName(b));
     row('Saved',new Date(a.date).toLocaleString(),new Date(b.date).toLocaleString());
     row('Question',a.question||null,b.question||null);
@@ -267,7 +269,15 @@ const ResearchNotebook=(()=>{
     try{renderPair();$('comparison').showModal();$('table').scrollTop=0;}
     catch(error){status('Comparison unavailable. '+error.message);}
   };
-  $('swap').onclick=()=>{pair.reverse();renderPair();syncPair();};
+  $('swap').onclick=()=>{(livePair?.entries||pair).reverse();renderPair();if(!livePair)syncPair();};
+  $('comparison').onclose=()=>{
+    livePair=null;$('table').replaceChildren();$('diff').onclick=null;
+  };
+  function compareLive(name,entries){
+    livePair={name,entries};
+    try{renderPair();$('comparison').showModal();$('table').scrollTop=0;}
+    catch(error){livePair=null;throw error;}
+  }
   $('done').onclick=()=>$('comparison').close();
   function summary(e){
     const lines=[],line=s=>lines.push(s);
@@ -447,5 +457,9 @@ const ResearchNotebook=(()=>{
     if(entries.some(e=>JSON.stringify(e)===JSON.stringify(item)))throw Error('Already in your notebook.');
     $('search').value='';persist([item,...entries],'Shared entry copied.');selectProject('all');
   }
-  return {experiment,prepareAccount,importShared,reviewProject,cite,registerTunnel:(snapshot,restore)=>{tunnel={snapshot,restore};}};
+  function liveSource(){
+    return {projects:projects.map(p=>({...p})),selected:project(filter)?.id,
+      entries:entries.map(e=>({project:e.projectId,folder:labelFor(e),entry:P.assign(e)}))};
+  }
+  return {experiment,prepareAccount,importShared,reviewProject,cite,liveSource,compareLive,reopen,summary,registerTunnel:(snapshot,restore)=>{tunnel={snapshot,restore};}};
 })();

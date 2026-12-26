@@ -37,8 +37,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     await visit(null);await button('Continue as guest');await entry('Guest');
     assert.equal(env.objects.size,0);
     const code=await register('alice');
+    await click('dir-open');
+    const lab=cable?'tx':bench?'hil':radio?'rf':'nav';
+    await page.click('.dir-go[data-lab-id="'+lab+'"]');
     if(cable){
-     await click('tx-mode');await page.selectOption('#tx-source','0');await click('tx-motion');await page.waitForSelector('#tx-channels table');
+     await page.selectOption('#tx-source','0');await click('tx-motion');await page.waitForSelector('#tx-channels table');
      await click('hc-demo');await page.selectOption('#hc-role','receiver');
      await click('msn-use');await page.waitForSelector('#msn-output');
      await click('msn-grail');await page.waitForSelector('#msn-comparisons section');
@@ -48,10 +51,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
      await page.waitForSelector('#msn-drop');await click('msn-run');
      await page.waitForSelector('#msn-comparisons section:nth-child(2)');
     }else if(bench){
-     await click('hil-mode');await click('hil-quick');await page.waitForSelector('#hil-results');
+     await click('hil-quick');await page.waitForSelector('#hil-results');
     }else if(radio){
-     await click('rf-mode');await page.selectOption('#rf-example','clock');await page.waitForSelector('#rf-results');
-    }else{await click('lun-mode');await page.selectOption('#lun-scenario','interop');}
+     await page.selectOption('#rf-example','clock');await page.waitForSelector('#rf-results');
+    }else{await page.selectOption('#lun-scenario','interop');}
     await click(cable?'tx-share':bench?'hil-share':radio?'rf-share':'lun-share');await page.waitForSelector('#share-to');await click('cloud-close');
     await entry('First finding');
     await entry('Second finding');
@@ -69,7 +72,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     page=bob;await click('account-open');await button('Review');
     await page.waitForSelector(cable?'#cloud-content p:has-text("AFS cable")':bench?'#cloud-content p:has-text("AFS SDR")':radio?'#cloud-content p:has-text("AFS · Preview")':'#cloud-content p:has-text("Interoperability testing")');
     await button('Copy to notebook');await page.waitForSelector('#rn-list summary');
-    assert.equal(await page.textContent('#rn-list summary'),'First finding');
+    assert.equal(await page.locator('#rn-list summary').first().evaluate(el=>el.firstChild.textContent),'First finding');
     await page.click('#rn-list summary');await button('Replay & open');
     if(cable){
      await page.waitForSelector('#tx-channels table');assert.equal(await page.isChecked('#tx-motion'),false);

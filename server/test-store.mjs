@@ -3,7 +3,8 @@ import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
 export function stores(){
   const db=new DatabaseSync(':memory:'),objects=new Map();
-  db.exec(fs.readFileSync('drizzle/0000_research.sql','utf8'));
+  for(const file of fs.readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())
+    db.exec(fs.readFileSync('drizzle/'+file,'utf8'));
   return {DB:{
     prepare(sql){const statement=db.prepare(sql);return {bind:(...args)=>({
       first:()=>statement.get(...args),all:()=>({results:statement.all(...args)}),

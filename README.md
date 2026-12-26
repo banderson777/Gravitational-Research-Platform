@@ -52,7 +52,7 @@ The tracking records come from LRO. The AFS position fixes are simulated. A smal
 
 ## Save and share your work
 
-In **Research notebook**, choose **New project** to group experiments. Select two entries and choose **Compare** to see results side by side. **Share project** sends a read-only snapshot of the entire selected project to a research ID. See [Projects and comparisons](#projects-and-comparisons) for a lunar example.
+In **Research notebook**, choose **New project** to group experiments. Select two entries and choose **Compare** to see results side by side. Choose **Start live project** to work together or **Share snapshot** to send a fixed copy. See [Live collaboration](#live-collaboration) and the [lunar comparison example](#projects-and-comparisons).
 
 - **Guest.** Entries stay in the current browser profile. Use **Research notebook** → **Export notebook** before clearing browser data or changing devices. Use **Import JSON** to restore entries. Notebook exports contain readable research.
 - **Hosted account.** Select **Sign in** on the hosted site, sign in with ChatGPT and choose a research ID and a notebook password of at least 14 characters. Keep the recovery code separately. Import guest entries explicitly and wait for **Syncing…** to clear. See [server accounts](#server-accounts) for backups and recovery.
@@ -530,7 +530,7 @@ Open the [hosted laboratory](https://gravitational-research-platform.ben-anderso
 
 ### Server implementation
 
-Run `node server/build.mjs` to produce the Sites Worker. The build embeds public assets and selects the server interface only for hosted HTML. Do not expose a raw Worker that trusts arbitrary incoming identity headers. This deployment requires Sites dispatch to authenticate visitors and supply the identity headers. D1 stores identity mappings, encrypted key envelopes, revision pointers and access-controlled shared snapshots. R2 stores encrypted notebook versions. Both password and recovery code wrap the notebook key and a random access token. The server verifies the authenticated owner and token for private operations. Applied equations and drafts are part of the encrypted record.
+Run `node server/build.mjs` to produce the Sites Worker. The build embeds public assets and selects the server interface only for hosted HTML. Do not expose a raw Worker that trusts arbitrary incoming identity headers. This deployment requires Sites dispatch to authenticate visitors and supply the identity headers. D1 stores identity mappings, encrypted key envelopes, revision pointers and access-controlled shared snapshots. D1 also stores live project membership, comments and version metadata. R2 stores server-readable live project versions separately from encrypted notebook backups. Both password and recovery code wrap the notebook key and a random access token. The server verifies the authenticated owner and token for private operations. Applied equations and drafts are part of the encrypted record.
 
 Use `node server/check.mjs` with Node 24 for SQLite and object-store tests. After building, run `node server/browser.cjs` with Playwright for end-to-end tests using simulated Sites identities and isolated browser contexts. The test adapters are excluded from the deployed Worker.
 
@@ -873,7 +873,28 @@ Run `node verify.cjs` for numerical checks. With Playwright installed, `node dev
 
 Use **Export project** to transfer a single project or **Export notebook** to back up all projects and unfiled entries. **Import JSON** accepts both and keeps earlier notebook files compatible. Exports are readable by anyone with the file.
 
-To share, unlock your hosted account, select a project and choose **Share project**. Review **Included experiments** and enter the recipient’s research ID. The snapshot includes every saved entry in that project, including entries hidden by a search. It excludes unsaved drafts and other projects. Shared contents are readable by the server and the recipient. The recipient can choose **Account → Shared with me → Review → Copy project** to save an independent copy. Later edits stay private. Use **Account → Sent → Revoke** to stop future access. Copies already saved remain available.
+To share a fixed copy, unlock your hosted account, select a project and choose **Share snapshot**. Review **Included experiments** and enter the recipient’s research ID. The snapshot includes every saved entry in that project, including entries hidden by a search. It excludes unsaved drafts and other projects. Shared contents are readable by the server and the recipient. The recipient can choose **Account → Shared with me → Review → Copy project** to save an independent copy. Later edits stay private. Use **Account → Sent → Revoke** to stop future access. Copies already saved remain available.
+
+### Live collaboration
+
+1. Unlock your hosted account in the [research notebook](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#lab/notebook). Select an existing project and choose **Start live project**, or choose **Live projects → New live project** to start empty. Check the starting selection and choose **Create live project**. An existing private project stays separate. Its saved experiments are copied once, including entries hidden by a search. Drafts stay private.
+2. In **People**, enter a colleague’s research ID, choose a role and select **Grant access**. The project appears under **Live projects** in their notebook. **Refresh** updates the project list. Use **Update** to change a role or **Revoke** to remove a member.
+3. Under **Experiments**, add saved runs from your notebook. **Edit** changes the title, question, results notes and references. To change the underlying settings, replay the experiment, save the revised run in your notebook and add it as another experiment. Use **Compare** to inspect a pair together.
+4. Choose **Comment** beside a run or open **Comments** to discuss the entire project. A posted comment records the author, time and project version. The active workspace checks for updates every 2.5 seconds while visible. Collaborators see saved edits and posted comments. Text being typed stays in your browser.
+5. Use **History → Preview** to inspect an earlier version. The owner can select **Restore this version**. This creates a new version of the project title and experiments. All earlier versions, comments and current access rules remain in place.
+
+| Role | Permissions |
+| --- | --- |
+| Viewer | Read the project, comments and history, compare and replay runs, and copy the current version into a private notebook. |
+| Commenter | Viewer permissions plus posting comments. |
+| Editor | Commenter permissions plus adding, editing and removing experiments and renaming the project. |
+| Owner | Editor permissions plus managing membership and restoring prior versions. |
+
+Edits to separate experiments can be saved concurrently. If someone changes the same entry, the editor keeps your draft for review alongside the latest text. Load the newer version or review your draft before saving again. Keep the tab open until the save is confirmed.
+
+Live projects are readable by the server and all authorized members, including earlier versions and comments. Removing an entry leaves it in earlier versions. Revocation stops future access but cannot retract copies. **Copy to notebook** saves the current experiments independently of the discussion and version history. Guest and local-only accounts can use file exports to transfer work to a hosted account.
+
+For local verification, run `node server/live-check.mjs` for permissions, conflicting writes and restores. With Playwright and Chromium installed, run `node server/build.mjs` followed by `node server/live-browser.cjs` to exercise two isolated test accounts on a temporary in-memory server. Set `EDGE` to use an installed Edge executable.
 
 ### Saving and replaying entries
 

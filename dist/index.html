@@ -55,7 +55,7 @@
 <script defer src="noise/GW170814-L1.js"></script>
 <script defer src="noise/GW170814-V1.js"></script>
 <script defer src="network-view.js"></script>
-<script defer src="cloud.js?v=92"></script>
+<script defer src="cloud.js?v=93"></script>
 <script defer src="accounts.js"></script>
 <script defer src="spacetime.js"></script>
 <script defer src="spacetime-view.js"></script>
@@ -166,7 +166,9 @@
 <script defer src="afs-cable-view.js?v=91"></script>
 <link rel="stylesheet" href="notebook.css?v=92">
 <script defer src="notebook-projects.js?v=92"></script>
-<script defer src="research-notebook.js?v=92"></script>
+<script defer src="research-notebook.js?v=93"></script>
+<link rel="stylesheet" href="live-projects.css?v=93">
+<script defer src="live-projects.js?v=93"></script>
 <script defer src="lab-optics.js"></script>
 <script defer src="lab-tools.js"></script>
 <script defer src="sweep.js"></script>
@@ -240,13 +242,13 @@
 </dialog>
 <dialog id="rn-dialog" aria-labelledby="rn-heading">
   <div class="help-head"><h2 id="rn-heading">Research notebook</h2><button id="rn-close">Close</button></div>
-  <div class="rn-actions"><button id="rn-account">Guest · Sign in</button><button id="rn-resume" hidden>Resume draft experiment</button></div>
+  <div class="rn-actions"><button id="rn-account">Guest · Sign in</button><button id="live-open">Live projects</button><button id="rn-resume" hidden>Resume draft experiment</button></div>
   <div class="rn-projects">
     <label>Project<select id="rn-project" aria-label="Filter by project"></select></label>
     <div class="rn-actions">
       <button id="rn-new">New project</button><button id="rn-rename" hidden>Rename</button>
       <button id="rn-unfile" hidden>Remove project</button>
-      <button id="rn-project-export" hidden>Export project</button><button id="rn-project-share" hidden>Share project</button>
+      <button id="rn-project-export" hidden>Export project</button><button id="rn-project-share" hidden>Share snapshot</button><button id="live-start" hidden>Start live project</button>
     </div>
   </div>
   <form id="rn-editor" hidden>
@@ -277,6 +279,75 @@
       <p id="rn-policy">Guest entries and drafts stay in this browser. JSON exports contain unencrypted saved entries. Save your draft before exporting. Imports merge without replacing entries.</p>
     </section>
   </div>
+</dialog>
+<dialog id="live-dialog" aria-labelledby="live-heading">
+ <div class="help-head"><h2 id="live-heading">Live projects</h2><button id="live-close" type="button">Close</button></div>
+ <p id="live-notice" role="status"></p>
+ <div id="live-login" hidden>
+  <h3>Work together on the same experiment</h3>
+  <p>Unlock a hosted research account to create a live project, join a team or comment on results. Guest notebooks stay on this device. Export guest projects before signing in, then import them into your private notebook.</p>
+  <button id="live-signin">Open account</button>
+ </div>
+ <div id="live-work" hidden>
+  <div class="live-row live-switch">
+   <select id="live-picker" aria-label="Choose live project"></select>
+   <button id="live-refresh">Refresh</button><button id="live-new">New live project</button>
+  </div>
+  <form id="live-create" hidden>
+   <h3>Start a live project</h3>
+   <label>Name<input id="live-name" required maxlength="80" autocomplete="off"></label>
+   <label>Start with<select id="live-origin"></select></label>
+   <p>Live projects are readable by the server and the researchers you add. Members can keep copies. Everyone you add can see earlier versions and comments. Your private project stays separate.</p>
+   <div class="live-row"><button class="live-primary">Create live project</button><button type="button" id="live-cancel">Cancel</button></div>
+  </form>
+  <p id="live-empty">No live projects yet. Start a project or ask an owner to add your research ID.</p>
+  <section id="live-room" hidden>
+   <div class="live-row live-heading"><div><small id="live-status"></small><h3 id="live-title"></h3></div>
+    <button id="live-rename">Rename</button><button id="live-copy">Copy to notebook</button></div>
+   <div class="live-tabs" role="group" aria-label="Project views">
+    <button id="live-tab-entries">Experiments</button><button id="live-tab-chat">Comments</button><button id="live-tab-history">History</button><button id="live-tab-team">People</button>
+   </div>
+   <section id="live-entries">
+    <form id="live-add" class="live-row"><select id="live-candidate" aria-label="Choose saved experiment"></select><button>Add from notebook</button></form>
+    <p id="live-hint"></p>
+    <form id="live-editor" hidden>
+     <h3>Edit experiment</h3>
+     <label>Title<input id="live-edit-title" required maxlength="120"></label>
+     <label>Question or hypothesis<textarea id="live-edit-question" maxlength="3000"></textarea></label>
+     <label>Results and limitations<textarea id="live-edit-notes" rows="4" maxlength="6000"></textarea></label>
+     <label>References<input id="live-edit-source" maxlength="1000"></label>
+     <div id="live-conflict" hidden></div>
+     <div class="live-row"><button id="live-save" class="live-primary">Save changes</button><button id="live-discard" type="button">Cancel</button></div>
+    </form>
+    <div class="live-row"><button id="live-compare" disabled>Compare (0/2)</button><span id="live-picked"></span></div>
+    <div id="live-cards"></div>
+   </section>
+   <section id="live-chat" hidden>
+    <form id="live-comment">
+     <select id="live-subject" aria-label="Comment on"></select>
+     <label>Comment<textarea id="live-message" required maxlength="3000" rows="3" placeholder="Discuss a result, assumption or next step"></textarea></label>
+     <button class="live-primary">Post comment</button>
+    </form>
+    <p id="live-readonly">Viewers can read this discussion.</p>
+    <div id="live-thread"></div>
+   </section>
+   <section id="live-history" hidden>
+    <p>Each saved change creates a version. The owner can restore an earlier version as a new one. Comments and permissions stay current.</p>
+    <div id="live-preview" hidden></div>
+    <div id="live-versions"></div>
+   </section>
+   <section id="live-team" hidden>
+    <form id="live-invite" class="live-row">
+     <input id="live-handle" required maxlength="40" placeholder="Research user ID" aria-label="Research user ID" autocomplete="off">
+     <select id="live-role" aria-label="Access level"><option value="viewer">Viewer</option><option value="commenter">Commenter</option><option value="editor">Editor</option></select>
+     <button class="live-primary">Grant access</button>
+    </form>
+    <p>Viewers can read, replay and copy the project. Commenters can also post. Editors can add, annotate, rename and remove experiments. Only the owner can manage access and restore versions.</p>
+    <p>Members can read the full history and discussion. Revoking access leaves saved copies intact.</p>
+    <div id="live-members"></div>
+   </section>
+  </section>
+ </div>
 </dialog>
 <dialog id="rn-comparison" aria-labelledby="rn-comparison-title">
   <div class="help-head"><h2 id="rn-comparison-title">Compare experiments</h2><button id="rn-done">Close</button></div>

@@ -1,3 +1,4 @@
+import {liveProjects} from './live.mjs';
 // Sites dispatch authenticates the visitor. Never accept an owner from a client.
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Cookie'};
 const reply=(body,status=200)=>Response.json(body,{status,headers});
@@ -66,6 +67,7 @@ async function api(request,env,path){
     return reply({revision});
   }
   if(!user||!b64(body.token,44)||await digest(body.token)!==user.proof)fail('Lock and reopen this account.',403);
+  if(path.startsWith('live/'))return reply(await liveProjects(path.slice(5),body,{owner,user,env,sql,fail,validName}));
   const conflict=()=>fail('Newer work exists on the server. Export here, then reload and merge your entries.',409);
   if(path==='read'){
     if(body.revision!==user.revision){
