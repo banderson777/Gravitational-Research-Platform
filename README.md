@@ -6,6 +6,51 @@
 
 Exploring Warp Theory, Worm Holes, Gravity Wells, and their Effects
 
+Use this browser laboratory to explore how gravity affects clocks, orbits, light and navigation. You can change one assumption, compare the result with a baseline, and save the settings so someone else can repeat the experiment. The platform also lets you compare simulations with public mission and observatory data.
+
+[Open the platform](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/) · [Quick start](#quick-start) · [Choose a laboratory](#choose-a-laboratory) · [Save and share your work](#save-and-share-your-work) · [License](#license)
+
+## Quick start
+
+**How does altitude change the gravity signal above a lunar basin?** Try this in a browser as a guest. You need no installation, account or special equipment.
+
+1. Open [Gravity wells](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#gravity-wells). Under **Explore**, select **Moon · Crisium basin**, then **Regional detail**.
+2. Leave the probe at **17° N, 59° E**, **Static degree** at **64** and **Altitude** at **25 km**. Find **Selected Δg** below the plots. It should read about **+231 mGal**. A positive value means stronger inward gravity than the smooth reference field at that point. A milligal (mGal) is a unit of acceleration.
+3. Change only **Altitude** to **100 km**. The reading should fall to about **+123 mGal**. The same regional feature has a weaker effect farther from the surface. **Well relief** changes the drawing only.
+4. Select **Record in notebook**. Enter a title such as *Crisium at 100 km*, put both readings in **Results and limitations**, and choose **Save new entry**. To repeat the run, open **Research notebook**, expand the entry and select **Replay & open**.
+5. Return to **Gravity wells** and choose **Analysis JSON** for settings, probe readings and sources, or **Field CSV** for the map grid. Export at each altitude if you want both grids.
+
+## Choose a laboratory
+
+Use the workspace buttons on the [home page](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/). The links below lead to instructions for each activity.
+
+| What would you like to investigate? | Where to start |
+| --- | --- |
+| How do several bodies pull on the same point? | In [Solar system](#solar-system-and-lagrange-points), choose bodies, set a date and time, and inspect the combined acceleration and Lagrange points. |
+| How does a lunar clock affect a position fix? | Open [Lunar time & AFS](#lunar-timing-positioning-and-afs) and try **Mascon crossing**. Compare the navigation error with the orbit correction on and off. AFS means Augmented Forward Signal. |
+| Can real tracking data improve a forecast? | Use [Lunar Reconnaissance Orbiter (LRO) tracking](#try-a-mission-data-comparison) to compare gravity models, then inspect a day withheld from the fit. |
+| Where would a rover lose navigation coverage? | Use the [Moonbase route planner](#moonbase-automatic-rover-planning) to compare terrain, visibility and positioning errors along a traverse. |
+| How would a receiver handle a delayed signal? | Start with [AFS RF & decoder](#afs-rf-receiver-and-navigation-messages). The [SDR bench](#sdr-receiver-bench) also accepts recordings from a software-defined radio. |
+| How does a model compare with observations? | Inspect detector strain in [GW observations](#gw-observations) or compare black hole image models with [EHT observations](#eht-observations). |
+| How do hypothetical spacetime geometries affect light and clocks? | Try the [warp model walkthrough](#warp-models-and-gravitational-wave-walkthrough), [wormholes](#wormholes) or [black holes](#black-holes). [Technology development](#technology-development) links experiments to papers and limitations. |
+
+### Try a mission data comparison
+
+1. Open the [LRO tracking laboratory](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/?lab=flight&source=continuous&v=89#afs-tx) and wait for the seven-day study to finish. From the home page, use **Cabled TX** → **Continuous LRO orbit**. This analysis runs in software.
+2. Under **Do the corrections improve the orbit?**, compare **Central + repair** with **GRGM1200A + repair**. Both use the same tracking corrections. **Radio RMS** summarizes errors on withheld measurements throughout the week. **Forecast RMS** tests April 8 after fitting only April 2–7. RMS means root mean square. Lower values mean closer agreement with the selected observations.
+3. Check both columns. With the default settings the higher-resolution gravity model improves the forecast but slightly worsens the ordinary radio fit. Open **How the lab diagnoses each event** to inspect the evidence, or download **Gravity CSV** and **Events CSV** to analyze it yourself.
+
+The tracking records come from LRO. The AFS position fixes are simulated. A smaller tracking residual alone cannot establish absolute orbit accuracy or certify a navigation system. Read the [methods and limitations](research/lro-diagnostics.md) before interpreting the results.
+
+## Save and share your work
+
+- **Guest.** Entries stay in the current browser profile. Use **Research notebook** → **Export notebook** before clearing browser data or changing devices. Use **Import JSON** to restore entries. Notebook exports contain readable research.
+- **Hosted account.** Select **Sign in** on the hosted site, sign in with ChatGPT and choose a research ID and a notebook password of at least 14 characters. Keep the recovery code separately. Import guest entries explicitly and wait for **Syncing…** to clear. See [server accounts](#server-accounts) for backups and recovery.
+- **Sharing.** Expand a saved entry and choose **Share** to send a read-only snapshot to another research ID. Review the contents first. For reproducibility, keep the lab's numerical exports alongside the [notebook](#research-notebook). Replay can recalculate results from saved settings.
+- **Offline use.** Open `dist/index.html` from a downloaded copy for the built-in visualizations and bundled examples. [Local accounts](#local-accounts-and-recovery) stay in that browser. Use the hosted site for synchronized notebooks and studies that need server data.
+
+[Scientific review and known limitations](research/scientific_review.md) · [Numerical checks](#numerical-checks) · [Model references](#model-references)
+
 ## License
 
 The original project code is licensed under the [Apache License, Version 2.0](LICENSE) (`Apache-2.0`). You may use, modify, fork and redistribute it under the terms of that license. When redistributing, include the license, mark modified files and retain applicable notices. The software is provided without warranties as described in the [official license text](https://www.apache.org/licenses/LICENSE-2.0).
@@ -18,7 +63,7 @@ Third-party software and data retain their own licenses and attribution requirem
 
 ## Continuous LRO orbit estimation
 
-[Run the seven-day laboratory](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/?lab=flight&source=continuous&v=88#afs-tx) to adjust station offsets, drift, pass biases and tracking anomaly handling. Explore gravitational and kinetic clock changes along the corrected trajectory. With the default screening, radio RMS on 233 withheld bins fell from 17.97 m to 3.20 m. The separate April 8 forecast gave 20.92 m RMS. These data do not demonstrate sustained millimeter orbit accuracy or centimeter AFS navigation. See the [methods, limitations and reproducible results](research/lro-continuous.md).
+[Run the seven-day laboratory](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/?lab=flight&source=continuous&v=88#afs-tx) to adjust station offsets, drift, pass biases and tracking anomaly handling. Explore gravitational and kinetic clock changes along the corrected trajectory. To reproduce the earlier comparison, choose **Legacy fit · v88** under **Orbit and tracking model** and select **Estimate orbit**. With the default screening in that mode, radio RMS on 233 withheld bins fell from 17.97 m to 3.20 m. The separate April 8 forecast gave 20.92 m RMS. These data do not demonstrate sustained millimeter orbit accuracy or centimeter AFS navigation. See the [methods, limitations and reproducible results](research/lro-continuous.md).
 
 ## LRO polar crossovers and multi-station tracking
 
@@ -461,10 +506,6 @@ Local gravity uses the gradient of [GRGM1200A](https://pgda.gsfc.nasa.gov/produc
 
 **Rebuild.** From the source directory run `node server/build.mjs`, `node corridor-build.cjs CACHE_DIR` and `node corridor-index.cjs CACHE_DIR`, then rebuild. Pass `--resume` after the cache directory to reuse completed tiles from a partial build. Run `node corridor-test.cjs CACHE_DIR` to verify seams, clock integration and terrain screening. After publication, `node corridor-build.cjs CACHE_DIR HTTPS_SITE_URL` seeds the separate public atlas and checks each readback. Only exact published block hashes and lengths are accepted. The external imagery and elevation objects are outside the source archive. Run `node corridor-browser.cjs` with EDGE and RFURL for browser checks.
 
-An interactive browser laboratory for prescribed general-relativistic metrics. Open `dist/index.html` in a modern browser. The simulator runs locally without a build or package installation.
-
-Start with [Technology development](#technology-development) to design an experiment or browse the papers. For cross-device access, use [server accounts](#server-accounts). The standalone offline edition has [local accounts](#local-accounts-and-recovery).
-
 ## Server accounts
 
 Open the [hosted laboratory](https://gravitational-research-platform.ben-anderson534104.chatgpt.site) to use the synchronized edition. Visitors start in guest mode. Guest notebooks stay on the current device. Signing in never uploads them automatically.
@@ -487,7 +528,7 @@ Use `node server/check.mjs` with Node 24 for SQLite and object-store tests. Afte
 
 [Internal AI-assisted scientific review, numerical checks, and known limitations](research/scientific_review.md)
 
-## Quick start
+## Warp models and gravitational wave walkthrough
 
 1. Open `dist/index.html`. The **Help** button summarizes the interface. Close it with **Close** or Escape.
 2. Start with **Alcubierre bubble** and **Energy density**. Change **Bubble speed** or **Wall scale** to see the field and photon paths update.
