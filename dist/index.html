@@ -167,8 +167,8 @@
 <link rel="stylesheet" href="notebook.css?v=92">
 <script defer src="notebook-projects.js?v=92"></script>
 <script defer src="research-notebook.js?v=93"></script>
-<link rel="stylesheet" href="live-projects.css?v=93">
-<script defer src="live-projects.js?v=93"></script>
+<link rel="stylesheet" href="live-projects.css?v=94">
+<script defer src="live-projects.js?v=94"></script>
 <script defer src="lab-optics.js"></script>
 <script defer src="lab-tools.js"></script>
 <script defer src="sweep.js"></script>
@@ -289,6 +289,11 @@
   <button id="live-signin">Open account</button>
  </div>
  <div id="live-work" hidden>
+  <details id="live-inbox">
+   <summary id="live-bell">Notifications</summary>
+   <div class="live-row"><button id="live-mark">Mark all as read</button><small id="live-unread" role="status"></small></div>
+   <div id="live-alerts"></div>
+  </details>
   <div class="live-row live-switch">
    <select id="live-picker" aria-label="Choose live project"></select>
    <button id="live-refresh">Refresh</button><button id="live-new">New live project</button>
@@ -304,6 +309,7 @@
   <section id="live-room" hidden>
    <div class="live-row live-heading"><div><small id="live-status"></small><h3 id="live-title"></h3></div>
     <button id="live-rename">Rename</button><button id="live-copy">Copy to notebook</button></div>
+   <div id="live-presence" aria-label="Active researchers"></div>
    <div class="live-tabs" role="group" aria-label="Project views">
     <button id="live-tab-entries">Experiments</button><button id="live-tab-chat">Comments</button><button id="live-tab-history">History</button><button id="live-tab-team">People</button>
    </div>
@@ -311,22 +317,26 @@
     <form id="live-add" class="live-row"><select id="live-candidate" aria-label="Choose saved experiment"></select><button>Add from notebook</button></form>
     <p id="live-hint"></p>
     <form id="live-editor" hidden>
-     <h3>Edit experiment</h3>
+     <div class="live-row"><h3>Co-edit experiment</h3><span id="live-sync" role="status"></span></div>
+     <p>Changes save automatically and appear for everyone in this project.</p>
+     <strong id="live-peers" hidden></strong>
      <label>Title<input id="live-edit-title" required maxlength="120"></label>
      <label>Question or hypothesis<textarea id="live-edit-question" maxlength="3000"></textarea></label>
      <label>Results and limitations<textarea id="live-edit-notes" rows="4" maxlength="6000"></textarea></label>
      <label>References<input id="live-edit-source" maxlength="1000"></label>
      <div id="live-conflict" hidden></div>
-     <div class="live-row"><button id="live-save" class="live-primary">Save changes</button><button id="live-discard" type="button">Cancel</button></div>
+     <div class="live-row"><button id="live-save" class="live-primary">Save now</button><button id="live-discard" type="button">Done</button></div>
     </form>
     <div class="live-row"><button id="live-compare" disabled>Compare (0/2)</button><span id="live-picked"></span></div>
     <div id="live-cards"></div>
    </section>
    <section id="live-chat" hidden>
     <form id="live-comment">
+     <div id="live-reply" class="live-row" hidden><strong id="live-target"></strong><button type="button" id="live-unreply">Cancel reply</button></div>
      <select id="live-subject" aria-label="Comment on"></select>
      <label>Comment<textarea id="live-message" required maxlength="3000" rows="3" placeholder="Discuss a result, assumption or next step"></textarea></label>
-     <button class="live-primary">Post comment</button>
+     <div class="live-row"><button class="live-primary">Post comment</button>
+      <select id="live-mention" aria-label="Mention a project member"></select></div>
     </form>
     <p id="live-readonly">Viewers can read this discussion.</p>
     <div id="live-thread"></div>
@@ -401,7 +411,7 @@
   <button id="grav-mode" aria-pressed="false">Gravity wells</button>
   <button id="orb-mode" aria-pressed="false">Earth · Moon · Sun</button>
   <button id="dev-mode" aria-pressed="false">Technology development</button>
-  <button id="rn-open" aria-haspopup="dialog" aria-label="Research notebook"><span>Research</span> notebook</button>
+  <button id="rn-open" aria-haspopup="dialog" aria-label="Research notebook"><span>Research</span> notebook<sup id="live-count" hidden></sup></button>
   <button id="eht-mode" aria-pressed="false">EHT observations</button>
   <button id="strain-mode" aria-pressed="false">GW observations</button>
   <button id="mf-mode" aria-pressed="false">Matched filtering</button>
