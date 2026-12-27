@@ -98,3 +98,95 @@ assert.equal((await alerts('carol')).alerts.length,0);
 assert.equal((await visit('alice')).presence.length,1);
 await api('carol','read',{id,session,beat:true},404);
 console.log('Presence, expiry, thread isolation, mentions, read receipts and notification access passed.');
+
+
+const prefs=(user,data={})=>api(user,'preferences',{id,...data});
+const set=(user,app,email,push,status=200)=>api(user,'preferences-save',{id,app,email,push},status);
+const opts=await prefs('bob');
+assert.deepEqual(opts.choices,{app:31,email:0,push:0});
+assert.equal(opts.configured,false);
+await set('bob',1,2,0,400);
+await set('bob',32,0,0,400);
+await set('bob',0,0,1,400);
+await api('carol','preferences',{id},404);
+const endpoint='https://fcm.googleapis.com/fcm/send/test-only';
+const subscribe=(url,status=200)=>api('bob','subscribe',{id,endpoint:url,publicKey:opts.publicKey},status);
+await subscribe('https://example.invalid/fake',400);
+await subscribe(endpoint);
+assert.equal((await prefs('bob',{endpoint})).connected,true);
+assert.equal((await prefs('alice',{endpoint})).connected,false);
+env.RESEND_API_KEY='test-only';
+env.NOTIFY_FROM='sender@test.invalid';
+const calls=[],original=globalThis.fetch;
+let pushStatus=201,mailStatus=200;
+globalThis.fetch=async(url,options)=>{
+ calls.push({url,options});
+ return new Response('',{status:url===endpoint?pushStatus:mailStatus});
+};
+try{
+ await set('bob',8,10,9);
+ assert.deepEqual((await prefs('bob')).choices,{app:8,email:10,push:9});
+ assert.equal((await prefs('alice')).choices.email,0);
+ const count=(await alerts('bob')).unread;
+ const post=message=>api('alice','comment',{id,message});
+ await post('private message');
+ assert.equal((await alerts('bob')).unread,count);
+ assert.equal(calls.length,1);
+ const mail=calls[0];assert.equal(mail.url,'https://api.resend.com/emails');
+ const body=JSON.parse(mail.options.body);
+ assert.deepEqual(body.to,['bob@test.invalid']);
+ assert(!mail.options.body.includes('private message'));
+ await post('private @bob');
+ assert.equal((await alerts('bob')).unread,count+1);
+ assert.equal(calls.length,3);
+ const push=calls.find(c=>c.url===endpoint);
+ assert.equal(push.options.body.length,0);
+ const [,token,pub]=push.options.headers.Authorization.match(/^vapid t=(.+), k=(.+)$/);
+ assert.equal(pub,opts.publicKey);
+ const [header,claims,signature]=token.split('.');
+ const key=await crypto.subtle.importKey('raw',Buffer.from(pub,'base64url'),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+ assert(await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,Buffer.from(signature,'base64url'),Buffer.from(header+'.'+claims)));
+ assert.equal(JSON.parse(Buffer.from(claims,'base64url')).aud,new URL(endpoint).origin);
+ await post('another @bob');
+ assert.equal(calls.length,3,'group repeated events');
+ pushStatus=410;
+ await edit('alice',a,'Updated again',8);
+ assert.equal((await prefs('bob')).devices,0);
+ await set('bob',31,0,0);
+ await post('no email @bob');
+ assert.equal(calls.length,4);
+ await subscribe(endpoint);await api('bob','unsubscribe',{id,endpoint});
+ assert.equal((await prefs('bob')).devices,0);
+ mailStatus=503;
+ await set('bob',31,2,0);
+ await post('retry this');
+ assert.equal((await prefs('bob')).outcomes.email,'retry pending');
+ env.DB.prepare("UPDATE live_delivery SET due=0 WHERE channel=?").bind('email').run();
+ mailStatus=200;
+ await Promise.all([alerts('bob'),alerts('alice')]);
+ assert.equal(calls.length,6);
+ assert.equal(calls[4].options.headers['Idempotency-Key'],calls[5].options.headers['Idempotency-Key']);
+ await change('bob','remove');await post('no access');
+ await change('bob','viewer');
+ assert.equal((await prefs('bob')).choices.email,0);
+ assert.equal(calls.length,6);
+ console.log('Per-member channel masks, email privacy, Web Push signature, cooldown, retry, opt-out and revocation passed.');
+}finally{globalThis.fetch=original;}
+
+
+// Run the actual worker handlers against an isolated device fixture.
+const {runInNewContext}=await import('node:vm');
+const {readFileSync}=await import('node:fs');
+const handlers={},shown=[],opened=[];
+runInNewContext(readFileSync('dist/project-push.js','utf8'),{URL,self:{
+ location:{origin},addEventListener:(kind,handler)=>handlers[kind]=handler,
+ registration:{showNotification:(title,opts)=>{shown.push([title,opts]);return Promise.resolve();}},
+ clients:{matchAll:async()=>[],openWindow:url=>opened.push(url)}
+}});
+let task;
+const waitUntil=p=>task=p;
+handlers.push({waitUntil});await task;
+assert.equal(shown.length,1);assert.match(shown[0][1].body,/shared project/);
+handlers.notificationclick({notification:{close(){}},waitUntil});await task;
+assert.deepEqual(opened,[origin+'/#lab/notebook']);
+console.log('Service worker display and notebook navigation passed.');

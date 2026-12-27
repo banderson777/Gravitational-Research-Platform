@@ -74,3 +74,24 @@
  #live-thread .live-child{padding-left:8px;margin-left:4px}
  #live-dialog #live-alerts .live-row>div{flex-basis:100%}
 }
+
+
+#live-dialog #live-settings{margin:8px 0 14px;padding:6px 12px;background:#101f32;border:1px solid #354c65;border-radius:10px}
+#live-settings summary{font-size:.92rem;color:#b9dbff}
+#live-settings h4{margin:10px 0 4px;font-size:1.03rem}
+#live-dialog #live-settings-status{color:var(--mint)}
+#live-dialog #live-settings-status.bad{color:#ffbfab}
+#live-settings table{width:100%;border-collapse:collapse;table-layout:fixed;margin:10px 0 16px;font-size:.9rem}
+#live-settings :is(th,td){padding:0;border-bottom:1px solid #2c4058;text-align:center;color:var(--white);font-weight:500}
+#live-settings th:first-child{width:40%;text-align:left}
+#live-settings thead th{padding:7px 0;color:#a7c4df}
+#live-dialog #live-channels label{margin:0;min-height:42px;place-items:center;cursor:pointer}
+#live-channels input{width:19px;height:19px;margin:0;accent-color:var(--mint)}
+#live-channels input:disabled{opacity:.4}
+#live-settings .live-device{border-top:1px solid #34485e;padding:12px 0}
+#live-dialog #live-settings small{padding:4px 0 12px;line-height:1.45}
+@media(max-width:480px){
+ #live-dialog #live-settings{padding:6px 8px}
+ #live-settings table{font-size:.86rem}
+ #live-settings th:first-child{width:36%}
+}

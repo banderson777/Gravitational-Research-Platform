@@ -90,12 +90,122 @@
  $('inbox').ontoggle=()=>{if($('inbox').open)checkInbox(true);};
  setInterval(()=>checkInbox(),6000);
  window.addEventListener('pagehide',leave);
+ const categories=['Project edits','Comments','Replies to me','@mentions','Access changes'];
+ const channels=['app','email','push'];
+ const scope='/project-notifications/';
+ const supported=()=>window.isSecureContext&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+ let prefs=null,subscription=null,settingsTicket=0;
+ const statusSettings=(text,bad=false)=>{
+  $('settings-status').textContent=text;
+  $('settings-status').classList.toggle('bad',bad);
+ };
+ function setChoices(choices){
+  for(const input of $('channels').querySelectorAll('input'))
+   input.checked=!!(choices[input.name]&Number(input.value));
+ }
+ function choices(){
+  const values={app:0,email:0,push:0};
+  for(const input of $('channels').querySelectorAll('input:checked'))values[input.name]|=Number(input.value);
+  return values;
+ }
+ function settingsView(data,values=data.choices){
+  prefs=data;
+  $('settings-title').textContent='My alerts · '+state.doc.title;
+  const table=$('channels');table.replaceChildren();
+  for(const [i,kind] of categories.entries()){
+   const row=node(table,'tr');node(row,'th',kind).scope='row';
+   channels.forEach((name,index)=>{
+    const cell=node(row,'td'),label=node(cell,'label'),input=node(label,'input');
+    input.type='checkbox';input.name=name;input.value=1<<i;
+    input.setAttribute('aria-label',kind+' · '+['In-app','Email','Browser push'][index]);
+    input.disabled=(name==='email'&&!data.configured)||(name==='push'&&!data.devices);
+   });
+  }
+  setChoices({...values,...(!data.devices?{push:0}:{}),...(!data.configured?{email:0}:{})});
+  const last=k=>data.outcomes[k]?' Last delivery attempt · '+data.outcomes[k]+'.':'';
+  $('mail-info').textContent=data.configured?'Email goes to your signed-in address ('+data.mailbox+').'+last('email'):
+    'Email is unavailable until the site owner configures a sender.';
+  const available=supported(),blocked=available&&Notification.permission==='denied';
+  const local=!available?'Push is unavailable in this browser.':blocked?'Notifications are blocked in browser settings.':
+    data.connected?'This browser is connected.':'This browser is not connected.';
+  $('device-info').textContent=local+' '+data.devices+' of 5 browsers connected. Reconnecting can resume saved push choices.'+last('push');
+  $('connect').hidden=!available||(blocked&&!data.connected);
+  $('connect').textContent=data.connected?'Disconnect this browser':'Connect this browser';
+  $('settings-form').hidden=false;
+ }
+ function hideSettings(){
+  settingsTicket++;prefs=null;subscription=null;
+  $('settings').open=false;$('settings-form').hidden=true;
+  $('channels').replaceChildren();statusSettings('');
+ }
+ $('settings').ontoggle=async()=>{
+  const ticket=++settingsTicket;
+  $('settings-form').hidden=true;
+  if(!$('settings').open||!id)return;
+  statusSettings('Loading your preferences…');
+  try{
+   let current=null;
+   if(supported()){
+    try{
+     const reg=await navigator.serviceWorker.getRegistration(scope);
+     if(reg?.scope===location.origin+scope)current=await reg.pushManager.getSubscription();
+    }catch{/* In-app settings still work in restricted browsers. */}
+   }
+   if(ticket!==settingsTicket)return;
+   const data=await api('preferences',{endpoint:current?.endpoint});
+   if(ticket!==settingsTicket)return;
+   subscription=current;settingsView(data);statusSettings('');
+  }catch(e){if(ticket===settingsTicket)statusSettings(e.message,true);}
+ };
+ $('settings-form').onchange=()=>statusSettings('Unsaved choices · select Save preferences.');
+ bind('defaults',()=>{setChoices({app:31});$('settings-form').onchange();});
+ bind('mute',()=>{setChoices({});$('settings-form').onchange();});
+ form('settings-form',async()=>{
+  const ticket=settingsTicket;
+  $('settings-form').inert=true;
+  try{
+   const data=await api('preferences-save',{...choices(),endpoint:subscription?.endpoint});
+   if(ticket!==settingsTicket)return;
+   settingsView(data);statusSettings('Preferences saved for this project.');
+  }catch(e){statusSettings(e.message,true);}
+  finally{$('settings-form').inert=false;}
+ });
+ async function registerBrowser(publicKey){
+  if(await Notification.requestPermission()!=='granted')throw Error('Notifications were not allowed. You can change this in browser settings.');
+  const reg=await navigator.serviceWorker.register('/project-push.js',{scope});
+  if(!reg.active){
+   const worker=reg.installing||reg.waiting;
+   if(!worker)throw Error('Browser registration failed. Try again.');
+   await new Promise((resolve,reject)=>{
+    const timeout=setTimeout(()=>reject(Error('Browser registration timed out. Try again.')),12000);
+    const check=()=>{if(worker.state==='activated'){clearTimeout(timeout);resolve();}};
+    worker.addEventListener('statechange',check);check();
+   });
+  }
+  const key=Uint8Array.from(atob(publicKey.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+ }
+ bind('connect',async()=>{
+  const {connected,publicKey}=prefs,ticket=settingsTicket,project=id;
+  const values=choices();
+  $('settings-form').inert=true;
+  try{
+   const device=connected?subscription:await registerBrowser(publicKey);
+   const data=await api(connected?'unsubscribe':'subscribe',{id:project,endpoint:device.endpoint,publicKey});
+   if(connected)await device.unsubscribe();
+   if(ticket!==settingsTicket)return;
+   subscription=connected?null:device;
+   settingsView(data,values);
+   statusSettings(connected?'Disconnected this browser for all projects.':'Connected. Choose push alerts and save your preferences.');
+  }catch(e){statusSettings('Browser connection failed. '+e.message,true);}
+  finally{$('settings-form').inert=false;}
+ });
  function clearEdit(){
   clearTimeout(timer);firstInput=0;composing=false;
   edit=null;$('editor').hidden=true;$('editor').reset();$('conflict').hidden=true;
  }
  function reset(){
-  leave();replyTo(null);commentCursor=0;moreComments=false;
+  hideSettings();leave();replyTo(null);commentCursor=0;moreComments=false;
   sequence++;id='';state={};selected=[];clearEdit();
   $('room').hidden=true;$('preview').hidden=true;$('message').value='';$('handle').value='';
   for(const key of ['preview','versions','cards','members','thread','conflict','subject'])$(key).replaceChildren();
@@ -129,6 +239,7 @@
  function identity(){
   $('status').textContent='● Live · '+state.role+' · Version '+state.version+' · Auto-sync on';
   $('title').textContent=state.doc.title;
+  if(prefs)$('settings-title').textContent='My alerts · '+state.doc.title;
   $('add').hidden=!canEdit();$('rename').hidden=!canEdit();
   $('comment').hidden=state.role==='viewer';$('readonly').hidden=state.role!=='viewer';
   $('invite').hidden=!owner();

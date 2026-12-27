@@ -1,3 +1,4 @@
+import {notifications} from './notifications.mjs';
 import {liveProjects} from './live.mjs';
 // Sites dispatch authenticates the visitor. Never accept an owner from a client.
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Cookie'};
@@ -38,7 +39,7 @@ function validateBlob(data){
     !b64(data.cipher,data.cipher.length))fail('Invalid notebook.');
   return JSON.stringify({iv:data.iv,cipher:data.cipher});
 }
-async function api(request,env,path){
+async function api(request,env,path,ctx){
   const owner=request.headers.get('oai-authenticated-user-id');
   if(!owner||!request.headers.get('oai-authenticated-user-email')){
     if(path==='account')return reply({signedIn:false});
@@ -67,7 +68,7 @@ async function api(request,env,path){
     return reply({revision});
   }
   if(!user||!b64(body.token,44)||await digest(body.token)!==user.proof)fail('Lock and reopen this account.',403);
-  if(path.startsWith('live/'))return reply(await liveProjects(path.slice(5),body,{owner,user,env,sql,fail,validName}));
+  if(path.startsWith('live/'))return reply(await liveProjects(path.slice(5),body,{owner,user,env,sql,fail,validName,delivery:notifications({env,sql,owner,fail,request,ctx})}));
   const conflict=()=>fail('Newer work exists on the server. Export here, then reload and merge your entries.',409);
   if(path==='read'){
     if(body.revision!==user.revision){
@@ -263,7 +264,7 @@ async function polarBlock(request,path){
  return new Response(response.body,{headers:{'Content-Type':'application/octet-stream','Cache-Control':'public, max-age=604800, immutable','X-Content-Type-Options':'nosniff',...(lengths?{'X-Grid-Lengths':lengths}:{})}});
 }
 export default {
-  async fetch(request,env){
+  async fetch(request,env,ctx){
     const {pathname}=new URL(request.url);
     if(/^\/polar-data\/(reference|atlas)\/[a-f0-9]{64}$/.test(pathname))return polarReference(request,pathname,env);
     if(pathname.startsWith('/polar-data/')){
@@ -279,7 +280,7 @@ export default {
       try{return await spiceBlock(request,pathname);}catch{return new Response('NAIF archive unavailable',{status:502});}
     }
     if(pathname.startsWith('/api/')){
-      try{return await api(request,env,pathname.slice(5));}
+      try{return await api(request,env,pathname.slice(5),ctx);}
       catch(e){return e instanceof Response?e:reply({error:'Server unavailable. Keep your work open and retry.'},503);}
     }
     const file=pathname==='/'?'/index.html':pathname;

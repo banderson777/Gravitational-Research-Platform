@@ -55,6 +55,40 @@ const {chromium}=require('playwright');
  await c.click('#rn-open');await c.click('#live-open');await c.waitForSelector('#live-cards article');await ready(c);
  assert.equal(await c.textContent('#live-title'),project);
  assert.equal(await c.locator('#live-cards article').count(),2);
+ // Exercise a real service worker and simulate only the permission and push service.
+ await c.setViewportSize({width:390,height:840});
+ await c.click('#live-settings summary');await c.waitForSelector('#live-settings-form');
+ const app='#live-channels input[name=app]',push='#live-channels input[name=push]';
+ assert.equal(await c.locator(app+':checked').count(),5);
+ assert.equal(await c.locator('#live-channels input[name=email]:disabled').count(),5);
+ assert.equal(await c.locator(push+':disabled').count(),5);
+ assert(await c.locator('#live-dialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+ if(process.env.GRP_SHOT)await c.screenshot({path:process.env.GRP_SHOT});
+ await c.evaluate(()=>{
+   Object.defineProperty(Notification,'permission',{configurable:true,get:()=>'default'});
+   Notification.requestPermission=async()=>'denied';
+ });
+ await c.click('#live-connect');await c.waitForSelector('#live-settings-status.bad');
+ await c.evaluate(()=>{
+   Notification.requestPermission=async()=>'granted';
+   PushManager.prototype.subscribe=async function(options){
+    if(options.applicationServerKey.length!==65||!options.userVisibleOnly)throw Error('Invalid subscription');
+    return {endpoint:'https://fcm.googleapis.com/fcm/send/test-only',unsubscribe:async()=>true};
+   };
+ });
+ await c.click('#live-connect');
+ await c.waitForSelector('#live-connect:text("Disconnect this browser")');
+ await c.locator(push).first().check();await c.locator(app).first().uncheck();
+ await c.click('#live-settings-form .live-primary');await c.waitForSelector('#live-settings-status:has-text("Preferences saved")');
+ await c.click('#live-connect');await c.waitForSelector('#live-connect:text("Connect this browser")');
+ await c.click('#live-settings summary');await c.waitForSelector('#live-settings-form',{state:'hidden'});
+ await c.click('#live-settings summary');await c.waitForSelector('#live-settings-form');
+ assert.equal(await c.locator(app+':checked').count(),4);
+ await c.click('#live-mute');assert.equal(await c.locator(app+':checked').count(),0);
+ await c.click('#live-defaults');await c.click('#live-settings-form .live-primary');
+ await c.waitForSelector('#live-settings-status:has-text("Preferences saved")');
+ await c.click('#live-settings summary');await c.setViewportSize({width:1280,height:800});
+ console.log('Mobile preferences, permission denial, service worker, device opt-in, disconnect and persistence passed.');
  await a.click('#live-tab-entries');
  await a.locator('#live-cards button:text-is("Edit")').first().click();
  await c.locator('#live-cards button:text-is("Edit")').first().click();

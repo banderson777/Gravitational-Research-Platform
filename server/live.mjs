@@ -1,6 +1,6 @@
 // The caller verifies the Sites identity, notebook proof and request origin.
 // Live snapshots are deliberately separate from private encrypted notebook backups.
-export async function liveProjects(op,b,{owner,user,env,sql,fail,validName}){
+export async function liveProjects(op,b,{owner,user,env,sql,fail,validName,delivery}){
   const uuid=()=>crypto.randomUUID(),now=Date.now();
   const {id}=b;
   const path=key=>'live-projects/'+key;
@@ -32,23 +32,24 @@ export async function liveProjects(op,b,{owner,user,env,sql,fail,validName}){
   const missing=()=>fail('This live project is unavailable or access was removed.',404);
   const denied=()=>fail('Your role does not allow this action.',403);
   const conflict=()=>fail('This content changed. Review the latest version before trying again.',409);
-  const alertSQL='INSERT INTO live_alerts(project,recipient,actor,kind,summary,version,comment_id,created) ';
+  const alertSQL='INSERT INTO live_alerts(project,recipient,actor,kind,summary,version,comment_id,created,event) ';
   if(op==='alerts'){
+    await delivery.flush();
     const before=b.before??Number.MAX_SAFE_INTEGER;
     if(!Number.isSafeInteger(before)||before<1)fail('Invalid notification cursor.');
     const [counts,rows]=await env.DB.batch([
-      sql('SELECT COUNT(*) total FROM live_alerts WHERE recipient=? AND seen=0',owner),
+      sql('SELECT COUNT(*) total FROM live_alerts WHERE recipient=? AND inbox=1 AND seen=0',owner),
       sql(`SELECT a.id,a.project,a.kind,a.summary,a.version,a.comment_id,a.created,a.seen,r.handle,
         (SELECT title FROM live_versions WHERE project=a.project ORDER BY version DESC LIMIT 1) title
         FROM live_alerts a JOIN researchers r ON r.owner=a.actor
         JOIN live_members m ON m.project=a.project AND m.member=a.recipient
-        WHERE a.recipient=? AND a.id<? ORDER BY a.id DESC LIMIT 30`,owner,before)
+        WHERE a.recipient=? AND a.inbox=1 AND a.id<? ORDER BY a.id DESC LIMIT 30`,owner,before)
     ]);
     return {unread:counts.results[0].total,alerts:rows.results};
   }
   if(op==='seen'){
     if(!Number.isSafeInteger(b.alert)||b.alert<1)fail('Invalid notification.');
-    await sql('UPDATE live_alerts SET seen=1 WHERE recipient=? AND seen=0 AND id'+(b.through?'<=':'=')+'?',owner,b.alert).run();
+    await sql('UPDATE live_alerts SET seen=1 WHERE recipient=? AND inbox=1 AND seen=0 AND id'+(b.through?'<=':'=')+'?',owner,b.alert).run();
     return {ok:true};
   }
   if(op==='list'){
@@ -102,6 +103,7 @@ export async function liveProjects(op,b,{owner,user,env,sql,fail,validName}){
   const comments=async (before=Number.MAX_SAFE_INTEGER)=>(await sql(commentSQL+
     ' WHERE c.project=? AND c.id<? ORDER BY c.id DESC LIMIT 50',id,before).all()).results;
   let h=await head();
+  if(['preferences','preferences-save','subscribe','unsubscribe'].includes(op))return delivery.settings(op,b);
   if(op==='leave'||(op==='read'&&b.session)){
     if(typeof b.session!=='string'||!/^[-a-f0-9]{36}$/.test(b.session))fail('Invalid session.');
     if(op==='leave'){
@@ -159,12 +161,16 @@ export async function liveProjects(op,b,{owner,user,env,sql,fail,validName}){
       ?sql("DELETE FROM live_members WHERE project=? AND member=? AND role!='owner'",id,target.owner)
       :sql(`INSERT INTO live_members VALUES(?,?,?) ON CONFLICT(project,member)
             DO UPDATE SET role=excluded.role WHERE role!='owner'`,id,target.owner,b.role);
+    const event=uuid();
     const updates=[change,sql('UPDATE live_projects SET access_stamp=? WHERE id=?',uuid(),id)];
     if(b.role==='remove'){
-      updates.unshift(sql('DELETE FROM live_presence WHERE project=? AND member=?',id,target.owner),
+      updates.unshift(sql('DELETE FROM live_preferences WHERE project=? AND member=?',id,target.owner),
+        sql('DELETE FROM live_delivery WHERE project=? AND member=?',id,target.owner),
+        sql('DELETE FROM live_presence WHERE project=? AND member=?',id,target.owner),
         sql('DELETE FROM live_alerts WHERE project=? AND recipient=?',id,target.owner));
-    }else updates.push(sql(alertSQL+"VALUES(?,?,?,'access',?,?,NULL,?)",id,target.owner,owner,b.role,h.version,now));
+    }else updates.push(sql(alertSQL+"VALUES(?,?,?,'access',?,?,NULL,?,?)",id,target.owner,owner,b.role,h.version,now,event),...delivery.queue(event));
     await env.DB.batch(updates);
+    await delivery.flush();
     return {ok:true};
   }
   if(op==='comment'){
@@ -199,12 +205,13 @@ export async function liveProjects(op,b,{owner,user,env,sql,fail,validName}){
       sql(alertSQL+`SELECT c.project,m.member,c.actor,
         CASE WHEN r.handle IN (SELECT value FROM json_each(?)) THEN 'mention'
           WHEN m.member=? THEN 'reply' ELSE 'comment' END,
-        substr(c.message,1,140),c.version,c.id,c.created
+        substr(c.message,1,140),c.version,c.id,c.created,c.event_key
         FROM live_comments c JOIN live_members m ON m.project=c.project
         JOIN researchers r ON m.member=r.owner WHERE c.event_key=? AND m.member!=c.actor`,
-        JSON.stringify([...mentions]),parent?.actor??null,event)
+        JSON.stringify([...mentions]),parent?.actor??null,event),...delivery.queue(event)
     ]);
     if(!result.meta.changes)denied();
+    await delivery.flush();
     return {ok:true};
   }
   if(op!=='write')fail('Unknown operation.',404);
@@ -242,7 +249,7 @@ export async function liveProjects(op,b,{owner,user,env,sql,fail,validName}){
         action='Removed '+item.entry.title;doc.items=doc.items.filter(v=>v!==item);
       }
     }else fail('Unknown change.');
-    const key=uuid(),version=h.version+1;
+    const key=uuid(),event=uuid(),version=h.version+1;
     await env.BUCKET.put(path(key),serialize(doc));
     // The version check and authorization are in the same write as the new history row.
     const [result]=await env.DB.batch([sql(`INSERT INTO live_versions(project,version,object_id,actor,title,action,saved)
@@ -250,11 +257,11 @@ export async function liveProjects(op,b,{owner,user,env,sql,fail,validName}){
       WHERE m.project=? AND m.member=? AND (m.role='owner' OR m.role=?)
       AND (SELECT MAX(version) FROM live_versions WHERE project=m.project)=?`,
       version,key,doc.title,action,Date.now(),id,owner,restore?'owner':'editor',h.version),
-      sql(alertSQL+`SELECT v.project,m.member,v.actor,'update',v.action,v.version,NULL,v.saved
+      sql(alertSQL+`SELECT v.project,m.member,v.actor,'update',v.action,v.version,NULL,v.saved,?
         FROM live_versions v JOIN live_members m ON m.project=v.project
-        WHERE v.project=? AND v.version=? AND v.object_id=? AND m.member!=v.actor`,id,version,key)
+        WHERE v.project=? AND v.version=? AND v.object_id=? AND m.member!=v.actor`,event,id,version,key),...delivery.queue(event)
     ]);
-    if(result.meta.changes)return {version};
+    if(result.meta.changes){await delivery.flush();return {version};}
     await env.BUCKET.delete(path(key));
     h=await head();
   }
