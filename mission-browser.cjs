@@ -48,6 +48,23 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
   await page.waitForSelector('#md-band');assert.equal(await page.inputValue('#md-band'),'S');
   await page.waitForSelector('#md-analysis h3:has-text("Goldstone")');
+  await click('optimize');
+  await page.waitForSelector('.md-frontier');
+  assert.match(await read('metrics'),/Jupiter clearance/);
+  await page.getByRole('button',{name:/Least fuel/}).click();
+  const [studyFile]=await Promise.all([page.waitForEvent('download'),click('json')]);
+  const survey=JSON.parse(fs.readFileSync(await studyFile.path()));
+  assert.equal(survey.results.selected.kg,survey.results.frontier.at(-1).kg);
+  assert(survey.results.verification.check.clearance>=100000);
+  await page.selectOption('#md-launchScope','2031');await page.fill('#md-timeWeight','75');await click('apply');
+  await page.waitForSelector('.md-frontier');
+  await click('save');await page.fill('#rn-title','2031 Jupiter clearance');await page.click('#rn-save');
+  await page.waitForSelector('#rn-list summary:has-text("2031 Jupiter clearance")');await page.click('#rn-close');
+  await page.fill('#md-fuelCap','0');await click('apply');assert.match(await read('analysis'),/No verified transfer/);
+  await click('trajectory');await page.click('#rn-open');await page.click('#rn-list summary:has-text("2031 Jupiter clearance")');
+  await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
+  await page.waitForSelector('.md-frontier');
+  assert.equal(await page.inputValue('#md-launchScope'),'2031');assert.equal(await page.inputValue('#md-timeWeight'),'75');
   await click('trajectory');await click('run');
   await page.waitForSelector('#md-list tr:nth-child(3)');
   assert.match(await read('count'),/legs tested/);
@@ -59,11 +76,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.waitForFunction(()=>document.getElementById('md-route-title').textContent.includes('Saturn'));
   assert.match(await read('analysis'),/Saturn/);
   await page.setViewportSize({width:390,height:840});
-  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics']){
+  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics','optimize']){
    await click(tab);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),tab+' overflow');
   }
   assert.deepEqual(errors,[]);
-  console.log('Flight search, 3D controls, six studies including N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
+  console.log('Flight search, 3D controls, seven studies including Uranus optimization, N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

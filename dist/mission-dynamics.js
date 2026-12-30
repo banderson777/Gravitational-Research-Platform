@@ -48,7 +48,7 @@ function derivatives(y,d,pn,mass,local){
 // Fifth order Dormand–Prince. Step follows the encounter timescale, with a hard cruise cap.
 const stages=[[1/5],[3/40,9/40],[44/45,-56/15,32/9],[19372/6561,-25360/2187,64448/6561,-212/729],
  [9017/3168,-355/33,46732/5247,49/176,-5103/18656],[35/384,0,500/1113,125/192,-2187/6784,11/84]];
-function integration(system,body,relative,pn,scale=1,initial=0,local=null){
+function integration(system,body,relative,pn,scale=1,initial=0,local=null,monitor=null){
  const mass=gm.slice(),states=system.slice();
  if(local){
   mass[body]=local.parent;
@@ -62,7 +62,8 @@ function integration(system,body,relative,pn,scale=1,initial=0,local=null){
  let t=initial;
  function at(time){
   while(Math.abs(time-t)>1e-7){
-   const h=Math.sign(time-t)*Math.min(Math.abs(time-t),scale*Math.min(local?900:86400,.025*(2600+Math.abs(t))));
+   const limit=monitor?monitor(y,t):Infinity;
+   const h=Math.sign(time-t)*Math.min(Math.abs(time-t),scale*Math.min(local?900:86400,limit,.025*(2600+Math.abs(t))));
    for(let i=0;i<6;i++){
     derivatives(i?tmp:y,k[i],pn,mass,local);
     const weights=stages[i];
@@ -205,6 +206,6 @@ function experiment(p){
   state:relative.slice(0,6),minimumKm:100000};
  return {periapsis,boundaries,path,targets:baseline().targets,radio,encounters,gm,sources:D.sources};
 }
-return {experiment,baseline,cruise,nominal,tracking,flyby};
+return {experiment,baseline,cruise,nominal,tracking,flyby,integration};
 })();
 if(typeof module==='object')module.exports=MissionDynamics;

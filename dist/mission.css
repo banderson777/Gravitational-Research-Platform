@@ -48,5 +48,14 @@
 #md-lab #md-analysis h3:not(:first-child){margin-top:18px}
 #md-lab .md-alert{color:var(--gold)}
 #md-lab .md-graph{height:185px;display:block;width:100%;margin:14px 0}
+#md-lab .md-frontier{width:100%;height:254px;display:block;cursor:crosshair;touch-action:pan-y;margin-top:10px}
+#md-lab .md-trades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0}
+#md-lab .md-trades button{text-align:left;padding:11px}
+#md-lab .md-trades button[aria-pressed=true]{background:#143834;border-color:var(--mint);color:var(--mint)}
+#md-lab .md-trades small{margin-top:3px}
+#md-lab .md-survey{max-height:340px;overflow:auto}
+#md-lab .md-survey th{position:sticky;top:0;background:#142337}
+#md-lab .md-ok{color:var(--mint)}
+@media(max-width:600px){#md-lab .md-trades{grid-template-columns:1fr}#md-lab .md-trades button{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap}#md-lab .md-trades small{margin:0}}
 @media(max-width:880px){.md-layout{grid-template-columns:minmax(0,1fr)}#md-lab .md-form{grid-template-columns:repeat(4,minmax(0,1fr))}#md-lab #md-extra label{grid-column:auto}#md-lab aside details{margin-top:10px}}
 @media(max-width:600px){#md-lab{padding:10px}#md-lab .md-form{grid-template-columns:repeat(2,minmax(0,1fr))}#md-lab .md-tabs button{padding:6px 8px}#md-lab :is(aside,#md-analysis,#md-shortlist){padding:10px}#md-lab .md-actions button{font-size:.82rem;padding:6px 8px}#md-metrics{grid-template-columns:1fr 1fr}#md-metrics strong{font-size:.91rem}#md-lab #md-extra label{grid-column:1/-1}}

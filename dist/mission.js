@@ -11,8 +11,8 @@ const date=d=>new Date(t0+d*86400000),iso=d=>date(d).toISOString().slice(0,10);
 const unit=a=>mul(a,1/mag(a)),rad=180/Math.PI,c=299792.458;
 const rotation=A.Rotation_EQJ_ECL(),memo=new Map();
 // Differentiated Chebyshev expansion of the offline CSPICE positions, 100 m coefficients.
-function planet(name,t){
- const cached=Number.isInteger(t)&&memo.get(name+t);if(cached)return cached;
+function planet(name,t,barycenter=false){
+ const cached=!barycenter&&Number.isInteger(t)&&memo.get(name+t);if(cached)return cached;
  if(!planets.includes(name)||!Number.isFinite(t)||t<0||t>46*365.25)throw Error('Epoch outside the 2027–2072 ephemeris.');
  const [span,n,,coef]=D.planets[name],i=Math.floor(t/span),x=2*(t/span-i)-1;
  const r=[],v=[];
@@ -25,11 +25,11 @@ function planet(name,t){
   }
   r.push(.1*s);v.push(.2*w/span/day);
  }
- if(name==='Earth'){
+ if(name==='Earth'&&!barycenter){
   const m=A.RotateState(rotation,A.GeoMoonState(date(t))),f=AU*bodies.Moon.gm/(bodies.Moon.gm+bodies.Earth.gm);
   for(let j=0;j<3;j++){r[j]-=f*m['xyz'[j]];v[j]-=f*m['v'+'xyz'[j]]/day;}
  }
- const state={r,v};if(Number.isInteger(t))memo.set(name+t,state);return state;
+ const state={r,v};if(!barycenter&&Number.isInteger(t))memo.set(name+t,state);return state;
 }
 // Universal variable, zero-revolution, prograde Lambert solution (km and seconds).
 function leg(p,q,days){
@@ -55,18 +55,19 @@ const limits={first:[2027,2046],last:[2027,2046],c3:[1,800],maxYears:[.1,26],max
  wet:[1,1e7],dry:[0,1e7],isp:[50,10000],parking:[100,1e5],capture:[1.5,1000],flux:[.01,1e7],blackout:[0,100],
  exclusion:[0,90],range:[.1,200],exposure:[0,1e6],position:[0,1e6],speed:[0,1e5],epochError:[0,1e4],clock:[0,1e6],
  cadence:[1,8760],trials:[50,5000],seed:[1,2147483647],moonDay:[0,16500],moonHeight:[10,2e4],moonSpeed:[.1,40],heading:[-180,180],bank:[-180,180],kick:[-3,5],
- dive:[3,80],burn:[0,30],apo:[.5,30],targetAU:[1,500],shield:[1,1e7],pass:[0,3],lead:[1,72],trimMS:[-5,5]};
+ dive:[3,80],burn:[0,30],apo:[.5,30],targetAU:[1,500],shield:[1,1e7],pass:[0,3],lead:[1,72],trimMS:[-5,5],timeWeight:[0,100],timeCap:[1,20],fuelCap:[0,5100],launchCap:[1,165]};
 const dynamicsDefaults={arcHours:'24',fitMin:'10',band:'X',gravity:'1PN',fieldModel:'resolved',trimMS:0};
-const defaults={...dynamicsDefaults,first:2027,last:2046,route:['Earth','Jupiter','Uranus'],c3:165,maxYears:20,maxBurn:0,minAltitude:500,
+const optimizationDefaults={timeWeight:50,launchScope:'all',timeCap:20,fuelCap:5100,launchCap:165};
+const defaults={...dynamicsDefaults,...optimizationDefaults,first:2027,last:2046,route:['Earth','Jupiter','Uranus'],c3:165,maxYears:20,maxBurn:0,minAltitude:500,
  wet:6000,dry:900,isp:450,parking:300,capture:100,objective:'balanced',flux:20000,blackout:100,exclusion:3,range:60,exposure:500,
  position:10,speed:1,epochError:.1,clock:1,cadence:24,trials:500,seed:2031,arrival:'orbit',
  moon:'Moon',moonDay:365,moonHeight:200,moonSpeed:1.2,heading:45,bank:0,kick:0,dive:10,burn:1,apo:5.2,targetAU:30,shield:1e6,
  pass:0,lead:24,track:'Uranus'};
-const choices={arcHours:['6','24','48','72'],fitMin:['5','10','15','20'],band:['S','X'],gravity:['1PN','Newton'],fieldModel:['resolved','point'],objective:['balanced','payload','duration','energy','fuel'],arrival:['orbit','flyby'],moon:S.names.filter(n=>bodies[n].parent),track:['Uranus','Jupiter']};
+const choices={launchScope:['all','2031','fixed'],arcHours:['6','24','48','72'],fitMin:['5','10','15','20'],band:['S','X'],gravity:['1PN','Newton'],fieldModel:['resolved','point'],objective:['balanced','payload','duration','energy','fuel'],arrival:['orbit','flyby'],moon:S.names.filter(n=>bodies[n].parent),track:['Uranus','Jupiter']};
 function check(p){
  if(!p||Object.keys(p).some(k=>!Object.hasOwn(defaults,k)))throw Error('Unknown mission configuration.');
  // Studies saved before the dynamics view have no encounter controls.
- p={...dynamicsDefaults,...p};
+ p={...dynamicsDefaults,...optimizationDefaults,...p};
  for(const [k,[min,max]] of Object.entries(limits))if(!Number.isFinite(p[k])||p[k]<min||p[k]>max)throw Error(k+' must be between '+min+' and '+max+'.');
  for(const k of ['first','last','seed','trials','pass','lead'])if(!Number.isInteger(p[k]))throw Error('Expected whole numbers for '+k+'.');
  for(const k of Object.keys(choices))if(!choices[k].includes(p[k]))throw Error('Invalid choice for '+k+'.');
@@ -119,7 +120,7 @@ function evaluate(p,times,arcs){
   assists.push({...f,deltaSpeed:mag(arcs[i].v)-mag(arcs[i-1].w)});
  }
  const b=bodies[ns.at(-1)],origin=bodies[ns[0]],rp=b.r+p.parking;
- const capture=p.arrival==='orbit'?Math.sqrt(arrival**2+2*b.gm/rp)-Math.sqrt(b.gm*(2/rp-2/(rp*p.capture))):0;
+ const capture=p.arrival==='orbit'?Math.sqrt(arrival**2+2*b.gm/rp)-Math.sqrt(b.gm*(2/rp-1/(rp*p.capture))):0;
  const injection=Math.sqrt(c3+2*origin.gm/(origin.r+p.parking))-Math.sqrt(origin.gm/(origin.r+p.parking));
  const burn=assists.reduce((x,f)=>x+Math.abs(f.burn),0),dv=burn+capture;
  const fuel=-p.wet*Math.expm1(-dv*1000/(9.80665*p.isp)),payload=p.wet-fuel-p.dry;
@@ -146,7 +147,7 @@ function bounds(a,b,i){
  return [lo,hi,Math.max(2,Math.round((hi-lo)/(i?68:36)))];
 }
 const epoch=y=>(Date.UTC(y,0,1)-t0)/86400000;
-function *scan(p){
+function *scan(p,inspect){
  check(p);
  const names=p.route,stop=epoch(p.last+1),start=epoch(p.first),multi=names.length===4;
  const stride=Math.max(1,Math.floor(Math.min(names.includes('Venus')?6:12,(stop-start)/160)))*(multi?2:1);
@@ -165,7 +166,7 @@ function *scan(p){
     const times2=[...times,time+u],arcs2=[...arcs,l];
     if(i<names.length-2){extend(i+1,times2,arcs2);return;}
     const result=evaluate(p,times2,arcs2);
-    if(result){bucket.push(result);hits++;}
+    if(result){bucket.push(result);hits++;inspect?.(result);}
    }
    let prev,prevU;
    const inc=step*(multi&&i===0?2:1);
@@ -344,8 +345,10 @@ function voyager(p){
    rms:Math.sqrt(rows.reduce((s,r)=>s+r.positionError**2,0)/rows.length)};
 }
 function validate(s){
- if(s?.version!==1||!Array.isArray(s.times)||!s.p||s.times.length!==s.p.route?.length||!['trajectory','navigation','moons','solar','tracking','dynamics'].includes(s.tab))throw Error('Invalid mission study.');
+ if(s?.version!==1||!Array.isArray(s.times)||!s.p||s.times.length!==s.p.route?.length||!['trajectory','navigation','moons','solar','tracking','dynamics','optimize'].includes(s.tab))throw Error('Invalid mission study.');
  check(s.p);
+ if(s.tab==='optimize'&&(Object.keys(optimizationDefaults).some(k=>!Object.hasOwn(s.p,k))||
+   s.pick!=null&&(!Number.isInteger(s.pick)||s.pick<0||s.pick>10000)))throw Error('Invalid transfer optimization.');
  if(s.tab==='dynamics'&&Object.keys(dynamicsDefaults).some(k=>!Object.hasOwn(s.p,k)))throw Error('Missing encounter controls.');
  if(s.times.some((d,i)=>!Number.isFinite(d)||d<0||d>46*365.25||(i&&d<=s.times[i-1]))||s.times[0]<epoch(s.p.first)||s.times[0]>=epoch(s.p.last+1)||!evaluate(s.p,s.times))throw Error('Invalid flight epochs.');
  return s;

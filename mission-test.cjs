@@ -3,7 +3,10 @@ const assert=require('node:assert/strict'),m=require('./dist/mission');
 const p=m.defaults,t=[1512,2256,6054.041566501488],a=m.evaluate(p,t);
 const near=(x,y,tol)=>assert(Math.abs(x-y)<tol,x+' differs from '+y);
 assert.deepEqual(t.map(m.iso),['2031-02-21','2033-03-06','2043-07-30']);
-near(a.c3,80.31662,.001);near(a.arrival,6.85208,.001);near(a.capture,1.18394,.001);
+near(a.c3,80.31662,.001);near(a.arrival,6.85208,.001);near(a.capture,1.13061,.00001);
+const planet=require('./dist/solar').bodies.Uranus,peri=planet.r+p.parking;
+const capturedSpeed=Math.sqrt(a.arrival**2+2*planet.gm/peri)-a.capture;
+near(capturedSpeed**2/2-planet.gm/peri,-planet.gm/(2*p.capture*peri),1e-9);
 near(a.assists[0].vi,a.assists[0].vo,1e-6);near(a.assists[0].altitude,116542,2);
 near(a.payload+a.fuel+p.dry,p.wet,1e-6);
 assert(!m.evaluate(p,[1512,2256,6050]));
@@ -71,6 +74,46 @@ for(const hours of [6,24,48,72])for(const k of ['Uranus','Jupiter']){
  assert(Number.isFinite(v.rms)&&v.rows.length===72+hours);
 }
 console.log('Coupled cruise, 1PN comparison, step refinement, Voyager reconstruction and DSS-14 holdout passed.');
+const u=require('./dist/uranus'),catalog=require('./dist/uranus-cases'),survey=require('./research/uranus-survey.json');
+assert.equal(survey.length,catalog.attempts);
+assert.equal(catalog.solved,survey.filter(r=>!r.reason).length);
+assert(catalog.rows.every(u.accept));
+const good=survey.filter(u.accept);
+assert.equal(good.length,catalog.counts.all);
+const optimal=u.rank(p,catalog);
+assert(optimal.best.kgSaved>0&&optimal.best.daysSaved>0);
+assert(!u.accept({...optimal.best,clearance:99999.999}));
+assert(!u.accept({...optimal.best,error:1.01}));
+assert(!u.accept({...optimal.best,refinement:1.01}));
+assert(!u.accept({...optimal.best,c3:166}));
+assert(!u.accept({...optimal.best,radial:1}));
+assert.equal(u.rank({...p,fuelCap:0},catalog).frontier.length,0);
+assert.throws(()=>m.check({...p,timeWeight:-1}));
+const old={...legacy};for(const key of ['timeWeight','launchScope','timeCap','fuelCap','launchCap'])delete old[key];
+assert.equal(m.check(old).launchScope,'all');
+for(const launchScope of ['all','2031','fixed']){
+ const valid=good.filter(r=>u.inScope(r,launchScope));
+ assert(valid.length===catalog.counts[launchScope]&&valid.length);
+ for(const launchCap of [85,100,130,165]){
+  const limits={...p,launchScope,launchCap};
+  const full=u.rank(limits,{...catalog,rows:valid}),small=u.rank(limits,catalog);
+  assert.deepEqual(full.frontier,small.frontier);
+  const f=small.frontier;
+  assert(f.every((r,i)=>!i||r.years>f[i-1].years&&r.kg<f[i-1].kg));
+  assert.deepEqual(u.rank({...limits,timeWeight:0},catalog).best?.times,f.at(-1)?.times);
+  assert.deepEqual(u.rank({...limits,timeWeight:100},catalog).best?.times,f[0]?.times);
+ }
+ const r=u.rank({...p,launchScope},catalog).best,run=u.replay(r);
+ assert(run.check.clearance>=1e5&&run.check.refinement<1&&run.path.length===193);
+ near(Math.min(...run.path.map(x=>x.jupiter_km))-71492-1000,r.clearance,.001);
+ assert(run.control.every(x=>x>0));
+ // Independently reverse both conics with the universal-variable Kepler solver.
+ for(const [i,side] of run.interfaces.entries()){
+  const coast=m.coast(side.target,side.relative.slice(3).map(v=>i?v:-v),86400*(i?8:4),i?5793951.2565:398600.4355);
+  near(Math.hypot(...coast.r),i?25859:6678.137,.001);
+ }
+}
+console.log('Uranus survey, hard limits, efficient transfers, N-body replay and independent conic reversals passed.');
 function scan(q){const g=m.scan(q);let v;do{v=g.next();}while(!v.done);return v.value;}
 const matches=scan(p);assert(matches.times.some(v=>v[0]===1512));
 const q={...p,arrival:'flyby',route:['Earth','Jupiter','Saturn','Uranus']};

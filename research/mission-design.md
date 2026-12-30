@@ -10,7 +10,7 @@ Start with **Reset to 2031 case**. Drag the view, change the zoom or play the fl
 |---|---|---|
 | Earth departure | 2031-02-21 | C3 about 80.32 km²/s², equivalent to 8.96 km/s of hyperbolic excess |
 | Jupiter | 2033-03-06 | 136.72° turn, about 116,542 km above mean radius and 7.18 km/s planet-relative excess on both legs |
-| Uranus | 2043-07-30 | 6.85 km/s arrival excess and about 1.18 km/s to enter the assumed eccentric orbit |
+| Uranus | 2043-07-30 | 6.85 km/s arrival excess and about 1.13 km/s to enter the assumed eccentric orbit |
 
 1. In **Flight design**, vary the date range or choose a different sequence. Set both assists to **None** for a direct search. The multi-assist example selects a flyby arrival. Set a positive flyby impulse limit to include powered candidates.
 2. Choose a ranking and select **Search launch dates**. Select a departure in the shortlist to update all calculations. Up to six candidates per sampled departure are retained before final screening. The ranking spaces the final samples apart by up to 120 days and keeps at most 40. It does not establish continuous launch windows or a global optimum.
@@ -28,6 +28,50 @@ Start with **Reset to 2031 case**. Drag the view, change the zoom or play the fl
 - **Navigation.** Seeded Gaussian draws vary speed, initial position, targeting, encounter timing and fractional clock rate. The turn sensitivity converts an assumed periapsis displacement to a transverse speed error. Free drift is compared with the displacement accumulated in one tracking interval after a position reset. This is a scalar sensitivity experiment. It does not propagate a full state covariance, estimate tracking geometry or simulate closed-loop navigation.
 - **Moon assists and Solar Oberth.** These are independent local design tools. Moon motion comes from the platform's existing solar system model. Closest-approach impulse and plane roll determine the parent-frame outgoing conic. The solar study starts with a circular orbit, computes braking to a transfer ellipse, adds a tangential perihelion burn and solves the outbound time to a specified radius. It does not target a planet there. Radiation, impact, ring avoidance and thermal feasibility require separate validation.
 - **Flight data.** The [Voyager 2 SPICE archive](https://naif.jpl.nasa.gov/pub/naif/VOYAGER/kernels/spk/) provides hourly reconstructed states across six days near each encounter. Propagate each state over the selected horizon using point gravity, then compare position and velocity with the reconstruction. Jupiter uses system barycenter 5, Uranus uses planet center 799. These are trajectory products. For actual radio and laser observations, a separate [LRO benchmark](lro-validation.md) compares held-out residuals against spherical, degree-180 and reconstructed orbit models. Neither benchmark validates the future Uranus flight.
+
+## Uranus transfer optimization
+
+**Optimize Uranus** keeps the existing 2031 example as a reference. Choose the full 2027–2046 launch survey, departures in 2031, or just 21 February 2031. Constrain maximum flight years, launch C3 and onboard fuel. The search always enforces 100,000 km of modeled Jupiter clearance. The curve shows the efficient choices under these limits. No other retained sample uses less fuel in the same time or less. Select a point, table entry or summary button to repeat its propagation. The notebook saves the controls and choice. CSV exports the efficient transfers. The study JSON also includes the selected trajectory, terminal states, refinement checks and Newtonian comparison.
+
+### Survey results
+
+Of 1,432 seeds, 1,363 converged and 1,249 passed the filters. There were 304 passing 2031 launches, including 27 on the original date. The default search offers 47 efficient fuel–time choices. Values below are model outputs rounded for comparison. Clearance includes the center allowance.
+
+| Selection | Departure | Jupiter | Arrival | Years | Fuel kg | C3 km²/s² | Clearance km |
+|---|---|---|---|---:|---:|---:|---:|
+| Balanced | 2035-08-11 | 2037-01-24 | 2045-10-17 | 10.19 | 1,056 | 134.15 | 3,215,969 |
+| Balanced with C3 capped at 90 | 2034-06-17 | 2036-04-21 | 2045-04-12 | 10.82 | 1,093 | 85.86 | 1,799,081 |
+| Fastest | 2035-07-30 | 2036-11-11 | 2041-07-27 | 5.99 | 3,480 | 120.06 | 1,516,213 |
+| Least fuel | 2034-05-12 | 2036-06-19 | 2051-11-10 | 17.50 | 356 | 125.82 | 1,742,486 |
+| Balanced in 2031 | 2031-03-29 | 2033-03-29 | 2043-08-24 | 12.41 | 1,321 | 152.75 | 102,307 |
+| Balanced on original date | 2031-02-21 | 2033-04-13 | 2043-11-22 | 12.75 | 1,245 | 84.67 | 142,181 |
+
+The equal-weight choice saves about 304 kg and 821 days in flight. Its later departure puts arrival after the original 30 July 2043 estimate. To reduce launch energy, set **Max launch C3** to 90 and recalculate. This choice still saves 267 kg and 589 days. The 2031-only compromise clears the requirement by just 2,307 km and needs much higher C3 than the reference. These comparisons do not predict launcher performance or guarantee operational clearance.
+
+### How to interpret a recommendation
+
+The spacecraft starts with 6,000 kg after launch injection, including a 900 kg bus. A separate stage provides Earth departure. Jupiter contributes a ballistic assist. An ideal 450 s specific impulse engine captures at Uranus. The fuel estimate excludes launch-stage propellant, targeting maneuvers, losses and reserves. Launch C3 is the square of Earth departure excess speed in km²/s². A lower onboard propellant estimate can require more launch energy.
+
+At 0% time priority the optimizer selects minimum capture propellant. At 100% it selects minimum travel time. For a time weight w between 0 and 1, minimize the larger of w × years / reference years and (1 − w) × fuel / reference fuel. At 50% this maximizes the smaller proportional improvement. C3 breaks ties. The default reference is the original patched transfer with its arrival excess speed repriced for the survey's capture radius, approximately 1,360 kg and 12.44 years. That original geometry failed the continuous clearance check.
+
+**Capture correction in version 98.** The speed at periapsis of the target ellipse follows v² = μ(2/r − 1/a). Earlier flight design versions subtracted 2/a. Replaying the original study now yields 1.131 km/s and 1,356 kg instead of 1.184 km/s and 1,412 kg. Flight design uses the mean planetary radius. The optimizer uses the equatorial radius for every comparison, including the orange reference. Saved inputs remain unchanged.
+
+### Survey and checks
+
+1. Start with the existing 12-day departure grid and 16-day first-leg increments from 360 through 1,120 days. Search Jupiter–Uranus legs from 1,700 to 5,700 days in 65-day increments, refining sign changes in the inbound versus outbound excess speed mismatch. Screen using the reference design limits including C3 ≤ 165 and 20 years. Pass every successful seed to the corrector before shortlist spacing. This grid excludes other possible trajectories.
+2. Hold departure and arrival dates fixed for each seed. Correct the three orientation angles, perijove distance, excess energy and flyby epoch against six boundary position residuals. The solver uses finite-difference sensitivities, rank-one secant updates and a damped Newton step. A zero radial velocity and positive hyperbolic energy give the local minimum at Jupiter. Both branches share a single state and require no flyby impulse.
+3. Initialize the Sun and nine planetary systems including Pluto from DE440s fits at the corrected flyby epoch. Propagate backward and forward with mutual Newtonian gravity and the same leading relativistic terms as the continuous reference study. At four days after launch and eight days before arrival use the integrated relative velocity to reconstruct a two-body escape or approach with the required elapsed time. A fixed ecliptic transverse direction defines the terminal geometry. Match positions to these conics. The local models use 300 km above the equatorial radii of Earth and Uranus and a capture semimajor axis of 100 periapsis radii. The cruise endpoints approximate the system barycenters as the planets. The Moon is unresolved. These ideal interfaces cannot establish an actual injection or capture corridor.
+4. Check Jupiter distance at the flyby and throughout both integrations. Subtract the 71,492 km equatorial radius and an assumed 1,000 km allowance for the planet's offset from its system barycenter. Reject clearance below 100,000 km, including on step refinement. The allowance is a modeling assumption, with no statistical confidence attached. Resolve satellites, oblateness, radiation, rings, tracking uncertainty and navigation margins before considering any mission application.
+5. Repeat with maximum steps of 12 and 6 hours and smaller steps near the encounters. Require both conic position mismatches and the difference between the step sizes to stay within 1 km at each interface. Require absolute radial speed below 0.001 m/s at perijove. Recheck corrected C3, flight duration and available fuel. For the selected flight the browser repeats these integrations and switches off 1PN terms at fixed flyby state to show sensitivity. The differences are numerical diagnostics.
+6. The [survey archive](uranus-survey.json) records corrected states and failure reasons. To reduce browser storage, remove a solution only if another in the same launch scope is at least as good in duration, capture cost and launch energy and strictly better in one. Keep the union of the three scopes. This preserves every fuel–time optimum under the supported caps. The tests compare against the full survey and independently reverse the terminal conics with a universal-variable propagator.
+
+Run from the repository root with Node.js. The first command rebuilds the full survey using eight workers and can take several minutes. The second independently regenerates the browser catalog from an existing survey. Small numerical differences may change which marginal candidates converge.
+
+```sh
+node research/optimize-uranus.cjs
+node research/uranus-frontier.cjs
+node mission-test.cjs
+```
 
 ## Continuous Uranus case and Voyager 2 validation
 
