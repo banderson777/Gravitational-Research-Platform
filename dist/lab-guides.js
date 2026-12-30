@@ -20,6 +20,7 @@ const LabGuides=(()=>{
   ['Load the 2031 case','md-case','md-scene','Drag to rotate, scrub the epoch or choose Play. Follow Earth departure and Jupiter deflection to Uranus.'],
   see('Compare energy','md-analysis','Compare the direct launch C3 with the assisted route. Check the arrival excess speed and capture impulse before interpreting the difference.'),
   ['Trace time and uncertainty','md-navigation','md-metrics','Compare the two accumulated clock terms. Change tracking cadence and recalculate to study the one-axis error distribution.'],
+  ['Check a continuous transfer','md-dynamics','md-analysis','Check Jupiter clearance, then select Voyager orbits and Doppler test. Compare the free forecast with a prediction updated six hours after the encounter epoch.'],
   ['Test against flight data','md-tracking','md-analysis','Compare two-body predictions to Voyager 2 reconstructions and inspect held-out LRO tracking residuals. Save the selected case in the notebook.']);
  add('system','Solar system','Test which bodies contribute to a Lagrange point calculation.','sol-mode','sol-lab',
   ['Isolate the pair','sol-only','sol-points','Read L1 and L2 for the selected pair. These points use the circular two-body approximation.'],

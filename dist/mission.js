@@ -55,15 +55,18 @@ const limits={first:[2027,2046],last:[2027,2046],c3:[1,800],maxYears:[.1,26],max
  wet:[1,1e7],dry:[0,1e7],isp:[50,10000],parking:[100,1e5],capture:[1.5,1000],flux:[.01,1e7],blackout:[0,100],
  exclusion:[0,90],range:[.1,200],exposure:[0,1e6],position:[0,1e6],speed:[0,1e5],epochError:[0,1e4],clock:[0,1e6],
  cadence:[1,8760],trials:[50,5000],seed:[1,2147483647],moonDay:[0,16500],moonHeight:[10,2e4],moonSpeed:[.1,40],heading:[-180,180],bank:[-180,180],kick:[-3,5],
- dive:[3,80],burn:[0,30],apo:[.5,30],targetAU:[1,500],shield:[1,1e7],pass:[0,3],lead:[1,72]};
-const defaults={first:2027,last:2046,route:['Earth','Jupiter','Uranus'],c3:165,maxYears:20,maxBurn:0,minAltitude:500,
+ dive:[3,80],burn:[0,30],apo:[.5,30],targetAU:[1,500],shield:[1,1e7],pass:[0,3],lead:[1,72],trimMS:[-5,5]};
+const dynamicsDefaults={arcHours:'24',fitMin:'10',band:'X',gravity:'1PN',fieldModel:'resolved',trimMS:0};
+const defaults={...dynamicsDefaults,first:2027,last:2046,route:['Earth','Jupiter','Uranus'],c3:165,maxYears:20,maxBurn:0,minAltitude:500,
  wet:6000,dry:900,isp:450,parking:300,capture:100,objective:'balanced',flux:20000,blackout:100,exclusion:3,range:60,exposure:500,
  position:10,speed:1,epochError:.1,clock:1,cadence:24,trials:500,seed:2031,arrival:'orbit',
  moon:'Moon',moonDay:365,moonHeight:200,moonSpeed:1.2,heading:45,bank:0,kick:0,dive:10,burn:1,apo:5.2,targetAU:30,shield:1e6,
  pass:0,lead:24,track:'Uranus'};
-const choices={objective:['balanced','payload','duration','energy','fuel'],arrival:['orbit','flyby'],moon:S.names.filter(n=>bodies[n].parent),track:['Uranus','Jupiter']};
+const choices={arcHours:['6','24','48','72'],fitMin:['5','10','15','20'],band:['S','X'],gravity:['1PN','Newton'],fieldModel:['resolved','point'],objective:['balanced','payload','duration','energy','fuel'],arrival:['orbit','flyby'],moon:S.names.filter(n=>bodies[n].parent),track:['Uranus','Jupiter']};
 function check(p){
  if(!p||Object.keys(p).some(k=>!Object.hasOwn(defaults,k)))throw Error('Unknown mission configuration.');
+ // Studies saved before the dynamics view have no encounter controls.
+ p={...dynamicsDefaults,...p};
  for(const [k,[min,max]] of Object.entries(limits))if(!Number.isFinite(p[k])||p[k]<min||p[k]>max)throw Error(k+' must be between '+min+' and '+max+'.');
  for(const k of ['first','last','seed','trials','pass','lead'])if(!Number.isInteger(p[k]))throw Error('Expected whole numbers for '+k+'.');
  for(const k of Object.keys(choices))if(!choices[k].includes(p[k]))throw Error('Invalid choice for '+k+'.');
@@ -341,8 +344,9 @@ function voyager(p){
    rms:Math.sqrt(rows.reduce((s,r)=>s+r.positionError**2,0)/rows.length)};
 }
 function validate(s){
- if(s?.version!==1||!Array.isArray(s.times)||!s.p||s.times.length!==s.p.route?.length||!['trajectory','navigation','moons','solar','tracking'].includes(s.tab))throw Error('Invalid mission study.');
+ if(s?.version!==1||!Array.isArray(s.times)||!s.p||s.times.length!==s.p.route?.length||!['trajectory','navigation','moons','solar','tracking','dynamics'].includes(s.tab))throw Error('Invalid mission study.');
  check(s.p);
+ if(s.tab==='dynamics'&&Object.keys(dynamicsDefaults).some(k=>!Object.hasOwn(s.p,k)))throw Error('Missing encounter controls.');
  if(s.times.some((d,i)=>!Number.isFinite(d)||d<0||d>46*365.25||(i&&d<=s.times[i-1]))||s.times[0]<epoch(s.p.first)||s.times[0]>=epoch(s.p.last+1)||!evaluate(s.p,s.times))throw Error('Invalid flight epochs.');
  return s;
 }

@@ -24,6 +24,30 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.click('#rn-open');await page.click('#rn-list summary:has-text("2031 mission")');
   await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
   await page.waitForSelector('#md-cadence');assert.equal(await page.inputValue('#md-cadence'),'12');
+  await click('dynamics');
+  assert.match(await read('analysis'),/fails the flight design screen/);
+  await page.getByRole('button',{name:'Voyager orbits',exact:true}).click();
+  assert.match(await read('analysis'),/vgr2.ura182/);
+  await page.getByRole('button',{name:'Doppler test',exact:true}).click();
+  await page.selectOption('#md-band','S');await page.selectOption('#md-fitMin','15');await click('apply');
+  assert.match(await read('analysis'),/next 50 measurements/);
+  await page.click('#md-analysis summary:has-text("finer scale")');
+  await page.waitForFunction(()=>document.querySelector('#md-analysis details[open] canvas')?.width>300);
+  for(const type of ['json','csv']){
+   const [file]=await Promise.all([page.waitForEvent('download'),click(type)]);
+   const data=fs.readFileSync(await file.path(),'utf8');
+   if(type==='json'){
+    const doc=JSON.parse(data);
+    assert.equal(doc.results.radio.band,'S');assert.equal(doc.results.radio.heldOut,50);
+    assert(doc.results.sources['vg2_radio_ing.tab']);
+   }else assert(data.includes('observed_Hz')&&data.includes('1979-07-10T20:25:01.500Z')&&data.includes('2043-06-30'));
+  }
+  await click('save');await page.fill('#rn-title','DSS-14 experiment');await page.click('#rn-save');
+  await page.waitForSelector('#rn-list summary:has-text("DSS-14 experiment")');await page.click('#rn-close');
+  await click('trajectory');await page.click('#rn-open');await page.click('#rn-list summary:has-text("DSS-14 experiment")');
+  await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
+  await page.waitForSelector('#md-band');assert.equal(await page.inputValue('#md-band'),'S');
+  await page.waitForSelector('#md-analysis h3:has-text("Goldstone")');
   await click('trajectory');await click('run');
   await page.waitForSelector('#md-list tr:nth-child(3)');
   assert.match(await read('count'),/legs tested/);
@@ -35,11 +59,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.waitForFunction(()=>document.getElementById('md-route-title').textContent.includes('Saturn'));
   assert.match(await read('analysis'),/Saturn/);
   await page.setViewportSize({width:390,height:840});
-  for(const tab of ['trajectory','navigation','moons','solar','tracking']){
+  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics']){
    await click(tab);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),tab+' overflow');
   }
   assert.deepEqual(errors,[]);
-  console.log('Flight search, 3D controls, five studies, multi-assist, export, guest save/replay and mobile layout passed.');
+  console.log('Flight search, 3D controls, six studies including N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

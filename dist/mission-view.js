@@ -1,7 +1,8 @@
 'use strict';
 const SolarMissionView=(()=>{
  const M=MissionDesign,$=key=>document.getElementById('md-'+key),fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d}):'—';
- const sections=['trajectory','navigation','moons','solar','tracking'];
+ const sections=['trajectory','navigation','moons','solar','tracking','dynamics'];
+ let currentPanel=0;
  const routeKeys=['origin','via','via2','target'],caseTime=[1512,2256,6054.041566501488];
  let p=structuredClone(M.defaults),tab='trajectory',selected,trace,compare,shortlist=[],stats,study,output,frame,job,dirty=false;
  const add=(el,tag,text,cls)=>{const child=document.createElement(tag);if(text!==undefined)child.textContent=text;if(cls)child.className=cls;el.append(child);return child;};
@@ -36,12 +37,17 @@ const SolarMissionView=(()=>{
   navigation:[['position','Target / position σ · km'],['speed','Velocity σ · m/s'],['epochError','Encounter time σ · s'],['clock','Fractional rate σ · 10⁻¹⁵'],['cadence','Tracking interval · h'],['trials','Monte Carlo trials'],['seed','Random seed']],
   moons:[['moon','Flyby moon',M.choices.moon.map(n=>[n,Solar.bodies[n].parent+' · '+n])],['moonDay','Days since 1 Jan 2027 UTC'],['moonHeight','Flyby altitude · km'],['moonSpeed','Inbound excess · km/s'],['heading','Inbound vs motion · °'],['bank','Turn plane roll · °'],['kick','Tangential burn · km/s']],
   solar:[['apo','Starting circular radius · AU'],['dive','Perihelion · solar radii'],['burn','Prograde burn · km/s'],['targetAU','Outbound radius · AU'],['shield','Shield flux limit · W/m²']],
+  dynamics:[['gravity','Dynamics & radio link',[['1PN','1PN corrections'],['Newton','Newtonian + light time']],true],
+   ['trimMS','Flyby speed change · m/s',null,true],
+   ['fieldModel','Voyager gravity',[['resolved','Major moons + J₂'],['point','System point masses']],true],
+   ['arcHours','Start · h before epoch',M.choices.arcHours],['band','DSN band',M.choices.band],['fitMin','Offset fit · min',M.choices.fitMin]],
   tracking:[['track','Voyager 2 encounter',M.choices.track],['lead','Prediction horizon · h'],['pass','LRO pass',[[0,'All passes'],[1,'Pass 1'],[2,'Pass 2'],[3,'Pass 3']]]]
  };
  const help={
   navigation:['Navigation errors','Applies to the selected flight. A tracking update resets propagation time in the one-axis sensitivity model.'],
   moons:['Moon encounter','Independent encounter in the parent frame. Zero burn gives a ballistic turn. A positive impulse accelerates at closest approach.'],
   solar:['Powered solar dive','Independent two-burn study. First leave a circular solar orbit, then accelerate at perihelion.'],
+  dynamics:['2031 reference case','Change the Jupiter flyby speed by up to ±5 m/s. The Voyager controls apply to the historical tests. Other launch search results stay in Flight design.'],
   tracking:['Compare flight data','Run the same two-body predictor against an archived spacecraft trajectory, then compare lunar gravity models with actual tracking.']
  };
  function formRoute(){
@@ -72,7 +78,7 @@ const SolarMissionView=(()=>{
  function clean(){dirty=false;status('');$('save').disabled=false;$('json').disabled=$('csv').disabled=$('windows').disabled=false;}
  function remember(){ $('lab').dispatchEvent(new Event('change',{bubbles:true})); }
  function options(){
-  $('route-title').textContent=tab==='moons'?Solar.bodies[p.moon].parent+' · '+p.moon:tab==='solar'?'Solar perihelion maneuver':tab==='tracking'?'Voyager 2 & LRO':p.route.join(' · ');
+  $('route-title').textContent=tab==='dynamics'?'Earth · Jupiter · Uranus':tab==='moons'?Solar.bodies[p.moon].parent+' · '+p.moon:tab==='solar'?'Solar perihelion maneuver':tab==='tracking'?'Voyager 2 & LRO':p.route.join(' · ');
   for(const k of sections)$(k).setAttribute('aria-pressed',String(k===tab));
   $('route').hidden=tab!=='trajectory';$('options').hidden=tab==='trajectory';
   $('space').hidden=!['trajectory','navigation'].includes(tab);$('shortlist').hidden=tab!=='trajectory';
@@ -92,7 +98,7 @@ const SolarMissionView=(()=>{
   $('time').max=trace.rows.length-1;$('time').value=Math.round(.69*(trace.rows.length-1));resetCamera();
  }
  function reset(){
-  stop();pause();p=structuredClone(M.defaults);tab='trajectory';clean();formRoute();
+  stop();pause();p=structuredClone(M.defaults);tab='trajectory';currentPanel=0;clean();formRoute();
   shortlist=[caseTime];stats=null;select(caseTime);render();remember();
  }
  $('case').onclick=reset;
@@ -131,6 +137,9 @@ const SolarMissionView=(()=>{
   const a=selected,t=trace;
   metrics([['Flight time',fmt(a.duration/365.25)+' yr'],['Launch C3',fmt(a.c3)+' km²/s²'],['Arrival v∞',fmt(a.arrival)+' km/s'],['Payload ceiling',fmt(a.payload,0)+' kg']]);
   heading('Encounter plan');
+  if(p.route.join('/')===M.defaults.route.join('/')&&caseTime.every((d,i)=>Math.abs(d-a.times[i])<1e-5)){
+   note('This table uses patched conics. In N-body & Voyager 2, the continuous solution for these cruise targets falls below the Jupiter clearance limit.',true);
+  }
   table(['Event','UTC date','Incoming v∞','Turn','Altitude','Δv · km/s'],p.route.map((n,i)=>{
    const f=a.assists[i-1];
    return [n,M.iso(a.times[i]),i?fmt(f?f.vi:a.arrival)+' km/s':'—',f?fmt(f.turn,1)+'°':'—',f?fmt(f.altitude,0)+' km':'—',fmt(i?f?f.burn:a.capture:a.injection,3)];
@@ -167,8 +176,8 @@ const SolarMissionView=(()=>{
   [...body.rows].forEach((r,i)=>r.classList.toggle('md-chosen',selected.times===shortlist[i]));
  }
 
- function plot(series,labels,unit){
-  const canvas=add(analysis,'canvas',undefined,'md-graph');
+ function plot(series,labels,unit,axis,times,root=analysis){
+  const canvas=add(root,'canvas',undefined,'md-graph');
   canvas.setAttribute('aria-label',labels.join(', ')+' · '+unit);
   const colors=['#7de6d7','#f5be77','#9ca9ff'];
   const draw=()=>{
@@ -179,17 +188,21 @@ const SolarMissionView=(()=>{
    const mx=Math.max(...series.flat(),0),mn=Math.min(...series.flat(),0),range=mx-mn||1;
    const y=v=>15+(h-42)*(mx-v)/range;
    const margin=76;
-   for(const v of new Set([mn,0,mx])){
+   for(const v of new Set([mn,mx,...(y(0)-y(mx)>16&&y(mn)-y(0)>16?[0]:[])])){
     ctx.fillStyle='#bdcce0';ctx.fillText(Number(v.toPrecision(4)).toString(),0,y(v)+4);
     ctx.fillStyle='#334660';ctx.fillRect(margin,y(v),w-margin,1);
    }
    series.forEach((values,k)=>{
     ctx.beginPath();ctx.strokeStyle=colors[k];ctx.lineWidth=2;
-    values.forEach((val,i)=>ctx.lineTo(margin+i*(w-margin)/Math.max(1,values.length-1),y(val)));ctx.stroke();
+    values.forEach((val,i)=>{
+     if(val==null)return;
+     const x=times?(times[i]-times[0])/(times.at(-1)-times[0]):i/Math.max(1,values.length-1);
+     ctx.lineTo(margin+x*(w-margin),y(val));
+    });ctx.stroke();
    });
-   ctx.fillStyle='#c1d4ec';ctx.fillText(unit,0,h-4);ctx.textAlign='right';ctx.fillText(tab==='navigation'?'Flight time':'Prediction epoch',w,h-4);
+   ctx.fillStyle='#c1d4ec';ctx.fillText(unit,0,h-4);ctx.textAlign='right';ctx.fillText(axis||(tab==='navigation'?'Flight time':'Prediction epoch'),w,h-4);
   };
-  const legend=add(analysis,'div',undefined,'md-row');
+  const legend=add(root,'div',undefined,'md-row');
   labels.forEach((label,i)=>add(legend,'small','● '+label).style.color=colors[i]);
   draw();const observer=new ResizeObserver(()=>{if(canvas.isConnected)draw();else observer.disconnect();});observer.observe(canvas);
  }
@@ -237,6 +250,65 @@ const SolarMissionView=(()=>{
   note('This compares radius crossings, not rendezvous. A passive solar passage conserves heliocentric energy. No allowance for finite burn time, launch to the starting orbit or capture.');
   study={selected:m,sweep:output};
  }
+ function dynamics(){
+  study=MissionDynamics.experiment(p);
+  const {periapsis:a,boundaries:b,path,radio:r,encounters:e}=study;
+  const km=x=>fmt(x,3)+' km',hz=x=>fmt(x,4)+' Hz',line=(rows,k)=>rows.map(v=>v[k]);
+  metrics([['Jupiter altitude',fmt(a.altitudeKm,0)+' km'],['1PN shift near Uranus',fmt(b[1].relativityKm,1)+' km'],
+   ['Voyager · test RMS',hz(r.rms)],['After state update',hz(r.restartRms)]]);
+  const nav=add(analysis,'div',undefined,'md-tabs'),panels=[];
+  function focus(i){
+   panels.forEach(({button,panel},j)=>{panel.hidden=i!==j;button.setAttribute('aria-pressed',String(i===j));});
+  }
+  function panel(label,make){
+   const button=add(nav,'button',label),i=panels.length,panel=add(analysis,'section');
+   panels.push({button,panel});button.onclick=()=>{currentPanel=i;focus(i);remember();};
+   const anchor=panel;
+   make();
+   while(anchor.nextSibling)panel.append(anchor.nextSibling);
+  }
+  panel('Cruise',()=>{
+   heading('Earth → Jupiter → Uranus · '+(p.gravity==='1PN'?'relativistic':'Newtonian')+' propagation');
+   note('The corrected flyby falls '+fmt(a.minimumKm-a.altitudeKm,0)+' km below the 100,000 km limit above the mean radius. This case fails the flight design screen. Altitude above the equatorial radius is '+fmt(a.equatorialAltitudeKm,0)+' km.',true);
+   note('The 2031 reference flight uses one continuous trajectory through Jupiter on '+a.utc.slice(0,16).replace('T',' ')+' UTC. The two targets sit 15 days after departure and 30 days before arrival. They check the cruise solution only.');
+   plot([line(path,'separation_km')],['Distance between Newtonian and 1PN paths'],'km','2031 – 2043',line(path,'utc').map(Date.parse));
+   table(['Cruise target','Target error','Other model','Step check','Planet vs DE440s'],b.map((v,i)=>[
+    v.date.slice(0,10),km(v.missKm),km(v.alternateMissKm),km(v.stepKm),km(v.planetErrorKm)]));
+   note('Both paths start from the same Jupiter flyby state. The step check halves the integration step. The last column checks the Earth–Moon and Uranus system centers against JPL. Small fitted target errors do not establish flight accuracy.');
+   note('Probe clock gain over a reference clock at the Earth–Moon barycenter is '+fmt(path.at(-1).clock_s,5)+' s. This diagnostic integrates gravitational and velocity terms along either path.');
+  });
+  panel('Voyager orbits',()=>{
+   heading('Voyager 2 · reconstructed encounters');
+   note('Each prediction starts '+p.arcHours+' h before the archive reference epoch. Hourly position and velocity differences use JPL reconstructions. The final two columns compare the same 66 hours with and without a new JPL state at +6 h.');
+   table(['System','Kepler RMS','N-body RMS','Velocity RMS','+7 to +72 h','With update'],e.map(v=>[
+    v.name,km(v.keplerRms),km(v.rms),fmt(v.velocityRms,4)+' m/s',km(v.afterRms),km(v.restartRms)]));
+   for(const v of e){
+    heading(v.name+' · '+MissionData.tracks[v.name].epoch.slice(0,10));
+    plot([line(v.rows,'position_km'),line(v.rows,'restart_km')],['Continuous prediction','Updated at +6 h'],'km',v.rows[0].hour+' to +72 h',line(v.rows,'hour'));
+    note(v.kernel+' · peak position difference '+km(v.peak)+' · system barycenter '+v.center+'.');
+   }
+   note('The default Jupiter run diverges sharply around +3 to +4 h. A later starting state tests sensitivity to that change. No cause is assumed. No maneuvers are fitted.');
+  });
+  panel('Doppler test',()=>{
+   heading('Goldstone DSS-14 · Voyager 2 · '+p.band+' band');
+   note('10 July 1979 · 20:25–21:05 UTC · Jupiter ingress. Fit one constant per prediction on the first '+r.count+' samples. Score the next '+r.heldOut+' measurements at 30 s intervals.');
+   const test=r.rows.slice(r.count);
+   plot(['residual_Hz','restartResidual_Hz','spkResidual_Hz'].map(k=>line(test,k)),['Free prediction','Updated at +6 h','JPL trajectory'],'Hz',test[0].utc.slice(11,19)+' – '+test.at(-1).utc.slice(11,19)+' UTC');
+   table(['Prediction','Fitted offset','Test RMS'],[['Free N-body',hz(r.bias),hz(r.rms)],['Updated N-body',hz(r.restartBias),hz(r.restartRms)],['JPL trajectory',hz(r.spkBias),hz(r.spkRms)]]);
+   note('Before offset removal the free prediction has '+hz(r.rawRms)+' RMS error. The remaining scatter corresponds to '+fmt(r.mm_s,2)+' mm/s in line-of-sight velocity if attributed entirely to motion. Oscillator, propagation and station errors also affect the signal.');
+   const zoom=add(analysis,'details');add(zoom,'summary','Compare updated and JPL residuals at a finer scale');
+   plot(['restartResidual_Hz','spkResidual_Hz'].map(k=>line(test,k)),['Updated at +6 h','JPL trajectory'],'Hz','Held-out samples',undefined,zoom);
+   const detail=add(analysis,'details');add(detail,'summary','Inspect all 80 received frequencies');
+   table(['UTC','Use','Received Hz','Free model Hz','Corrected Hz','Residual Hz'],r.rows.map(x=>[x.utc.slice(11,23),x.segment,...[x.observed_Hz,x.model_Hz,x.corrected_Hz,x.residual_Hz].map(v=>fmt(v,4))]),detail);
+   note('This one-way occultation record tests frequency changes. The JPL solutions can share tracking inputs with the archive. These data cannot independently verify 3D accuracy on a future Uranus flight.');
+   add(analysis,'a','NASA PDS · Voyager 2 frequency table and label').href='https://pds-rings.seti.org/pds4/bundles/voyager_rss_raw/voyager2_rss_jupiter_raw/miscellaneous/';
+  });
+  focus(currentPanel);
+  const records=[...path.map(x=>({series:'cruise',...x})),...e.flatMap(v=>v.rows.map(x=>({series:v.name,...x}))),
+   ...r.rows.map(x=>({series:r.band+' band',...x}))];
+  const keys=[...new Set(records.flatMap(Object.keys))];
+  output=records.map(row=>Object.fromEntries(keys.map(k=>[k,row[k]])));
+ }
  function tracking(){
   const v=M.voyager(p),l=LROValidation.reduce({validation:{...LROValidation.defaults,pass:p.pass}});
   const summaries=l.summary.filter(r=>r.pass===0);
@@ -252,11 +324,15 @@ const SolarMissionView=(()=>{
  }
  function render(){
   options();analysis.replaceChildren();$('metrics').replaceChildren();
-  ({trajectory,navigation,moons,solar,tracking})[tab]();
+  ({trajectory,navigation,moons,solar,tracking,dynamics})[tab]();
   if(!$('space').hidden)draw();
  }
  function summary(s){
   const a=M.evaluate(s.p,s.times),q=s.p;
+  if(s.tab==='dynamics'){
+   const t=MissionDynamics.tracking(+q.arcHours,q.gravity==='1PN',q.band,+q.fitMin,q.fieldModel==='resolved');
+   return '2031 Uranus · '+q.gravity+' · '+q.trimMS+' m/s · Voyager 2 '+q.band+' band · '+fmt(t.rms,4)+' Hz test RMS';
+  }
   if(s.tab==='solar')return 'Solar dive · '+q.dive+' R☉ · '+fmt(M.oberth(q).energy)+' km²/s² energy added';
   if(s.tab==='moons')return q.moon+' · '+fmt(M.moon(q).turn)+'° deflection';
   if(s.tab==='tracking')return 'Voyager 2 · '+q.track+' · '+fmt(M.voyager(q).rms,3)+' km RMS';
@@ -265,10 +341,10 @@ const SolarMissionView=(()=>{
  function snapshot(){
   if(!selected)reset();
   if(dirty)throw Error('Apply mission changes or reset before saving.');
-  return {version:1,p:structuredClone(p),tab,times:[...selected.times]};
+  return {version:1,p:structuredClone(p),tab,...(tab==='dynamics'?{panel:currentPanel}:{}),times:[...selected.times]};
  }
  function restore(s){
-  M.validate(s);stop();pause();clean();p=structuredClone(s.p);tab=s.tab;formRoute();
+  M.validate(s);stop();pause();clean();p=M.check(structuredClone(s.p));tab=s.tab;currentPanel=[1,2].includes(s.panel)?s.panel:0;formRoute();
   shortlist=[s.times];stats=null;select(s.times);render();
  }
  function csv(rows,name){

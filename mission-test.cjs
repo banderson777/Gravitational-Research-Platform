@@ -27,6 +27,50 @@ for(const moon of m.choices.moon){
  near(result.out,p.moonSpeed,1e-9);assert(Number.isFinite(result.delta));
 }
 near(m.voyager(p).rms,11.27643,.001);assert(m.voyager({...p,track:'Jupiter'}).rms>0);
+const dynamics=require('./dist/mission-dynamics'),archive=require('./dist/mission-tracking');
+const legacy={...p};
+for(const key of ['arcHours','fitMin','band','gravity','fieldModel','trimMS'])delete legacy[key];
+assert.equal(m.check(legacy).gravity,'1PN');
+assert.throws(()=>m.validate({version:1,p:legacy,tab:'dynamics',times:t}));
+assert.throws(()=>m.check({...p,arcHours:'9'}));
+assert.throws(()=>m.check({...p,trimMS:5.001}));
+const result=dynamics.experiment(p);
+const {radio,encounters,boundaries,path}=result;
+assert(path.every((row,i)=>!i||row.utc>path[i-1].utc));
+assert(boundaries.every(b=>b.missKm<.4&&b.stepKm<.4));
+near(boundaries[1].relativityKm,1961.44,1);
+near(path.at(-1).clock_s,4.72826,.0001);
+near(result.periapsis.altitudeKm,82868,1);
+near(result.periapsis.equatorialAltitudeKm,81287,1);
+assert(result.periapsis.altitudeKm<result.periapsis.minimumKm);
+assert.equal(radio.rows.length,80);assert.equal(radio.heldOut,60);
+near(radio.rows[0].observed_Hz,8419771304.411698,.0001);
+assert.equal(radio.rows[0].utc,'1979-07-10T20:25:01.500Z');
+near(radio.rms,3.94279,.005);near(radio.restartRms,.04914,.001);
+near(radio.spkRms,.04929,.001);
+for(const [i,v] of encounters.entries()){
+ assert(v.rows.length===96&&v.rms<v.keplerRms&&v.restartRms<v.afterRms);
+ near(v.rms,[2399.083,17.441][i],.2);
+ assert(v.rows.slice(0,30).every(row=>row.restart_km===null));
+}
+// Change the final held-out observation. Neither fitted offset nor propagation may change.
+const last=archive.radio.at(-1),value=last[2];
+try{
+ last[2]+=200;
+ const perturbed=dynamics.tracking(24,true,'X',10,true);
+ assert.equal(perturbed.bias,radio.bias);assert.equal(perturbed.restartBias,radio.restartBias);
+ assert.equal(perturbed.rows.at(-1).model_Hz,radio.rows.at(-1).model_Hz);
+ assert(perturbed.rms>20);
+}finally{last[2]=value;}
+const testCase=dynamics.experiment({...p,band:'S',gravity:'Newton',fitMin:'15',arcHours:'72',fieldModel:'point',trimMS:.1});
+assert.equal(testCase.radio.heldOut,50);
+near(testCase.radio.rows[0].observed_Hz,2296301264.838766,.0001);
+assert(testCase.boundaries[1].missKm>1e4);
+for(const hours of [6,24,48,72])for(const k of ['Uranus','Jupiter']){
+ const v=dynamics.flyby(k,hours,true,true);
+ assert(Number.isFinite(v.rms)&&v.rows.length===72+hours);
+}
+console.log('Coupled cruise, 1PN comparison, step refinement, Voyager reconstruction and DSS-14 holdout passed.');
 function scan(q){const g=m.scan(q);let v;do{v=g.next();}while(!v.done);return v.value;}
 const matches=scan(p);assert(matches.times.some(v=>v[0]===1512));
 const q={...p,arrival:'flyby',route:['Earth','Jupiter','Saturn','Uranus']};
