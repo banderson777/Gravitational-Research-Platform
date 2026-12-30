@@ -82,14 +82,16 @@
 <script defer src="moon-samples.js"></script>
 <script defer src="solar.js"></script>
 <script defer src="solar-view.js"></script>
-<link rel="stylesheet" href="mission.css?v=98">
+<link rel="stylesheet" href="mission.css?v=99">
 <script defer src="mission-data.js?v=96"></script>
-<script defer src="mission.js?v=98"></script>
+<script defer src="mission.js?v=99"></script>
 <script defer src="mission-tracking.js?v=97"></script>
 <script defer src="mission-dynamics.js?v=98"></script>
 <script defer src="uranus.js?v=98"></script>
 <script defer src="uranus-cases.js?v=98"></script>
-<script defer src="mission-view.js?v=98"></script>
+<script defer src="launch-data.js?v=99"></script>
+<script defer src="launch-model.js?v=99"></script>
+<script defer src="mission-view.js?v=99"></script>
 <script defer src="lunar.js?v=81"></script>
 <script defer src="lunar-plot.js"></script>
 <script defer src="lunar-view.js"></script>
@@ -182,9 +184,9 @@
 <script defer src="lab-tools.js"></script>
 <script defer src="sweep.js"></script>
 <link rel="stylesheet" href="lab-directory.css?v=91">
-<script defer src="lab-guides.js?v=98"></script>
+<script defer src="lab-guides.js?v=99"></script>
 <script defer src="lab-work.js?v=91"></script>
-<script defer src="lab-directory.js?v=96"></script>
+<script defer src="lab-directory.js?v=99"></script>
 </head>
 <body>
 <header class="top"><div class="brand"><span class="mark" aria-hidden="true">◎</span> Gravitational Research Platform</div><nav aria-label="Main"><a href="#labs" id="home-link">Laboratories</a><a href="#research">Papers</a><button id="open-help" type="button" aria-haspopup="dialog">Help</button><button id="account-open" aria-haspopup="dialog">Sign in</button></nav></header>
@@ -2053,7 +2055,7 @@ python afs-sdr.py --device driver=uhd --rate 20460000 --frequency 2492028000 --g
   <div class="md-actions"><button id="md-save">Record in notebook</button><button id="md-json">Study JSON</button><button id="md-csv">Results CSV</button></div>
  </div>
  <div class="md-tabs" role="group" aria-label="Mission studies">
-  <button id="md-trajectory">Flight design</button><button id="md-optimize">Optimize Uranus</button><button id="md-dynamics">N-body &amp; Voyager 2</button><button id="md-navigation">Clocks &amp; navigation</button><button id="md-moons">Moon assists</button><button id="md-solar">Solar Oberth</button><button id="md-tracking">Flight data</button>
+  <button id="md-trajectory">Flight design</button><button id="md-optimize">Optimize Uranus</button><button id="md-launch">Launch vehicles</button><button id="md-dynamics">N-body &amp; Voyager 2</button><button id="md-navigation">Clocks &amp; navigation</button><button id="md-moons">Moon assists</button><button id="md-solar">Solar Oberth</button><button id="md-tracking">Flight data</button>
  </div>
  <div class="md-layout">
   <aside>
@@ -2087,6 +2089,7 @@ python afs-sdr.py --device driver=uhd --rate 20460000 --frequency 2492028000 --g
   </section>
  </div>
  <details id="md-methods"><summary>Model assumptions, limitations &amp; references</summary>
+ <p><b>Launch vehicles</b> uses polynomial fits from <a href="https://github.com/nasa/EMTG/blob/5e8817f7ecd51242684359ca8e23d1e55f3895c0/HardwareModels/default.emtg_launchvehicleopt">NASA EMTG</a> to the <a href="https://elvperf.ksc.nasa.gov/Pages/Default.aspx">NASA Launch Services Program</a> data dated 17 September 2024. Curves apply within the stated C3 and departure declination bounds only. Launch availability, fairing volume, cost, flight qualification, daily windows and future performance are unverified. Earth propellant assumes an ideal impulse from 300 km parking orbit with user-entered specific impulse and stage dry mass. Actual propellant requires provider analysis. See the <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/mission-design.md#launch-vehicle-selection">mass budget and limits</a>.</p>
  <p><b>Optimize Uranus</b> ranks a finite survey of unpowered Jupiter assists. Cruise starts four days after departure and ends eight days before arrival. Coupled Newtonian gravity and leading 1PN terms use planetary system centers. Two-body hyperbolas approximate Earth injection and Uranus capture. Clearance subtracts the 71,492 km equatorial radius and an assumed 1,000 km center allowance. Oblateness, rings, moons, launch constraints and operational reserves require separate checks. <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/mission-design.md#uranus-transfer-optimization">Survey, limits and reproduction</a></p>
  <p><b>N-body &amp; Voyager 2</b> uses coupled Newtonian motion of the Sun, eight planetary systems and Pluto with a massless probe. The 1PN option adds approximate Schwarzschild accelerations, proper clock rates for the radio link and solar and Jovian Shapiro delay. Cruise uses system point masses. Resolved Voyager runs include J₂ of the encounter planet and four Galilean or five Uranian moons. Higher harmonics, radiation pressure, maneuvers, media delays and full relativistic many-body terms are omitted.</p>
  <p><a href="https://pds-rings.seti.org/pds4/bundles/voyager_rss_raw/voyager2_rss_jupiter_raw/miscellaneous/vg2_radio_ing.xml">DSS-14 ingress observation label</a> · <a href="https://doi.org/10.1029/97JA03689">Voyager 2 radio occultation analysis</a> · <a href="https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/mission-design.md">Dynamics and tracking methods</a></p>

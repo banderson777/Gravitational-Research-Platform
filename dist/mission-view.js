@@ -1,8 +1,8 @@
 'use strict';
 const SolarMissionView=(()=>{
  const M=MissionDesign,$=key=>document.getElementById('md-'+key),fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d}):'—';
- const sections=['trajectory','navigation','moons','solar','tracking','dynamics','optimize'];
- let currentPanel=0,pick=null;
+ const sections=['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch'];
+ let currentPanel=0,pick=null,flightPick=null;
  const routeKeys=['origin','via','via2','target'],caseTime=[1512,2256,6054.041566501488];
  let p=structuredClone(M.defaults),tab='trajectory',selected,trace,compare,shortlist=[],stats,study,output,frame,job,dirty=false;
  const add=(el,tag,text,cls)=>{const child=document.createElement(tag);if(text!==undefined)child.textContent=text;if(cls)child.className=cls;el.append(child);return child;};
@@ -37,6 +37,13 @@ const SolarMissionView=(()=>{
   navigation:[['position','Target / position σ · km'],['speed','Velocity σ · m/s'],['epochError','Encounter time σ · s'],['clock','Fractional rate σ · 10⁻¹⁵'],['cadence','Tracking interval · h'],['trials','Monte Carlo trials'],['seed','Random seed']],
   moons:[['moon','Flyby moon',M.choices.moon.map(n=>[n,Solar.bodies[n].parent+' · '+n])],['moonDay','Days since 1 Jan 2027 UTC'],['moonHeight','Flyby altitude · km'],['moonSpeed','Inbound excess · km/s'],['heading','Inbound vs motion · °'],['bank','Turn plane roll · °'],['kick','Tangential burn · km/s']],
   solar:[['apo','Starting circular radius · AU'],['dive','Perihelion · solar radii'],['burn','Prograde burn · km/s'],['targetAU','Outbound radius · AU'],['shield','Shield flux limit · W/m²']],
+  launch:[['launcher','Launcher',[['auto','Compare all vehicles'],...LaunchModel.vehicles.map(v=>[v.id,v.label])],true],
+   ['strategy','Choose by',[['fast','Shortest qualifying flight'],['science','Maximum science capacity'],['early','Earliest arrival'],['propellant','Least modeled propellant']],true],
+   ['manifest','Injected spacecraft',[['size','Size for requested payload'],['full','Original 6,000 kg']],true],
+   ['launchScope','Launch window',[['all','2027–2046 survey'],['2031','2031 only'],['fixed','21 Feb 2031 only']],true],
+   ['payloadKg','Science · kg'],['busKg','Dry bus · kg'],['lvMargin','Margin · %'],['adapterKg','Adapter · kg'],
+   ['timeCap','Max years'],['launchCap','Max C3'],['scIsp','Craft Isp · s'],['reserveMS','Reserve · m/s'],
+   ['fuelCap','Max spacecraft propellant · kg',null,true],['earthIsp','Stage Isp · s'],['earthDry','Stage dry · kg']],
   optimize:[['launchScope','Launch window',[['all','2027–2046 survey'],['2031','2031 only'],['fixed','21 Feb 2031 only']],true],
    ['timeWeight','Time priority · 0–100%',null,true],['timeCap','Max years'],['fuelCap','Max fuel · kg'],['launchCap','Max launch C3 · km²/s²',null,true]],
   dynamics:[['gravity','Dynamics & radio link',[['1PN','1PN corrections'],['Newton','Newtonian + light time']],true],
@@ -49,6 +56,7 @@ const SolarMissionView=(()=>{
   navigation:['Navigation errors','Applies to the selected flight. A tracking update resets propagation time in the one-axis sensitivity model.'],
   moons:['Moon encounter','Independent encounter in the parent frame. Zero burn gives a ballistic turn. A positive impulse accelerates at closest approach.'],
   solar:['Powered solar dive','Independent two-burn study. First leave a circular solar orbit, then accelerate at perihelion.'],
+  launch:['Launch constraints','Launch window, time, C3 and fuel limits carry over from Optimize Uranus. Here the fuel limit includes the reserve. Earth stage inputs affect only the ideal propellant estimate.'],
   optimize:['Optimize the Uranus transfer','0% selects minimum capture fuel. 100% selects shortest time. Between them, minimize the larger weighted fraction of the original fuel and duration. The Jupiter clearance floor stays at 100,000 km.'],
   dynamics:['2031 reference case','Change the Jupiter flyby speed by up to ±5 m/s. The Voyager controls apply to the historical tests. Other launch search results stay in Flight design.'],
   tracking:['Compare flight data','Run the same two-body predictor against an archived spacecraft trajectory, then compare lunar gravity models with actual tracking.']
@@ -81,12 +89,17 @@ const SolarMissionView=(()=>{
  function clean(){dirty=false;status('');$('save').disabled=false;$('json').disabled=$('csv').disabled=$('windows').disabled=false;}
  function remember(){ $('lab').dispatchEvent(new Event('change',{bubbles:true})); }
  function options(){
-  $('route-title').textContent=tab==='optimize'?'Uranus transfer optimizer':tab==='dynamics'?'Earth · Jupiter · Uranus':tab==='moons'?Solar.bodies[p.moon].parent+' · '+p.moon:tab==='solar'?'Solar perihelion maneuver':tab==='tracking'?'Voyager 2 & LRO':p.route.join(' · ');
+  $('route-title').textContent=tab==='launch'?'Uranus launch and payload':tab==='optimize'?'Uranus transfer optimizer':tab==='dynamics'?'Earth · Jupiter · Uranus':tab==='moons'?Solar.bodies[p.moon].parent+' · '+p.moon:tab==='solar'?'Solar perihelion maneuver':tab==='tracking'?'Voyager 2 & LRO':p.route.join(' · ');
   for(const k of sections)$(k).setAttribute('aria-pressed',String(k===tab));
   $('route').hidden=tab!=='trajectory';$('options').hidden=tab==='trajectory';
   $('space').hidden=!['trajectory','navigation'].includes(tab);$('shortlist').hidden=tab!=='trajectory';
   if(tab!=='trajectory'){
    $('option-title').textContent=help[tab][0];$('help').textContent=help[tab][1];fieldSet('extra',controls[tab]);
+   if(tab==='launch'){
+    const details=add($('extra'),'details');add(details,'summary','Orbit and propulsion settings');
+    const box=add(details,'div',undefined,'md-form');
+    for(const [key] of controls.launch.slice(8))box.append($(key).parentNode);
+   }
   }
  }
  function section(key){
@@ -101,7 +114,7 @@ const SolarMissionView=(()=>{
   $('time').max=trace.rows.length-1;$('time').value=Math.round(.69*(trace.rows.length-1));resetCamera();
  }
  function reset(){
-  stop();pause();p=structuredClone(M.defaults);tab='trajectory';currentPanel=0;pick=null;clean();formRoute();
+  stop();pause();p=structuredClone(M.defaults);tab='trajectory';currentPanel=0;pick=null;flightPick=null;clean();formRoute();
   shortlist=[caseTime];stats=null;select(caseTime);render();remember();
  }
  $('case').onclick=reset;
@@ -134,7 +147,7 @@ const SolarMissionView=(()=>{
   }catch(e){status(e.message);}
  };
  $('apply').onclick=()=>{
-  try{p=getValues([tab]);if(tab==='optimize')pick=null;clean();render();remember();}catch(e){status(e.message);}
+  try{p=getValues([tab]);if(tab==='optimize'||tab==='launch'){pick=null;flightPick=null;}clean();render();remember();}catch(e){status(e.message);}
  };
  function trajectory(){
   const a=selected,t=trace;
@@ -325,6 +338,9 @@ const SolarMissionView=(()=>{
    ['Earth departure',M.iso(row.times[0]),fmt(row.injection,3),'Separate launch stage'],
    ['Jupiter assist',M.iso(row.times[1]),'0.000',km(row.clearance)+' clearance'],
    ['Uranus capture',M.iso(row.times[2]),fmt(row.capture,3),fmt(row.arrival,3)+' km/s arrival v∞']]);
+  const warning=add(analysis,'div',undefined,'md-divider');
+  study.launchScreen=LaunchModel.screen(row,p);add(warning,'p',study.launchScreen);
+  add(warning,'button','Compare launch vehicles across the survey').onclick=()=>section('launch');
   heading('Fuel and travel time · '+frontier.length+' choices');
   note('Select a point to recheck its flight. Each choice is the lowest-fuel option found for its duration or less. The orange reference fails the clearance check.');
   tradePlot(s,row,choose);
@@ -346,6 +362,74 @@ const SolarMissionView=(()=>{
    jupiter:M.date(r.times[1]).toISOString(),uranus:M.date(r.times[2]).toISOString(),flight_years:r.years,capture_kg:r.kg,
    clearance_km:r.clearance,launch_C3_km2_s2:r.c3,injection_km_s:r.injection,capture_km_s:r.capture,
    interface_error_km:r.error,refinement_km:r.refinement,periapsis_state:r.state}));
+ }
+ function launch(){
+  const run=LaunchModel.rank(p),{best,alternatives,comparisons}=run,q=alternatives[flightPick]||best;
+  const kg=x=>fmt(x,1)+' kg',yr=x=>fmt(x,2)+' yr';
+  const labels={fast:'Shortest qualifying flight',early:'Earliest arrival',science:'Largest science capacity',propellant:'Lowest modeled propellant'};
+  const verification=q?LaunchModel.verify(q):null;
+  study={selected:q||null,recommended:best||null,verification,vehicles:LaunchData.vehicles,
+   source:LaunchData.source,sha256:LaunchData.sha256,comparisons:comparisons.map(({runs,...row})=>row),alternatives};
+  function selectFlight(i){
+   if(dirty)return status('Recalculate before selecting a different transfer.');
+   flightPick=i;render();remember();$('metrics').scrollIntoView({block:'center'});
+  }
+  if(q){
+   const t=q.transfer;
+   metrics([['Flight time',yr(t.years)],['Injected mass',kg(q.wet)],['Science capacity',kg(q.maxScience)],['Unused lift',kg(q.wetMargin)]]);
+   heading(q.label+' · '+(q===best?labels[p.strategy]:'Selected flight'));
+   note(fmt(alternatives.length,0)+' qualifying vehicle and trajectory pairs. The payload target is '+kg(p.payloadKg)+' after capture and reserve.');
+   if(q!==best)add(analysis,'button','Return to recommendation').onclick=()=>selectFlight(null);
+   const events=table(['Event','UTC date','Δv · km/s','Condition'],[
+    ['Earth departure',M.iso(t.times[0]),fmt(t.injection,3),'C3 '+fmt(t.c3,2)+' km²/s² · '+fmt(t.dla,2)+'°'],
+    ['Jupiter assist',M.iso(t.times[1]),'0.000',fmt(t.clearance,0)+' km clearance'],
+    ['Uranus capture',M.iso(t.times[2]),fmt(t.capture,3),kg(q.captureKg)+' propellant']]);
+   events.closest('table').classList.add('md-launch-events');
+   heading('Where the launch capacity goes');
+   note(kg(q.gross)+' from the NASA curve leaves '+kg(q.wetLimit)+' for the spacecraft after margin and adapter.');
+   const stack=add(analysis,'div',undefined,'md-stack'),key=add(analysis,'div',undefined,'md-masskey');
+   stack.setAttribute('aria-hidden','true');
+   for(const [name,value,color] of [['Bus',p.busKg,'#a4bada'],['Science',p.payloadKg,'#70ecce'],['Capture',q.captureKg,'#ffcb7b'],
+    ['Reserve',q.reserveKg,'#d99efd'],['Lift left',q.wetMargin,'#89bbff'],['Adapter',p.adapterKg,'#f7a9ad'],['Margin',q.gross*p.lvMargin/100,'#9ca7b8']]){
+    const bar=add(stack,'div');bar.style.background=color;bar.style.width=100*value/q.gross+'%';
+    add(key,'small','● '+name+' '+kg(value)).style.color=color;
+   }
+   note('The selected spacecraft carries '+kg(q.propellantKg)+' of propellant. The mass and fuel limits allow another '+kg(q.maxScience-p.payloadKg)+' of instruments after allowing for their additional propellant.');
+   heading('Earth departure from a 300 km orbit');
+   note('An equivalent '+fmt(p.earthIsp,0)+' s stage with '+kg(p.earthDry)+' dry mass would start at '+kg(q.parkingKg)+' including spacecraft and adapter. Its ideal injection burn consumes '+kg(q.earthKg)+' of propellant.');
+   note('This estimate excludes ascent, finite-burn losses and staging details. The NASA curve already includes injection. Actual launcher propellant use requires provider data.',true);
+   const more=add(analysis,'details');add(more,'summary','Inspect qualifying flights and select another');
+   const rows=table(['Vehicle','Departure','Arrival','Years','C3','Science kg','Lift left kg'],alternatives.map((v,i)=>{
+    const b=document.createElement('button');b.textContent=v.label;b.onclick=()=>selectFlight(i);
+    return [b,M.iso(v.transfer.times[0]),M.iso(v.transfer.times[2]),fmt(v.transfer.years),fmt(v.transfer.c3),fmt(v.maxScience,1),fmt(v.wetMargin,1)];
+   }),more);
+   rows.closest('.md-scroll').classList.add('md-survey');rows.rows[alternatives.indexOf(q)].classList.add('md-chosen');
+  }else{
+   metrics([['Qualifying flights','0'],['Best available lift',kg(run.ceiling)],['Required science',kg(p.payloadKg)]]);
+   heading('No direct launch meets these settings');
+   note('Check the vehicle table below. A missing performance curve leaves a flight unassessed. The search never extrapolates beyond the published limits.',true);
+   if(p.manifest==='full')note('Try sizing the spacecraft for the requested payload. The original 6,000 kg exceeds the supported direct injection capacities in this survey.');
+  }
+  heading('Launch vehicle comparison');
+  note('Each row shows the best qualifying flight for that profile under the shared constraints. The counts show how many transfers remain after the energy, direction and mass checks respectively.');
+  table(['Vehicle','Max C3','Energy','Angle','Pass','Flight or limit','Science kg'],comparisons.map(c=>{
+   const a=c.result;
+   return [c.label,c.limit,c.energy,c.angles,c.count,c.count?M.iso(a.transfer.times[0])+' · '+yr(a.transfer.years):c.reason,
+    a?fmt(Math.max(0,a.maxScience),1):'—'];
+  }));
+  note('NASA EMTG · 17 September 2024 performance fits · departure declination within ±28.5°. Availability, pricing and mission-specific capability need provider confirmation.');
+  add(analysis,'a','Inspect the NASA performance coefficients').href=LaunchData.source;
+  output=comparisons.flatMap(c=>(c.runs.length?c.runs:[null]).map(a=>({
+   launcher:c.label,within_selection:p.launcher==='auto'||p.launcher===c.id,status:a?.status??c.reason,
+   selected:!!a&&a===q,recommended:!!a&&a===best,max_c3:c.limit,passes_energy:c.energy,passes_angle:c.angles,
+   departure:a&&M.date(a.transfer.times[0]).toISOString(),jupiter:a&&M.date(a.transfer.times[1]).toISOString(),
+   arrival:a&&M.date(a.transfer.times[2]).toISOString(),years:a?.transfer.years,clearance_km:a?.transfer.clearance,
+   c3_km2_s2:a?.transfer.c3,declination_deg:a?.transfer.dla,provider_kg:a?.gross,usable_kg:a?.wetLimit,
+   injection_km_s:a?.transfer.injection,stage_propellant_kg:a?.earthKg,parking_mass_kg:a?.parkingKg,
+   injected_kg:a?.wet,unused_lift_kg:a?.wetMargin,capture_kg:a?.captureKg,reserve_kg:a?.reserveKg,
+   bus_kg:p.busKg,science_requested_kg:p.payloadKg,science_capacity_kg:a&&Math.max(0,a.maxScience),
+   margin_pct:p.lvMargin,adapter_kg:p.adapterKg,stage_isp_s:p.earthIsp,stage_dry_kg:p.earthDry,spacecraft_isp_s:p.scIsp,reserve_m_s:p.reserveMS
+  })));
  }
  function dynamics(){
   study=MissionDynamics.experiment(p);
@@ -421,11 +505,15 @@ const SolarMissionView=(()=>{
  }
  function render(){
   options();analysis.replaceChildren();$('metrics').replaceChildren();
-  ({trajectory,navigation,moons,solar,tracking,dynamics,optimize})[tab]();
+  ({trajectory,navigation,moons,solar,tracking,dynamics,optimize,launch})[tab]();
   if(!$('space').hidden)draw();
  }
  function summary(s){
   const a=M.evaluate(s.p,s.times),q=s.p;
+  if(s.tab==='launch'){
+   const run=LaunchModel.rank(q),v=run.alternatives[s.flightPick]||run.best;
+   return v?v.label+' · '+M.iso(v.transfer.times[0])+' · '+fmt(v.maxScience,1)+' kg science capacity · '+fmt(v.transfer.years)+' yr':'Uranus launch · no qualifying flight';
+  }
   if(s.tab==='optimize'){
    const run=UranusDesign.rank(q,UranusCases),r=run.frontier[s.pick]||run.best;
    return r?'Uranus · '+M.iso(r.times[0])+' · '+fmt(r.years)+' yr · '+fmt(r.kg,1)+' kg · Jupiter clearance '+fmt(r.clearance,0)+' km':'Uranus · no feasible sample';
@@ -442,10 +530,10 @@ const SolarMissionView=(()=>{
  function snapshot(){
   if(!selected)reset();
   if(dirty)throw Error('Apply mission changes or reset before saving.');
-  return {version:1,p:structuredClone(p),tab,...(tab==='optimize'?{pick}:{}),...(tab==='dynamics'?{panel:currentPanel}:{}),times:[...selected.times]};
+  return {version:1,p:structuredClone(p),tab,...(tab==='launch'?{flightPick}:{}),...(tab==='optimize'?{pick}:{}),...(tab==='dynamics'?{panel:currentPanel}:{}),times:[...selected.times]};
  }
  function restore(s){
-  M.validate(s);stop();pause();clean();p=M.check(structuredClone(s.p));tab=s.tab;pick=s.pick??null;currentPanel=[1,2].includes(s.panel)?s.panel:0;formRoute();
+  M.validate(s);stop();pause();clean();p=M.check(structuredClone(s.p));tab=s.tab;flightPick=s.flightPick??null;pick=s.pick??null;currentPanel=[1,2].includes(s.panel)?s.panel:0;formRoute();
   shortlist=[s.times];stats=null;select(s.times);render();
  }
  function csv(rows,name){

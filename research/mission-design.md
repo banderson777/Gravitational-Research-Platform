@@ -29,6 +29,46 @@ Start with **Reset to 2031 case**. Drag the view, change the zoom or play the fl
 - **Moon assists and Solar Oberth.** These are independent local design tools. Moon motion comes from the platform's existing solar system model. Closest-approach impulse and plane roll determine the parent-frame outgoing conic. The solar study starts with a circular orbit, computes braking to a transfer ellipse, adds a tangential perihelion burn and solves the outbound time to a specified radius. It does not target a planet there. Radiation, impact, ring avoidance and thermal feasibility require separate validation.
 - **Flight data.** The [Voyager 2 SPICE archive](https://naif.jpl.nasa.gov/pub/naif/VOYAGER/kernels/spk/) provides hourly reconstructed states across six days near each encounter. Propagate each state over the selected horizon using point gravity, then compare position and velocity with the reconstruction. Jupiter uses system barycenter 5, Uranus uses planet center 799. These are trajectory products. For actual radio and laser observations, a separate [LRO benchmark](lro-validation.md) compares held-out residuals against spherical, degree-180 and reconstructed orbit models. Neither benchmark validates the future Uranus flight.
 
+## Launch vehicle selection
+
+Open **Launch vehicles** to re-rank the accepted Earth–Jupiter–Uranus transfers using launch capability. **Optimize Uranus** still compares fuel and duration for the original 6,000 kg case and flags direct-launch limitations. Both views share the launch window, time, C3 and onboard fuel limits. In the launch study the fuel limit includes a maneuver reserve.
+
+### What is practical under the defaults?
+
+The default question is which direct launch gives the shortest flight while delivering at least 300 kg of instruments with a 900 kg dry bus. Use a 10% launch performance margin, a 50 kg adapter, 450 s spacecraft specific impulse and a 200 m/s reserve. The bus includes dry propulsion hardware. All are editable assumptions. The original 6,000 kg spacecraft exceeds direct capability on every evaluated flight. Even the highest usable injected mass under the default margin is approximately 2,152 kg. The earlier equal-weight flight at C3 134.15 is beyond all nine published curves.
+
+| Selection | Launcher | Departure | Arrival | Years | Science capacity | Unused lift for 300 kg science |
+|---|---|---|---|---:|---:|---:|
+| Shortest flight | Falcon Heavy expendable | 2034-06-17 | 2047-01-24 | 12.61 | 441.6 kg | 167.7 kg |
+| Earliest arrival | Falcon Heavy expendable | 2031-03-05 | 2043-10-24 | 12.64 | 304.8 kg | 6.3 kg |
+| Maximum science capacity | Falcon Heavy expendable | 2030-01-21 | 2047-04-19 | 17.24 | 987.2 kg | 783.7 kg |
+| Shortest Vulcan VC6 flight | Vulcan VC6 | 2034-06-17 | 2048-12-31 | 14.54 | 308.5 kg | 9.7 kg |
+
+The default choice reaches Jupiter on 6 May 2036 with 1,993,369 km modeled clearance. Its departure needs C3 85.04 km²/s² and a −14.05° outgoing declination. The earliest-arrival alternative leaves very little mass margin beyond the assumed 10%, and only about 1,963 km beyond the clearance requirement. An older launch opportunity can reach Uranus sooner despite spending longer in transit. No launch is booked or certified by this analysis.
+
+### Performance and geometry
+
+- The [NASA EMTG vehicle library](https://raw.githubusercontent.com/nasa/EMTG/5e8817f7ecd51242684359ca8e23d1e55f3895c0/HardwareModels/default.emtg_launchvehicleopt) contains polynomial fits to the [Launch Services Program data](https://elvperf.ksc.nasa.gov/Pages/Default.aspx) of 17 September 2024. The configurations are Falcon 9 FT RTLS and ASDS, Falcon Heavy recovery and expendable, Vulcan VC0, VC2, VC4 and VC6, and New Glenn. These estimates depend on NASA contract assumptions. They cannot determine availability, costs, provider acceptance, fairing fit, site access, precise launch windows or the capabilities of future configurations.
+- The study starts from all 1,249 accepted trajectories before fuel–time pruning. Only 387 are inside the widest energy range, C3 ≤ 100 km²/s². For each, the outgoing Earth escape direction comes from its fitted conic using the eccentricity vector and angular momentum. Rotate from ecliptic J2000 to equatorial J2000 before measuring declination. 204 meet the common ±28.5° bound. The two curves reaching C3 100 are Falcon Heavy expendable and Vulcan VC6. VC4 reaches 90. All other profiles end below the survey minimum of 77.28. A flight outside a curve remains unevaluated. There is no extrapolation.
+- Every qualifying pair passes the mass and propellant checks. Default results include 27 Falcon Heavy and 13 Vulcan pairs. The selected flight repeats the N-body and 1PN propagation, conic matching, step refinement and departure-direction check. The other ranking options maximize deliverable instrument mass, minimize arrival date or minimize total modeled fuel for the requested payload. Larger science capacity breaks ties, followed by lower C3. CSV includes assessed pairs and status rows for unsupported vehicle profiles, even when a single launcher is selected. JSON includes the selected trajectory, model inputs, verification and source digest.
+
+### Mass accounting
+
+1. Evaluate the in-domain polynomial in ascending powers of C3 to obtain gross injected capability. Apply the launch margin and deduct the adapter once. For the shortest flight this is 1,821.2 × 0.90 − 50 ≈ 1,589.1 kg.
+2. Size the spacecraft using the ideal rocket equation. Multiply dry bus plus science by exp[(capture Δv + reserve Δv)/(g₀ Isp)], with speeds in m/s and g₀ = 9.80665 m/s². For the default flight, 1,421.4 kg includes 165.7 kg for capture and 55.6 kg for the reserve. The 167.7 kg lift margin can support an additional 141.6 kg of instruments with their propellant. Maximum science capacity applies both the lift and fuel caps. It describes the payload possible if resized. The displayed burn budget uses the requested mass.
+3. Earth departure from a 300 km circular parking orbit requires approximately 6.572 km/s in this case. For an ideal injection, propellant mass equals (spacecraft + adapter + inert stage mass) × [exp(Δv / (g₀ Isp)) − 1]. With a hypothetical 4,000 kg inert stage and 350 s Isp, the ideal burn uses about 31,648 kg of propellant. This is a common equivalent stage for comparing trajectories. The NASA curves already include departure. Never subtract this estimate from their injected masses. Actual provider loads, staging, gravity losses, ascent propellant and restart constraints cannot be inferred from those curves.
+4. The launch scope is direct injection only. A kick stage, solar-electric cruise, refueling or additional gravity assists would require independent trajectory and propulsion studies. System barycenters, direction limits and the numerical checks are approximations. Mission-specific analysis must address launch geometry, tracking uncertainty, reserve adequacy, power, reliability and operational clearance.
+
+### Rebuild the launch catalog
+
+Use the survey below and download the linked NASA EMTG performance file with its original bytes. The extractor checks the pinned SHA-256 value. Rebuild after changing the survey or browser frontier. The direction calculation uses five Node workers.
+
+```sh
+node research/launch-directions.cjs
+node research/launch-catalog.cjs /path/to/default.emtg_launchvehicleopt
+node mission-test.cjs
+```
+
 ## Uranus transfer optimization
 
 **Optimize Uranus** keeps the existing 2031 example as a reference. Choose the full 2027–2046 launch survey, departures in 2031, or just 21 February 2031. Constrain maximum flight years, launch C3 and onboard fuel. The search always enforces 100,000 km of modeled Jupiter clearance. The curve shows the efficient choices under these limits. No other retained sample uses less fuel in the same time or less. Select a point, table entry or summary button to repeat its propagation. The notebook saves the controls and choice. CSV exports the efficient transfers. The study JSON also includes the selected trajectory, terminal states, refinement checks and Newtonian comparison.

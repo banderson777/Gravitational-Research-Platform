@@ -114,6 +114,58 @@ for(const launchScope of ['all','2031','fixed']){
  }
 }
 console.log('Uranus survey, hard limits, efficient transfers, N-body replay and independent conic reversals passed.');
+const launches=require('./dist/launch-model'),profiles=require('./dist/launch-data');
+assert.equal(profiles.vehicles.length,9);
+assert.equal(launches.transfers.length,good.filter(r=>r.c3<=100).length);
+for(const v of profiles.vehicles){
+ assert.equal(launches.capacity(v,0,v.lo),v.coef[0]);
+ assert(launches.capacity(v,v.max,v.hi)>=0);
+ for(const [x,y] of [[v.max+.001,0],[-1,0],[0,28.501],[0,-28.501],[NaN,0]])
+  assert.equal(launches.capacity(v,x,y),null);
+}
+near(launches.capacity(profiles.vehicles[0],80,0),2221.75504,.0001);
+near(launches.capacity(profiles.vehicles[1],90,0),1282.88781,.0001);
+const manifest=launches.rank(p),choice=manifest.best;
+assert.equal(choice.vehicle,'fh');assert.equal(manifest.alternatives.length,40);
+assert.deepEqual(choice.transfer.times.map(m.iso),['2034-06-17','2036-05-06','2047-01-24']);
+near(choice.maxScience,441.586,.01);near(choice.earthKg,31647.638,.01);
+assert.match(launches.screen(optimal.best,p),/exceeds/);
+assert.equal(manifest.comparisons[0].angles,204);
+assert.equal(launches.rank({...p,manifest:'full'}).best,undefined);
+assert.equal(launches.rank({...p,launcher:'ng'}).best,undefined);
+assert.equal(launches.rank({...p,launcher:'vc6'}).best.vehicle,'vc6');
+assert.equal(launches.rank({...p,fuelCap:0}).alternatives.length,0);
+assert.equal(launches.rank({...p,launchCap:70}).alternatives.length,0);
+assert.equal(launches.rank({...p,payloadKg:2000}).alternatives.length,0);
+assert.equal(launches.rank({...p,strategy:'science'}).best.maxScience,Math.max(...manifest.alternatives.map(a=>a.maxScience)));
+assert.equal(launches.rank({...p,strategy:'early'}).best.transfer.times[2],Math.min(...manifest.alternatives.map(a=>a.transfer.times[2])));
+assert.equal(launches.rank({...p,strategy:'propellant'}).best.totalPropellant,Math.min(...manifest.alternatives.map(a=>a.totalPropellant)));
+assert(launches.rank({...p,earthIsp:450}).best.earthKg<choice.earthKg);
+assert.equal(launches.rank({...p,earthIsp:450}).best.wetLimit,choice.wetLimit);
+assert(launches.rank({...p,fuelCap:225}).best.maxScience<choice.maxScience);
+assert.throws(()=>m.check({...p,launcher:'unknown'}));
+assert.throws(()=>m.check({...p,scIsp:0}));
+assert.throws(()=>m.validate({p,times:t,tab:'launch',version:1,flightPick:-1}));
+for(const v of manifest.alternatives){
+ near(v.wet,v.captureKg+v.reserveKg+p.busKg+p.payloadKg,1e-7);
+ near(v.gross,v.wet+v.wetMargin+p.adapterKg+v.gross*p.lvMargin/100,1e-7);
+ near(Math.log(v.parkingKg/(v.parkingKg-v.earthKg))*p.earthIsp*9.80665/1000,v.transfer.injection,1e-8);
+ assert(v.transfer.clearance>=100000&&v.wetMargin>=0&&v.maxScience>=p.payloadKg);
+}
+for(const v of launches.transfers){
+ const original=good.find(r=>r.times.join()===v.times.join());
+ assert.equal(v.c3,original.c3);
+ if(Math.abs(v.dla)<=28.5){
+  assert.deepEqual(v.state,original.state);
+  near(v.injection,original.injection,1e-8);
+ }
+}
+const checked=launches.verify(choice);
+const esc=checked.interfaces[0],far=m.coast(esc.target,esc.relative.slice(3),86400*365,398600.4355);
+const eps=84381.448*Math.PI/648000;
+const decl=Math.asin((far.v[1]*Math.sin(eps)+far.v[2]*Math.cos(eps))/Math.hypot(...far.v))*180/Math.PI;
+near(decl,choice.transfer.dla,1e-5);
+console.log('NASA launch curves, escape direction, fuel, capture, margin and delivered payload checks passed.');
 function scan(q){const g=m.scan(q);let v;do{v=g.next();}while(!v.done);return v.value;}
 const matches=scan(p);assert(matches.times.some(v=>v[0]===1512));
 const q={...p,arrival:'flyby',route:['Earth','Jupiter','Saturn','Uranus']};

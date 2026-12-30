@@ -65,6 +65,30 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
   await page.waitForSelector('.md-frontier');
   assert.equal(await page.inputValue('#md-launchScope'),'2031');assert.equal(await page.inputValue('#md-timeWeight'),'75');
+  await click('launch');
+  await page.waitForSelector('#md-analysis .md-stack');
+  assert.match(await read('analysis'),/Falcon Heavy/);
+  await page.selectOption('#md-launchScope','all');await page.selectOption('#md-launcher','vc6');await click('apply');
+  assert.match(await read('analysis'),/Vulcan VC6 · Shortest/);
+  await page.click('#md-analysis summary:has-text("Inspect qualifying")');
+  await page.locator('#md-analysis details button').nth(1).click();
+  assert.match(await read('analysis'),/Selected flight/);
+  for(const type of ['json','csv']){
+   const [file]=await Promise.all([page.waitForEvent('download'),click(type)]);
+   const data=fs.readFileSync(await file.path(),'utf8');
+   if(type==='json'){
+    const doc=JSON.parse(data);assert.equal(doc.results.selected.vehicle,'vc6');assert.equal(doc.run.flightPick,1);
+    assert(doc.results.verification.check.clearance>=100000&&doc.results.selected.maxScience>=300);
+   }else assert(data.includes('science_capacity_kg')&&data.includes('stage_propellant_kg'));
+  }
+  await click('save');await page.fill('#rn-title','Launch payload');await page.click('#rn-save');
+  await page.waitForSelector('#rn-list summary:has-text("Launch payload")');await page.click('#rn-close');
+  await page.selectOption('#md-manifest','full');await click('apply');
+  assert.match(await read('analysis'),/No direct launch/);
+  await click('trajectory');await page.click('#rn-open');await page.click('#rn-list summary:has-text("Launch payload")');
+  await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
+  await page.waitForSelector('#md-analysis .md-stack');assert.equal(await page.inputValue('#md-launcher'),'vc6');
+  assert.match(await read('analysis'),/Selected flight/);
   await click('trajectory');await click('run');
   await page.waitForSelector('#md-list tr:nth-child(3)');
   assert.match(await read('count'),/legs tested/);
@@ -76,11 +100,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.waitForFunction(()=>document.getElementById('md-route-title').textContent.includes('Saturn'));
   assert.match(await read('analysis'),/Saturn/);
   await page.setViewportSize({width:390,height:840});
-  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics','optimize']){
+  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch']){
    await click(tab);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),tab+' overflow');
   }
   assert.deepEqual(errors,[]);
-  console.log('Flight search, 3D controls, seven studies including Uranus optimization, N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
+  console.log('Flight search, 3D controls, eight studies including launch performance, Uranus optimization, N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});
