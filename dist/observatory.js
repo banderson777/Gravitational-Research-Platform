@@ -252,7 +252,7 @@
     $('save').disabled=!last;
   }
   function schedule(){if(active&&!frame)frame=requestAnimationFrame(render);}
-  const spaces={tunnel:'tunnel',grav:'gravity-wells',orb:'orbital-wells',sol:'solar-system',lun:'lunar-pnt',rf:'afs-rf',hil:'afs-hil',tx:'afs-tx',dev:'development',sky:'observatory',eht:'eht',strain:'gw-observations',mf:'matched-filter',net:'network',al:'analog',to:'optics',st:'spacetime',q:'quantum',gw:'waves',wh:'wormholes',bh:'black-holes'};
+  const spaces={tunnel:'tunnel',grav:'gravity-wells',orb:'orbital-wells',sol:'solar-system',md:'mission-design',lun:'lunar-pnt',rf:'afs-rf',hil:'afs-hil',tx:'afs-tx',dev:'development',sky:'observatory',eht:'eht',strain:'gw-observations',mf:'matched-filter',net:'network',al:'analog',to:'optics',st:'spacetime',q:'quantum',gw:'waves',wh:'wormholes',bh:'black-holes'};
   function mode(key){
     for(const id of Object.keys(spaces)){
       byId((id==='tunnel'?'wind':id)+'-lab').hidden=id!==key;

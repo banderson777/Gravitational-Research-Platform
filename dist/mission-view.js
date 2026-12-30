@@ -1,0 +1,379 @@
+'use strict';
+const SolarMissionView=(()=>{
+ const M=MissionDesign,$=key=>document.getElementById('md-'+key),fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d}):'—';
+ const sections=['trajectory','navigation','moons','solar','tracking'];
+ const routeKeys=['origin','via','via2','target'],caseTime=[1512,2256,6054.041566501488];
+ let p=structuredClone(M.defaults),tab='trajectory',selected,trace,compare,shortlist=[],stats,study,output,frame,job,dirty=false;
+ const add=(el,tag,text,cls)=>{const child=document.createElement(tag);if(text!==undefined)child.textContent=text;if(cls)child.className=cls;el.append(child);return child;};
+ const status=text=>$('status').textContent=text;
+ const analysis=$('analysis'),heading=t=>add(analysis,'h3',t),note=(t,warn=false)=>add(analysis,'p',t,warn?'md-alert':'');
+ const table=(heads,rows,el=analysis)=>{
+  const t=add(add(el,'div',undefined,'md-scroll'),'table'),header=t.createTHead().insertRow(),body=t.createTBody();
+  for(const h of heads)add(header,'th',h).scope='col';
+  for(const row of rows){const tr=body.insertRow();for(const x of row){const cell=tr.insertCell();if(x instanceof Node)cell.append(x);else cell.textContent=x;}}
+  return body;
+ };
+ function metrics(items){
+  const box=$('metrics');box.replaceChildren();
+  for(const [label,value] of items)add(add(box,'div',label),'strong',value);
+ }
+ function field(el,key,label,opts,full=false){
+  const wrap=add(el,'label',label,full?'md-full':''),input=add(wrap,opts?'select':'input');input.id='md-'+key;
+  if(opts)for(const v of opts)input.add(new Option(...(Array.isArray(v)?[v[1],v[0]]:[v,v])));
+  else{input.type='number';input.step='any';[input.min,input.max]=M.limits[key];}
+  input.value=p[key]??'';
+  return input;
+ }
+ function fieldSet(id,spec){
+  const el=$(id);el.replaceChildren();
+  for(const [k,label,o,full] of spec)field(el,k,label,o,full);
+ }
+ const labels=['Departure','Assist 1','Assist 2','Destination'];
+ const controls={
+  search:[['first','First year'],['last','Last year'],['objective','Rank by',[['balanced','Balance'],['energy','Lowest launch C3'],['duration','Shortest flight'],['payload','Most payload'],['fuel','Least propellant']],true],['c3','Max C3 · km²/s²'],['maxYears','Max years'],['maxBurn','Flyby Δv limit · km/s per assist',null,true]],
+  vehicle:[['arrival','Arrival',[['orbit','Orbit insertion'],['flyby','Flyby only']],true],['wet','Injected kg'],['dry','Bus kg'],['isp','Isp · s'],['parking','Parking & capture altitude · km'],['capture','Capture a / periapsis radius',null,true]],
+  limits:[['minAltitude','Min assist altitude · km'],['flux','Peak flux · W/m²'],['exposure','Max h inside 15 Rj'],['exclusion','Sun cone · °'],['range','Max link · AU'],['blackout','Max blackout · %']],
+  navigation:[['position','Target / position σ · km'],['speed','Velocity σ · m/s'],['epochError','Encounter time σ · s'],['clock','Fractional rate σ · 10⁻¹⁵'],['cadence','Tracking interval · h'],['trials','Monte Carlo trials'],['seed','Random seed']],
+  moons:[['moon','Flyby moon',M.choices.moon.map(n=>[n,Solar.bodies[n].parent+' · '+n])],['moonDay','Days since 1 Jan 2027 UTC'],['moonHeight','Flyby altitude · km'],['moonSpeed','Inbound excess · km/s'],['heading','Inbound vs motion · °'],['bank','Turn plane roll · °'],['kick','Tangential burn · km/s']],
+  solar:[['apo','Starting circular radius · AU'],['dive','Perihelion · solar radii'],['burn','Prograde burn · km/s'],['targetAU','Outbound radius · AU'],['shield','Shield flux limit · W/m²']],
+  tracking:[['track','Voyager 2 encounter',M.choices.track],['lead','Prediction horizon · h'],['pass','LRO pass',[[0,'All passes'],[1,'Pass 1'],[2,'Pass 2'],[3,'Pass 3']]]]
+ };
+ const help={
+  navigation:['Navigation errors','Applies to the selected flight. A tracking update resets propagation time in the one-axis sensitivity model.'],
+  moons:['Moon encounter','Independent encounter in the parent frame. Zero burn gives a ballistic turn. A positive impulse accelerates at closest approach.'],
+  solar:['Powered solar dive','Independent two-burn study. First leave a circular solar orbit, then accelerate at perihelion.'],
+  tracking:['Compare flight data','Run the same two-body predictor against an archived spacecraft trajectory, then compare lunar gravity models with actual tracking.']
+ };
+ function formRoute(){
+  $('stops').replaceChildren();
+  const route=[p.route[0],p.route.length>2?p.route[1]:'',p.route.length>3?p.route[2]:'',p.route.at(-1)];
+  routeKeys.forEach((k,i)=>field($('stops'),k,labels[i],i===1||i===2?[['','None'],...M.planets]:M.planets).value=route[i]);
+  for(const k of ['search','vehicle','limits'])fieldSet(k,controls[k]);
+  $('demo').value=[...$('demo').options].some(o=>o.value===p.route.join(' · '))?p.route.join(' · '):'Custom';
+ }
+ function getValues(sections){
+  const next=structuredClone(p);
+  for(const name of sections)for(const [k] of controls[name])next[k]=M.limits[k]?Number($(k).value||NaN):$(k).value;
+  if(sections.includes('search'))next.route=routeKeys.map(k=>$(k).value).filter(Boolean);
+  return M.check(next);
+ }
+ function setDirty(){
+  dirty=true;status('Inputs changed. '+(tab==='trajectory'?'Search launch dates':'Recalculate')+' to update the results.');$('save').disabled=true;$('json').disabled=$('csv').disabled=$('windows').disabled=true;
+ }
+ $('lab').querySelector('aside').addEventListener('input',event=>{
+  if(routeKeys.includes(event.target.id.slice(3)))$('demo').value='Custom';setDirty();
+ });
+ $('demo').onchange=()=>{
+  if($('demo').value==='Custom')return;
+  const a=$('demo').value.split(' · ');
+  $('origin').value=a[0];$('via').value=a[1];$('via2').value=a.length===4?a[2]:'';$('target').value=a.at(-1);
+  $('arrival').value=a.length===4||a.at(-1)==='Mercury'?'flyby':'orbit';setDirty();
+ };
+ function clean(){dirty=false;status('');$('save').disabled=false;$('json').disabled=$('csv').disabled=$('windows').disabled=false;}
+ function remember(){ $('lab').dispatchEvent(new Event('change',{bubbles:true})); }
+ function options(){
+  $('route-title').textContent=tab==='moons'?Solar.bodies[p.moon].parent+' · '+p.moon:tab==='solar'?'Solar perihelion maneuver':tab==='tracking'?'Voyager 2 & LRO':p.route.join(' · ');
+  for(const k of sections)$(k).setAttribute('aria-pressed',String(k===tab));
+  $('route').hidden=tab!=='trajectory';$('options').hidden=tab==='trajectory';
+  $('space').hidden=!['trajectory','navigation'].includes(tab);$('shortlist').hidden=tab!=='trajectory';
+  if(tab!=='trajectory'){
+   $('option-title').textContent=help[tab][0];$('help').textContent=help[tab][1];fieldSet('extra',controls[tab]);
+  }
+ }
+ function section(key){
+  if(job)return;
+  if(dirty&&!confirm('Discard inputs that have not been applied?'))return;
+  pause();tab=key;clean();formRoute();render();remember();
+ }
+ for(const k of sections)$(k).onclick=()=>section(k);
+ function select(times){
+  selected=M.evaluate(p,times);
+  trace=M.trace(p,selected);compare=M.direct(p,selected);
+  $('time').max=trace.rows.length-1;$('time').value=Math.round(.69*(trace.rows.length-1));resetCamera();
+ }
+ function reset(){
+  stop();pause();p=structuredClone(M.defaults);tab='trajectory';clean();formRoute();
+  shortlist=[caseTime];stats=null;select(caseTime);render();remember();
+ }
+ $('case').onclick=reset;
+ function stop(){
+  job=null;$('progress').hidden=true;$('run').textContent='Search launch dates';
+  for(const e of $('route').querySelectorAll('input,select'))e.disabled=false;
+  for(const k of sections)$(k).disabled=false;
+ }
+ $('run').onclick=()=>{
+  if(job){stop();status('Search cancelled. Previous results retained.');return;}
+  try{
+   const next=getValues(['search','vehicle','limits']),g=M.scan(next);job=g;pause();
+   $('run').textContent='Cancel search';$('progress').hidden=false;$('progress').value=0;
+   for(const e of $('route').querySelectorAll('input,select'))e.disabled=true;
+   for(const k of sections)$(k).disabled=true;
+   const step=()=>{
+    if(job!==g)return;
+    try{
+     let result;const until=performance.now()+38;
+     do{result=g.next();}while(!result.done&&performance.now()<until);
+     if(!result.done){
+      $('progress').value=result.value.fraction;status('Searching · '+fmt(result.value.attempts,0)+' transfer legs tested');
+      setTimeout(step,0);return;
+     }
+     stop();
+     if(!result.value.times.length){status('No sampled route met the limits. Previous result retained. Try flyby only, more years or a different route.');return;}
+     p=next;stats=result.value;shortlist=stats.times;clean();select(shortlist[0]);render();remember();
+    }catch(e){stop();status(e.message);}
+   };step();
+  }catch(e){status(e.message);}
+ };
+ $('apply').onclick=()=>{
+  try{p=getValues([tab]);clean();render();remember();}catch(e){status(e.message);}
+ };
+ function trajectory(){
+  const a=selected,t=trace;
+  metrics([['Flight time',fmt(a.duration/365.25)+' yr'],['Launch C3',fmt(a.c3)+' km²/s²'],['Arrival v∞',fmt(a.arrival)+' km/s'],['Payload ceiling',fmt(a.payload,0)+' kg']]);
+  heading('Encounter plan');
+  table(['Event','UTC date','Incoming v∞','Turn','Altitude','Δv · km/s'],p.route.map((n,i)=>{
+   const f=a.assists[i-1];
+   return [n,M.iso(a.times[i]),i?fmt(f?f.vi:a.arrival)+' km/s':'—',f?fmt(f.turn,1)+'°':'—',f?fmt(f.altitude,0)+' km':'—',fmt(i?f?f.burn:a.capture:a.injection,3)];
+  }));
+  for(const f of a.assists)note(f.name+' · '+(f.burn?'Powered':'Ballistic')+' turn. Outgoing v∞ '+fmt(f.vo)+' km/s. Sun-relative speed change '+(f.deltaSpeed>=0?'+':'')+fmt(f.deltaSpeed)+' km/s.');
+  note('Circular departure injection is shown separately. After injection, '+fmt(a.fuel,0)+' kg propellant covers flyby burns and '+(p.arrival==='orbit'?'capture.':'a flyby-only arrival.')+' Bus mass '+fmt(p.dry,0)+' kg.');
+  heading('Direct transfer comparison');
+  if(compare){
+   table(['Path','Launch','Years','C3 · km²/s²','Arrival v∞','Payload kg'],[a,compare].map((v,i)=>[i?'Direct':'Selected',M.iso(v.times[0]),fmt(v.duration/365.25),fmt(v.c3),fmt(v.arrival)+' km/s',fmt(v.payload,0)]));
+   note('Launch C3 difference · '+fmt(compare.c3-a.c3)+' km²/s² (direct minus selected). '+(compare.c3>p.c3?'The direct case exceeds the launch limit.':''));
+  }else note('No matching direct route on the comparison grid. This does not rule out other dates.');
+  note('Lowest direct C3 within ±180 days and the search years, no longer flight or higher arrival v∞. The C3 ceiling is relaxed only for this comparison. Injected mass is fixed, independent of launcher performance.');
+  heading('Environment and communications');
+  table(['Peak sunlight','Solar fluence','Inside 15 Rj','Max Earth link','Blackout'],[[fmt(a.peak,0)+' W/m²',fmt(t.energy,1)+' Earth-days',fmt(a.hours,1)+' h',fmt(t.maxRange)+' AU',fmt(t.blackoutPct)+'%']]);
+  note('Longest geometric one-way light time '+fmt(t.light/60,1)+' min. Two-body endpoint closure '+fmt(t.closure,3)+' km measures solver consistency only.');
+  list();
+  output=t.rows;study={selected:a,direct:compare,trace:t,shortlist:windowRows()};
+ }
+ function windowRows(){
+  return shortlist.map(times=>{
+   const a=M.evaluate(p,times);
+   return {departure:M.iso(times[0]),encounters:times.slice(1,-1).map(M.iso).join(' / '),arrival:M.iso(times.at(-1)),years:a.duration/365.25,
+    c3:a.c3,arrival_kms:a.arrival,flyby_dv_kms:a.burn,capture_kms:a.capture,fuel_kg:a.fuel,payload_kg:a.payload};
+  });
+ }
+ function list(){
+  const root=$('list');root.replaceChildren();
+  $('count').textContent=stats?fmt(stats.attempts,0)+' legs tested · '+stats.hits+' preliminary matches · '+shortlist.length+' ranked departures after screening and spacing.':'One selected route. Search dates to rank additional departures.';
+  const body=table(['Launch','Arrival','Years','C3','Assist Δv','Payload kg'],windowRows().map((r,i)=>{
+   const button=document.createElement('button');button.textContent=r.departure;
+   button.onclick=()=>{if(job||dirty)return status('Finish or reset the current search first.');pause();select(shortlist[i]);render();remember();$('space').scrollIntoView({block:'center'});};
+   return [button,r.arrival,fmt(r.years),fmt(r.c3),fmt(r.flyby_dv_kms),fmt(r.payload_kg,0)];
+  }),root);
+  [...body.rows].forEach((r,i)=>r.classList.toggle('md-chosen',selected.times===shortlist[i]));
+ }
+
+ function plot(series,labels,unit){
+  const canvas=add(analysis,'canvas',undefined,'md-graph');
+  canvas.setAttribute('aria-label',labels.join(', ')+' · '+unit);
+  const colors=['#7de6d7','#f5be77','#9ca9ff'];
+  const draw=()=>{
+   if(!canvas.isConnected)return;
+   const {width:w,height:h}=canvas.getBoundingClientRect();if(w<5)return;
+   const d=devicePixelRatio||1;canvas.width=w*d;canvas.height=h*d;
+   const ctx=canvas.getContext('2d');ctx.scale(d,d);ctx.font='12px system-ui';
+   const mx=Math.max(...series.flat(),0),mn=Math.min(...series.flat(),0),range=mx-mn||1;
+   const y=v=>15+(h-42)*(mx-v)/range;
+   const margin=76;
+   for(const v of new Set([mn,0,mx])){
+    ctx.fillStyle='#bdcce0';ctx.fillText(Number(v.toPrecision(4)).toString(),0,y(v)+4);
+    ctx.fillStyle='#334660';ctx.fillRect(margin,y(v),w-margin,1);
+   }
+   series.forEach((values,k)=>{
+    ctx.beginPath();ctx.strokeStyle=colors[k];ctx.lineWidth=2;
+    values.forEach((val,i)=>ctx.lineTo(margin+i*(w-margin)/Math.max(1,values.length-1),y(val)));ctx.stroke();
+   });
+   ctx.fillStyle='#c1d4ec';ctx.fillText(unit,0,h-4);ctx.textAlign='right';ctx.fillText(tab==='navigation'?'Flight time':'Prediction epoch',w,h-4);
+  };
+  const legend=add(analysis,'div',undefined,'md-row');
+  labels.forEach((label,i)=>add(legend,'small','● '+label).style.color=colors[i]);
+  draw();const observer=new ResizeObserver(()=>{if(canvas.isConnected)draw();else observer.disconnect();});observer.observe(canvas);
+ }
+ function navigation(){
+  const t=trace,mc=M.monte(p,selected);
+  metrics([['Solar potential',fmt(t.solar*1e3,3)+' ms'],['Kinematic term',fmt(t.kinetic*1e3,3)+' ms'],['Net clock offset',fmt(t.net*1e3,3)+' ms'],['Tracked P95',fmt(mc.tracked.p95)+' km']]);
+  heading('Spacecraft clock relative to Earth');
+  const arr=Array.from({length:301},(_,i)=>indexAt(i/300));
+  plot(['solar_s','kinetic_s','net_s'].map(k=>arr.map(r=>r[k]*1e3)),['Solar gravity','Velocity','Net'],'ms');
+  note('Positive means the spacecraft clock gains time. Integrates the leading solar potential and heliocentric speed terms relative to Earth’s center. Planetary near-field clock shifts, local rotation and time-scale conversions are excluded.');
+  note('Shapiro delay is shown separately in the timeline and CSV. The straight-line solar approximation is unreliable near conjunction.');
+  for(const f of selected.assists){
+   if(f.gravityUs<0)note(f.name+' flyby · '+fmt(f.gravityUs,2)+' µs additional potential-only clock term inside '+fmt(f.clockRadius,0)+' km of the center. This separate hyperbolic estimate excludes velocity changes and is not added to the cruise curve.');
+  }
+  heading('Navigation sensitivity · '+fmt(p.trials,0)+' trials');
+  table(['Magnitude','Median','95th percentile'],[['Free drift',mc.free,'km'],['After an update interval',mc.tracked,'km'],['Clock range alone',mc.clock,'m']].map(([label,r,u])=>[label,fmt(r.median,3)+' '+u,fmt(r.p95,3)+' '+u]));
+  note('Seed '+p.seed+' · Gaussian one-axis perturbations in initial position, velocity, flyby targeting, encounter time and clock rate. Turn errors become transverse speed errors. Tracking assumes a position reset every '+p.cadence+' h. Free drift is a linear extrapolation, not an orbit determination covariance.');
+  output=t.rows;study={selected,trace:t,monteCarlo:mc};
+ }
+ function moons(){
+  const m=M.moon(p);
+  heading(p.moon+' around '+m.parent);
+  note(M.iso(p.moonDay)+' · patched turn relative to the moon’s local velocity. Roll rotates the deflection around the incoming direction.');
+  if(m.captured){
+   metrics([['Periapsis',fmt(m.rp,0)+' km']]);note('The impulse removes the escape energy. No outgoing hyperbola exists.',true);
+  }else{
+   metrics([['Turn angle',fmt(m.turn,3)+'°'],['Outgoing v∞',fmt(m.out,3)+' km/s'],['Speed change',fmt(m.delta,4)+' km/s'],['Parent energy change',fmt(m.after.energy-m.before.energy,4)+' km²/s²']]);
+   table(['Parent frame','Speed','Pericenter','Apocenter','Tilt vs moon'],['before','after'].map(k=>[k,fmt(m[k].speed,3)+' km/s',fmt(m[k].peri,0)+' km',m[k].apo===null?'Escape':fmt(m[k].apo,0)+' km',fmt(m[k].inclination,2)+'°']));
+   if(m.after.peri<Solar.bodies[m.parent].r)note('The resulting conic intersects the parent body. Check the direction of travel.',true);
+  }
+  if(m.rp>.5*m.soi)note('The chosen periapsis approaches or exceeds the nominal sphere of influence. Treat the turn as unreliable.',true);
+  note('Estimated moon sphere of influence '+fmt(m.soi,0)+' km. Positions come from the Solar System lab. Distances use the parent center. This local study does not connect an interplanetary arrival to a specific moon encounter.');
+  study=m;output=m.captured?[m]:[m.before,m.after].map((x,i)=>({stage:i?'after':'before',...x}));
+ }
+ function solar(){
+  const m=M.oberth(p);
+  metrics([['Perihelion speed',fmt(m.v)+' km/s'],['Energy added',fmt(m.energy)+' km²/s²'],['Escape v∞',m.excess===null?'Bound':fmt(m.excess)+' km/s'],['Peak sunlight',fmt(m.flux/1000,1)+' kW/m²']]);
+  heading('Solar dive · '+p.dive+' solar radii');
+  note('First slow down by '+fmt(m.braking)+' km/s at '+p.apo+' AU to enter the dive. After '+fmt(m.inboundDays,1)+' days, accelerate by '+p.burn+' km/s at perihelion.');
+  note(m.outboundDays===null?'The outgoing orbit cannot reach the requested radius.':fmt(m.outboundDays/365.25)+' years outbound to '+p.targetAU+' AU · '+fmt(m.daysToRadius/365.25)+' years including the dive.',m.outboundDays===null);
+  note(m.shieldOK?'Peak flux is inside the selected limit. Thermal engineering is still required.':'Peak flux exceeds the selected shield limit.',!m.shieldOK);
+  heading('Same burn at different perihelia');
+  output=[...new Set([3,5,10,20,40,p.dive])].sort((a,b)=>a-b).map(dive=>({dive,...M.oberth({...p,dive})}));
+  table(['Solar radii','Braking km/s','Escape km/s','Flux kW/m²','To radius · yr'],output.map(r=>[r.dive,fmt(r.braking),r.excess===null?'Bound':fmt(r.excess),fmt(r.flux/1000,1),r.daysToRadius===null?'Unreached':fmt(r.daysToRadius/365.25)]));
+  note('This compares radius crossings, not rendezvous. A passive solar passage conserves heliocentric energy. No allowance for finite burn time, launch to the starting orbit or capture.');
+  study={selected:m,sweep:output};
+ }
+ function tracking(){
+  const v=M.voyager(p),l=LROValidation.reduce({validation:{...LROValidation.defaults,pass:p.pass}});
+  const summaries=l.summary.filter(r=>r.pass===0);
+  metrics([['Voyager position RMS',fmt(v.rms,3)+' km'],['Closest hourly sample',fmt(v.closest,0)+' km'],['Predictions',v.rows.length],['LRO held-out radio',fmt(summaries[0].spk_rms_m,3)+' m']]);
+  heading('Voyager 2 · '+p.track+' · '+p.lead+' h predictions');
+  plot([v.rows.map(r=>r.positionError)],['3D position error'],'km');
+  note('Each prediction starts at a reconstructed SPICE state and coasts under the encounter body’s point gravity for '+p.lead+' hours. Hourly comparisons use '+v.kernel+' around '+MissionData.tracks[p.track].epoch.slice(0,10)+' (NAIF center '+v.center+'). Residuals include omitted forces, frame approximations and reconstruction error. This was a different flight from the Uranus case study.');
+  heading('LRO · held-out tracking · '+l.date);
+  table(['Channel','Test bins','Sphere RMS','GRGM180 RMS','SPICE RMS'],summaries.map(r=>[r.channel,r.n,fmt(r.sphere_rms_m,3)+' m',fmt(r.grgm_rms_m,3)+' m',fmt(r.spk_rms_m,3)+' m']));
+  note('Independent lunar benchmark using archived LRO radio and laser observations. The first 60% of each pass calibrates offsets and laser drift. The final 40% tests predicted residuals. These observations do not establish Uranus navigation accuracy.');
+  const link=add(analysis,'a','Open the detailed LRO tracking laboratory');link.href='#lab/cc-check';
+  output=v.rows;study={voyager:v,lro:l};
+ }
+ function render(){
+  options();analysis.replaceChildren();$('metrics').replaceChildren();
+  ({trajectory,navigation,moons,solar,tracking})[tab]();
+  if(!$('space').hidden)draw();
+ }
+ function summary(s){
+  const a=M.evaluate(s.p,s.times),q=s.p;
+  if(s.tab==='solar')return 'Solar dive · '+q.dive+' R☉ · '+fmt(M.oberth(q).energy)+' km²/s² energy added';
+  if(s.tab==='moons')return q.moon+' · '+fmt(M.moon(q).turn)+'° deflection';
+  if(s.tab==='tracking')return 'Voyager 2 · '+q.track+' · '+fmt(M.voyager(q).rms,3)+' km RMS';
+  return q.route.join(' · ')+' · '+M.iso(s.times[0])+' to '+M.iso(s.times.at(-1))+' · C3 '+fmt(a.c3)+' km²/s² · '+fmt(a.payload,0)+' kg payload'+(s.tab==='navigation'?' · '+q.cadence+' h tracking':'');
+ }
+ function snapshot(){
+  if(!selected)reset();
+  if(dirty)throw Error('Apply mission changes or reset before saving.');
+  return {version:1,p:structuredClone(p),tab,times:[...selected.times]};
+ }
+ function restore(s){
+  M.validate(s);stop();pause();clean();p=structuredClone(s.p);tab=s.tab;formRoute();
+  shortlist=[s.times];stats=null;select(s.times);render();
+ }
+ function csv(rows,name){
+  const keys=Object.keys(rows[0]),quote=x=>'"'+String(Array.isArray(x)?x.join(' '):x??'').replaceAll('"','""')+'"';
+  EHTView.download('mission-'+name+'.csv',[keys.join(','),...rows.map(row=>keys.map(k=>quote(row[k])).join(','))].join('\n'),'text/csv');
+ }
+ $('save').onclick=()=>document.getElementById('rn-open').click();
+ $('json').onclick=()=>EHTView.download('mission-'+tab+'.json',JSON.stringify({run:snapshot(),summary:summary(snapshot()),sources:MissionData.sources,
+  assumptions:$('methods').textContent.trim(),results:study},null,2),'application/json');
+ $('csv').onclick=()=>csv(output,tab);
+ $('windows').onclick=()=>csv(windowRows(),'launches');
+
+ const canvas=$('scene'),ctx=canvas.getContext('2d');
+ let yaw=-.55,pitch=.58,zoom=1,drag,orbits=[],motion=[],started;
+ const colors=['#6ae1cc','#f6c67e','#b899ff'];
+ function resetCamera(){
+  yaw=-.55;pitch=.58;zoom=1;
+  motion=p.route.map((n,i)=>M.planet(n,selected.times[i]).r);
+  orbits=p.route.map((n,i)=>{
+   const state=M.planet(n,selected.times[i]),r=state.r,v=state.v;
+   const axis=Solar.unit(Solar.cross(r,v)),x=Solar.unit(r),y=Solar.cross(axis,x);
+   const h=Solar.cross(r,v),e=Solar.cross(v,h).map((a,j)=>a/M.mu-x[j]),L=Solar.dot(h,h)/M.mu;
+   return Array.from({length:181},(_,j)=>{
+    const f=j*Math.PI/90,u=x.map((a,k)=>a*Math.cos(f)+y[k]*Math.sin(f));
+    return u.map(a=>L*a/(1+Solar.dot(e,u)));
+   });
+  });
+ }
+ function indexAt(fraction){
+  const t=selected.times[0]+fraction*selected.duration;
+  let n=0;while(n<trace.rows.length-1&&trace.rows[n].t<t)n++;
+  return trace.rows[n];
+ }
+ function draw(){
+  if(!trace||$('space').hidden||$('lab').hidden)return;
+  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+  const d=Math.min(2,window.devicePixelRatio||1);
+  if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=w*d;canvas.height=h*d;}
+  ctx.setTransform(d,0,0,d,0,0);
+  const bg=ctx.createRadialGradient(w*.46,h*.58,0,w*.5,h*.5,w*.7);bg.addColorStop(0,'#10223b');bg.addColorStop(1,'#040914');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  for(let i=1;i<360;i++){
+   ctx.fillStyle='rgba(171,201,245,'+(.15+(i%11)/24)+')';
+   ctx.fillRect((i*132.11*Math.sin(i*73))%w+w*(Math.sin(i*73)<0),(i*35.79)%h,i%17===0?1.5:1,1);
+  }
+  const rot=r=>{
+   const x=r[0]*Math.cos(yaw)-r[1]*Math.sin(yaw),y=r[0]*Math.sin(yaw)+r[1]*Math.cos(yaw);
+   return [x,(r[2]*Math.sin(pitch)-y*Math.cos(pitch)),y*Math.sin(pitch)+r[2]*Math.cos(pitch)];
+  };
+  const raw=trace.rows.map(r=>rot(r.r)),bounds=[...raw,[0,0,0]],axis=j=>bounds.map(r=>r[j]);
+  const [x0,y0]=[0,1].map(j=>Math.min(...axis(j))),[x1,y1]=[0,1].map(j=>Math.max(...axis(j)));
+  const scale=zoom*Math.min((w-94)/(x1-x0||1),(h-110)/(y1-y0||1));
+  const xy=([x,y])=>[w/2+(x-(x0+x1)/2)*scale,h/2+15+(y-(y0+y1)/2)*scale];
+  const path=(pts,col,width)=>{
+   ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=width;for(const pt of pts)ctx.lineTo(...xy(pt));ctx.stroke();
+  };
+  for(const ring of orbits)path(ring.map(rot),'#324766',1);
+  const now=trace.rows[+$('time').value];
+  const dot=(r,size,color)=>{
+   const [x,y]=xy(rot(r));ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,size,0,Math.PI*2);ctx.fill();
+  };
+  for(let i=0;i<p.route.length;i++){
+   if(i<p.route.length-1)path(raw.slice(i*241,i*241+241),colors[i],2.6);
+   dot(M.planet(p.route[i],now.t).r,4.5,'#879dbd');
+  }
+  const labels=[];
+  function marker(r,label,col,radius){
+   const [x,y]=xy(rot(r));ctx.shadowBlur=14;ctx.shadowColor=col;dot(r,radius,col);ctx.shadowBlur=0;
+   ctx.font='600 13px system-ui';const len=ctx.measureText(label).width;
+   const left=Math.max(5,Math.min(w-len-7,x+9));let base=Math.max(60,Math.min(h-10,y-9));
+   for(let j=0;j<8&&labels.some(a=>a.left<left+len&&a.left+a.len>left&&Math.abs(a.base-base)<19);j++)base+=y>h/2?-20:20;
+   labels.push({left,base,len});ctx.fillStyle=col;ctx.fillText(label,left,base);
+  }
+  marker([0,0,0],'Sun','#ffcf79',6);
+  motion.forEach((r,i)=>marker(r,p.route[i],colors[Math.max(0,i-1)],5));
+  dot(now.r,7,'#ffffff');dot(now.r,4,'#162642');
+  ctx.fillStyle='#aec6df';ctx.font='12px system-ui';ctx.fillText('HELIOCENTRIC',12,23);
+  const ruler=10**Math.floor(Math.log10(65/scale/M.AU));
+  ctx.fillRect(16,h-18,ruler*M.AU*scale,2);ctx.fillText(ruler.toPrecision(1).replace(/\.0$/,'')+' AU',16,h-26);
+  $('date').textContent=M.iso(now.t);
+  $('caption').textContent='Drag to rotate · White ring = probe, grey dots = planets · '+fmt(now.au)+' AU from Sun · '+fmt(now.light_s/60,1)+' min from Earth · Shapiro '+fmt(now.shapiro_us,1)+' µs · Clock '+fmt(now.net_s*1000,3)+' ms'+(now.blackout?' · Sun exclusion':'');
+ }
+ canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);};
+ canvas.onpointermove=e=>{
+  if(!drag)return;
+  yaw+=(e.clientX-drag[0])*.009;pitch=Math.max(-1.45,Math.min(1.45,pitch+(e.clientY-drag[1])*.009));
+  drag=[e.clientX,e.clientY];draw();
+ };
+ canvas.onlostpointercapture=()=>drag=null;
+ $('zoom-in').onclick=()=>{zoom=Math.min(8,zoom*1.35);draw();};
+ $('zoom-out').onclick=()=>{zoom=Math.max(.3,zoom/1.35);draw();};
+ $('flat').onclick=()=>{pitch=0;zoom=1;draw();};
+ $('reset').onclick=()=>{resetCamera();draw();};
+ function pause(){cancelAnimationFrame(frame);frame=null;$('play').textContent='Play';}
+ $('play').onclick=()=>{
+  if(frame)return pause();
+  started=performance.now();$('play').textContent='Pause';
+  const tick=t=>{
+   if(!$('lab').getClientRects().length)return pause();
+   const f=Math.min(1,(t-started)/18000),r=indexAt(f);
+   $('time').value=trace.rows.indexOf(r);draw();if(f===1)return pause();frame=requestAnimationFrame(tick);
+  };frame=requestAnimationFrame(tick);
+ };
+ $('time').oninput=()=>{pause();draw();};
+ new ResizeObserver(draw).observe(canvas);
+ $('mode').addEventListener('click',()=>{if(!selected)reset();else requestAnimationFrame(draw);});
+ return {snapshot,restore,summary};
+})();

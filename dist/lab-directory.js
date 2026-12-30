@@ -13,7 +13,7 @@
  let topic=-1,quick=false,tour,index=0,marked,watch,token=0,applying=false;
  const aliases={
   crisium:'moon mass concentration mascon',notebook:'export backup share guest sign in recovery',
-  system:'planets moons l1 l2',eclipse:'eclipse gravity',strain:'GWOSC gravitational waves',
+  mission:'Jupiter Uranus gravity assists spacecraft orbits SPICE Lambert Voyager solar Oberth trajectory payload navigation',system:'planets moons l1 l2',eclipse:'eclipse gravity',strain:'GWOSC gravitational waves',
   eht:'black hole telescope M87',hil:'software defined radio capture IQ',
   tx:'transmit cable playback',sync:'10 MHz 1 PPS calibration',holdover:'GPSDO atomic cesium rubidium',
   'cc-arc':'lunar reconnaissance orbiter doppler grgm1200a anomalies station bias',
@@ -25,7 +25,7 @@
   'route-all':'terrain station traverse artemis south pole',clock:'allan deviation',signal:'mascon crossing'
  };
  const normalize=s=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[-·,/]/g,' ');
- const featured=['crisium','notebook','nav','cc-arc','bh','tunnel','system','strain'];
+ const featured=['crisium','notebook','nav','cc-arc','bh','tunnel','mission','system','strain'];
  const order=[...featured.map(find),...tours.filter(t=>!featured.includes(t.id))];
  const main=document.querySelector('main'),bar=byId('observatory'),heading=d('head');
 

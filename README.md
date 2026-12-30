@@ -14,6 +14,8 @@ In the [Warp Drive Wind Tunnel](https://gravitational-research-platform.ben-ande
 
 ## Quick start
 
+**Plan a solar system mission.** Open [Solar System Mission Design and Gravitational Navigation](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#lab/mission) for a worked Earth–Jupiter–Uranus example. Drag the flight path, choose **Play**, then compare the launch energy and capture cost with a direct flight. Select **Search launch dates** for a 2027–2046 survey. Choose **Clocks & navigation** to change tracking cadence, **Moon assists** or **Solar Oberth** for separate maneuver studies, and **Flight data** to test the models against Voyager 2 and LRO. Select **Record in notebook** to compare or share a study. See [model details and reproduction](research/mission-design.md).
+
 Select [Quick start](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#quick-start) and **Start walkthrough** to try the lunar basin example below. The guide highlights each control or reading. **Locate** brings the current step back into view. Minimize the guide to inspect a plot, or exit with **×**. Examples change the current settings, so save work in progress first. Completed walkthroughs are marked in this browser. Save the actual results separately in the notebook.
 
 **How does altitude change the gravity signal above a lunar basin?** Try this in a browser as a guest. You need no installation, account or special equipment.

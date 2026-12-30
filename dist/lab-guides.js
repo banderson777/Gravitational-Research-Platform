@@ -16,6 +16,11 @@ const LabGuides=(()=>{
   ['Prepare a sample','@moon grav-regional','grav-readings','Note the altitude and Selected Δg. Guest entries stay in this browser. Your existing entries remain separate.'],
   see('Record the result','grav-log','Choose Record in notebook. Give the entry a title and enter your reading under Results and limitations. Save new entry, then close the notebook.'),
   ['Change altitude','grav-height=100','grav-height','Open Research notebook, expand the entry and choose Replay & open. Expect the earlier 25 km setting. Export notebook keeps a readable backup. Sign in to share a snapshot.']);
+ add('mission','Solar System Mission Design and Gravitational Navigation','Compare gravity assists, direct transfers, capture and clock errors for an Earth–Jupiter–Uranus flight.','md-mode','md-lab',
+  ['Load the 2031 case','md-case','md-scene','Drag to rotate, scrub the epoch or choose Play. Follow Earth departure and Jupiter deflection to Uranus.'],
+  see('Compare energy','md-analysis','Compare the direct launch C3 with the assisted route. Check the arrival excess speed and capture impulse before interpreting the difference.'),
+  ['Trace time and uncertainty','md-navigation','md-metrics','Compare the two accumulated clock terms. Change tracking cadence and recalculate to study the one-axis error distribution.'],
+  ['Test against flight data','md-tracking','md-analysis','Compare two-body predictions to Voyager 2 reconstructions and inspect held-out LRO tracking residuals. Save the selected case in the notebook.']);
  add('system','Solar system','Test which bodies contribute to a Lagrange point calculation.','sol-mode','sol-lab',
   ['Isolate the pair','sol-only','sol-points','Read L1 and L2 for the selected pair. These points use the circular two-body approximation.'],
   ['Include planets','sol-planets','sol-results','Compare combined acceleration at the same probe. The selected pair still defines the Lagrange approximation.'],

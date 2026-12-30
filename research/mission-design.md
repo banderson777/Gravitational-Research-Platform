@@ -1,0 +1,43 @@
+# Solar System Mission Design and Gravitational Navigation
+
+[Open the mission laboratory](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#lab/mission)
+
+## A first experiment
+
+Start with **Reset to 2031 case**. Drag the view, change the zoom or play the flight. The white ring follows the spacecraft. The colored markers show encounter positions. The gray dots show moving planets. The curves for planetary orbits use local osculating ellipses for context. Time labels use UTC dates. The default example is a screening calculation inspired by an early-2030s Uranus opportunity. It is independent of any agency mission proposal.
+
+| Event | Sample date | What to inspect |
+|---|---|---|
+| Earth departure | 2031-02-21 | C3 about 80.32 km²/s², equivalent to 8.96 km/s of hyperbolic excess |
+| Jupiter | 2033-03-06 | 136.72° turn, about 116,542 km above mean radius and 7.18 km/s planet-relative excess on both legs |
+| Uranus | 2043-07-30 | 6.85 km/s arrival excess and about 1.18 km/s to enter the assumed eccentric orbit |
+
+1. In **Flight design**, vary the date range or choose a different sequence. Set both assists to **None** for a direct search. The multi-assist example selects a flyby arrival. Set a positive flyby impulse limit to include powered candidates.
+2. Choose a ranking and select **Search launch dates**. Select a departure in the shortlist to update all calculations. Up to six candidates per sampled departure are retained before final screening. The ranking spaces the final samples apart by up to 120 days and keeps at most 40. It does not establish continuous launch windows or a global optimum.
+3. Compare the direct alternative. For the reference case a comparable direct grid point requires about 136.26 km²/s². The lowest C3 within 180 days either side is reported subject to the search years, the same or shorter duration, no higher arrival excess speed, and the other environmental and mass constraints. The comparison relaxes the launch C3 ceiling. The direct launch day can differ.
+4. Choose **Clocks & navigation** and vary the tracking interval, random seed and error inputs. Record each result. In the notebook, select two runs to compare them. Saving captures the applied parameters, selected route epochs and active study. Replay recomputes the result. Re-run the search to regenerate alternative dates. Project and live project sharing use the ordinary notebook controls.
+5. **Study JSON** includes results, source digests and model assumptions. **Results CSV** exports trajectory samples, moon states, the solar sweep or Voyager residuals according to the selected study. The flight design tab also offers a shortlist CSV. The navigation JSON includes the individual Monte Carlo draws. Vectors use km and km/s. The trajectory time column is elapsed days since 2027-01-01 00:00 UTC. At a flyby the same epoch appears twice with different velocities.
+
+## What the models resolve
+
+- **Planetary positions.** The offline data use geometric J2000 ecliptic coordinates fitted to [JPL DE440s](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de440s.bsp). CSPICE generates Chebyshev data at build time. Positions are quantized in 0.1 km steps per coefficient, with analytic derivatives. The data include maximum test-grid position and velocity differences in km and m/s, evaluated at 25 nodes per segment. These are sampled errors, not guarantees. Earth uses a correction from the Earth–Moon barycenter via the Astronomy Engine lunar vector. Other system barycenters approximate planet centers. No future leap seconds are assumed. This approximation is unsuitable for targeting.
+- **Transfers.** The grid uses prograde zero-revolution Lambert solutions, the Sun as the primary and instantaneous patched conics. The search brackets equal incoming and outgoing excess speed at each assist. Powered mode also samples unequal speeds. A common periapsis radius must give the required turn as the sum of the two asymptote half-angles. The signed difference of periapsis speeds gives the tangential burn. Flyby altitude bounds and the sphere-of-influence cutoff are screening rules. Multiple revolutions, finite burns, interplanetary perturbations, launch asymptote and B-plane targeting need further analysis.
+- **Mass.** The departure injection estimate assumes a circular parking orbit. The input mass starts after injection. Subsequent impulse costs use the ideal rocket equation with one specific impulse. Payload is remaining mass less bus mass. Capture and departure use the selected altitude above the respective mean radii. The default capture semimajor axis is 100 times periapsis radius. A real launcher performance curve, coast losses, reserves and ring clearance must be evaluated separately.
+- **Environment.** Solar flux follows inverse square distance. Solar fluence is expressed as equivalent days at 1 AU. A hyperbolic crossing time inside 15 Jupiter radii provides a radiation exposure proxy. It omits particle spectra, shielding and dose. Communications screening samples geometric Earth range and Sun separation at 241 epochs per leg. Short outages can fall between samples. Antenna gain, scheduling, atmospheric losses, occultations and solar plasma are outside this model.
+- **Clocks.** Integrate the difference between probe and Earth-center solar potential and negative half squared speed, divided by c², with trapezoidal quadrature. The total excludes local planetary fields. A separate flyby estimate integrates the planet's potential along incoming and outgoing hyperbolas within 20 planetary radii or the encounter cutoff, whichever is smaller. It excludes the encounter's kinetic term. The one-way solar Shapiro term is a separate signal delay. None of these values establishes a detectable clock signal.
+- **Navigation.** Seeded Gaussian draws vary speed, initial position, targeting, encounter timing and fractional clock rate. The turn sensitivity converts an assumed periapsis displacement to a transverse speed error. Free drift is compared with the displacement accumulated in one tracking interval after a position reset. This is a scalar sensitivity experiment. It does not propagate a full state covariance, estimate tracking geometry or simulate closed-loop navigation.
+- **Moon assists and Solar Oberth.** These are independent local design tools. Moon motion comes from the platform's existing solar system model. Closest-approach impulse and plane roll determine the parent-frame outgoing conic. The solar study starts with a circular orbit, computes braking to a transfer ellipse, adds a tangential perihelion burn and solves the outbound time to a specified radius. It does not target a planet there. Radiation, impact, ring avoidance and thermal feasibility require separate validation.
+- **Flight data.** The [Voyager 2 SPICE archive](https://naif.jpl.nasa.gov/pub/naif/VOYAGER/kernels/spk/) provides hourly reconstructed states across six days near each encounter. Propagate each state over the selected horizon using point gravity, then compare position and velocity with the reconstruction. Jupiter uses system barycenter 5, Uranus uses planet center 799. These are trajectory products. For actual radio and laser observations, a separate [LRO benchmark](lro-validation.md) compares held-out residuals against spherical, degree-180 and reconstructed orbit models. Neither benchmark validates the future Uranus flight.
+
+## Reproduction
+
+Run `node mission-test.cjs` or `node verify.cjs`. For the browser workflow, use `node mission-browser.cjs` with Playwright, the preview URL in `RFURL` and optional browser executable in `EDGE`.
+
+To rebuild, install NumPy and SpiceyPy. Place DE440s in a kernel directory as `lunar-de440s.bsp`, [naif0012.tls](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/lsk/naif0012.tls) as `leap.tls`, and [vgr2_jup230.bsp](https://naif.jpl.nasa.gov/pub/naif/VOYAGER/kernels/spk/vgr2_jup230.bsp) and [vgr2.ura182.bsp](https://naif.jpl.nasa.gov/pub/naif/VOYAGER/kernels/spk/vgr2.ura182.bsp) with their original names. The builder checks the four source hashes.
+
+```sh
+python research/mission-ephemeris.py KERNEL_DIR
+python research/check-mission.py KERNEL_DIR
+```
+
+The independent CSPICE two-body check compares the default endpoints with the original DE440s targets. The reference run differed by 0.381 km at Jupiter and 0.216 km at Uranus. The comparison tests numerical consistency within the chosen dynamics. It does not include real mission errors. For further study, see [NASA's Uranus transfer alternatives](https://ntrs.nasa.gov/citations/20250004387) and [JPL's discussion of Ganymede-assisted capture](https://www.jpl.nasa.gov/press-kits/europa-clipper/mission/).

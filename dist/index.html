@@ -32,7 +32,7 @@
 <script defer src="warp-optics.js"></script>
 <script defer src="strong-field.js"></script>
 <script defer src="lab-replay.js"></script>
-<script defer src="observatory.js?v=91"></script>
+<script defer src="observatory.js?v=96"></script>
 <script defer src="black-holes.js"></script>
 <script defer src="wormhole.js"></script>
 <script defer src="wormhole-view.js"></script>
@@ -82,6 +82,10 @@
 <script defer src="moon-samples.js"></script>
 <script defer src="solar.js"></script>
 <script defer src="solar-view.js"></script>
+<link rel="stylesheet" href="mission.css?v=96">
+<script defer src="mission-data.js?v=96"></script>
+<script defer src="mission.js?v=96"></script>
+<script defer src="mission-view.js?v=96"></script>
 <script defer src="lunar.js?v=81"></script>
 <script defer src="lunar-plot.js"></script>
 <script defer src="lunar-view.js"></script>
@@ -151,6 +155,7 @@
 <script defer src="survey-view.js?v=91"></script>
 <script defer src="afs-space.js?v=84"></script>
 <script defer src="lro-validation.js?v=85"></script>
+<script defer src="lro-rss-data.js?v=85"></script>
 <script defer src="lro-campaign.js?v=86"></script>
 <script defer src="lro-surface.js?v=87"></script>
 <script defer src="lro-continuous.js?v=89"></script>
@@ -166,16 +171,16 @@
 <script defer src="afs-cable-view.js?v=91"></script>
 <link rel="stylesheet" href="notebook.css?v=92">
 <script defer src="notebook-projects.js?v=92"></script>
-<script defer src="research-notebook.js?v=93"></script>
+<script defer src="research-notebook.js?v=96"></script>
 <link rel="stylesheet" href="live-projects.css?v=95">
 <script defer src="live-projects.js?v=95"></script>
 <script defer src="lab-optics.js"></script>
 <script defer src="lab-tools.js"></script>
 <script defer src="sweep.js"></script>
 <link rel="stylesheet" href="lab-directory.css?v=91">
-<script defer src="lab-guides.js?v=90"></script>
+<script defer src="lab-guides.js?v=96"></script>
 <script defer src="lab-work.js?v=91"></script>
-<script defer src="lab-directory.js?v=91"></script>
+<script defer src="lab-directory.js?v=96"></script>
 </head>
 <body>
 <header class="top"><div class="brand"><span class="mark" aria-hidden="true">◎</span> Gravitational Research Platform</div><nav aria-label="Main"><a href="#labs" id="home-link">Laboratories</a><a href="#research">Papers</a><button id="open-help" type="button" aria-haspopup="dialog">Help</button><button id="account-open" aria-haspopup="dialog">Sign in</button></nav></header>
@@ -428,6 +433,7 @@
   <button id="rf-mode" aria-pressed="false">AFS RF &amp; decoder</button>
   <button id="hil-mode" aria-pressed="false">SDR bench</button>
   <button id="tx-mode" aria-pressed="false">Cabled TX</button>
+  <button id="md-mode" aria-pressed="false">Mission design</button>
   <button id="sol-mode" aria-pressed="false">Solar system</button>
   <button id="grav-mode" aria-pressed="false">Gravity wells</button>
   <button id="orb-mode" aria-pressed="false">Earth · Moon · Sun</button>
@@ -2036,6 +2042,52 @@ python afs-sdr.py --device driver=uhd --rate 20460000 --frequency 2492028000 --g
     </section>
   </div>
   <section id="lun-library"><h3>Research references</h3><div id="lun-papers"></div></section>
+</div>
+<div id="md-lab" hidden>
+ <div class="md-top">
+  <div><div class="eyebrow">PLANETARY FLIGHT DYNAMICS · DE440s</div><h2 id="md-route-title">Earth · Jupiter · Uranus</h2></div>
+  <div class="md-actions"><button id="md-save">Record in notebook</button><button id="md-json">Study JSON</button><button id="md-csv">Results CSV</button></div>
+ </div>
+ <div class="md-tabs" role="group" aria-label="Mission studies">
+  <button id="md-trajectory">Flight design</button><button id="md-navigation">Clocks &amp; navigation</button><button id="md-moons">Moon assists</button><button id="md-solar">Solar Oberth</button><button id="md-tracking">Flight data</button>
+ </div>
+ <div class="md-layout">
+  <aside>
+   <div id="md-route">
+    <h3>Search departures</h3>
+    <label>Example route<select id="md-demo"><option>Earth · Jupiter · Uranus</option><option>Earth · Venus · Mercury</option><option>Earth · Jupiter · Neptune</option><option>Earth · Jupiter · Saturn · Uranus</option><option>Custom</option></select></label>
+    <div class="md-form" id="md-stops"></div>
+    <div id="md-search" class="md-form"></div>
+    <details><summary>Spacecraft &amp; capture</summary><div class="md-form" id="md-vehicle"></div></details>
+    <details><summary>Limits &amp; communications</summary><div class="md-form" id="md-limits"></div></details>
+    <button id="md-run" class="md-primary">Search launch dates</button>
+    <progress id="md-progress" hidden max="1"></progress>
+    <button id="md-case">Reset to 2031 case</button>
+    <p>Set flyby Δv to zero for ballistic assists. Searches sample departure years inclusively. Arrival can be later.</p>
+   </div>
+   <div id="md-options" hidden><h3 id="md-option-title"></h3><div class="md-form" id="md-extra"></div><button class="md-primary" id="md-apply">Recalculate</button><p id="md-help"></p></div>
+  </aside>
+  <section class="md-body">
+   <p id="md-status" role="status"></p>
+   <div id="md-space">
+    <div class="md-stage">
+     <canvas id="md-scene" aria-label="Rotatable heliocentric flight path in three dimensions"></canvas>
+     <div class="md-camera"><button id="md-zoom-out" aria-label="Zoom out">−</button><button id="md-zoom-in" aria-label="Zoom in">+</button><button id="md-flat">Top</button><button id="md-reset">3D</button></div>
+     <div class="md-timeline"><button id="md-play">Play</button><input type="range" aria-label="Mission epoch" id="md-time" min="0" value="0"><output id="md-date"></output></div>
+    </div>
+    <p id="md-caption"></p>
+   </div>
+   <div class="readouts" id="md-metrics"></div>
+   <div id="md-analysis"></div>
+   <div id="md-shortlist"><div class="md-row"><h3>Departure candidates</h3><button id="md-windows">Shortlist CSV</button></div><p id="md-count"></p><div id="md-list"></div></div>
+  </section>
+ </div>
+ <details id="md-methods"><summary>Model assumptions, limitations &amp; references</summary>
+ <p>Exploratory, not flight guidance. Positions are heliocentric J2000 ecliptic fits to the <a href="https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/">JPL DE440s SPICE kernel</a>. The 2027 UTC origin uses a fixed future time offset. Planetary system barycenters approximate planet centers. Earth uses the Earth–Moon barycenter and Astronomy Engine lunar offset. The search uses a finite grid of prograde zero-revolution Lambert legs and instantaneous patched conics. A missing result does not exclude a transfer.</p>
+ <p>Ballistic flybys match planet-relative speed and solve for turning altitude. Powered encounters use a common periapsis with tangential impulse. Minimum altitude is at least 300 km, or 100,000 km at Jupiter and Saturn. The upper radius limit is 15% of the estimated sphere of influence. Rings, atmosphere, perturbations, target-plane tolerances and detailed launch constraints require further study.</p>
+ <p>Balance ranks by departure excess speed plus 0.6 per flight year, 0.25 times arrival excess speed and absolute assist burns. A fixed post-injection mass and ideal rocket equation give a payload ceiling. Arrival orbit semimajor axis is a multiple of periapsis radius. Peak flux uses inverse-square sunlight. Time within 15 Jupiter radii is an exposure proxy, not absorbed dose. Link screens use sampled Earth range and Sun separation, not antenna budgets or occultations.</p>
+ <p><a href="https://ntrs.nasa.gov/citations/20250004387">NASA Uranus study and solar-electric alternatives</a> · <a href="https://www.jpl.nasa.gov/press-kits/europa-clipper/mission/">JPL moon-assisted capture</a> · <a href="https://www.nasa.gov/general/combined-heat-shield-and-solar-thermal-propulsion-system-for-an-oberth-manuever/">NASA solar Oberth research</a> · <a href="https://naif.jpl.nasa.gov/pub/naif/VOYAGER/kernels/spk/">Voyager reconstructed kernels</a> · <a href="https://pds-geosciences.wustl.edu/missions/lro/rss.htm">LRO radio tracking</a></p>
+ </details>
 </div>
 <div class="lab" id="sol-lab" hidden>
   <aside class="controls">

@@ -6,7 +6,7 @@ const ResearchNotebook=(()=>{
   const P=NotebookProjects;
   let pendingDraft=null,projects=[],filter='all',pair=[];
   function experiment(mode){
-    return ({'tunnel-mode':tunnel,'tx-mode':CableView,'hil-mode':HILView,'rf-mode':AFSView,'lun-mode':LunarView,'grav-mode':GravityView,'orb-mode':OrbitView,'sol-mode':SolarView,'net-mode':NetworkView,'mf-mode':MatchedView,
+    return ({'tunnel-mode':tunnel,'tx-mode':CableView,'hil-mode':HILView,'rf-mode':AFSView,'lun-mode':LunarView,'grav-mode':GravityView,'orb-mode':OrbitView,'sol-mode':SolarView,'md-mode':SolarMissionView,'net-mode':NetworkView,'mf-mode':MatchedView,
       'strain-mode':StrainView,'eht-mode':EHTView,'dev-mode':DevelopmentView})[mode]||LabReplay.get(mode);
   }
   const modes=new Map([...document.querySelectorAll('#observatory button[id$="-mode"]')].map(b=>[b.id,b]));
@@ -37,6 +37,7 @@ const ResearchNotebook=(()=>{
       }else if(e.mode==='grav-mode')Gravity.validate(e.run);
       else if(e.mode==='orb-mode')Orbits.validate(e.run);
       else if(e.mode==='sol-mode')Solar.validate(e.run);
+      else if(e.mode==='md-mode')MissionDesign.validate(e.run);
       else if(e.mode==='tx-mode'){
         AFSCable.check(e.run);
         if(typeof e.result!=='string'||e.result.length>2000)throw Error('Invalid TX summary.');
@@ -284,6 +285,7 @@ const ResearchNotebook=(()=>{
     if(e.mode==='grav-mode')line(GravityView.summary(e.run));
     if(e.mode==='orb-mode')line(OrbitView.summary(e.run));
     if(e.mode==='sol-mode')line(SolarView.summary(e.run));
+    if(e.mode==='md-mode')line(SolarMissionView.summary(e.run));
     if(e.mode==='lun-mode'||e.mode==='rf-mode'||e.mode==='hil-mode'||e.mode==='tx-mode')line(e.result);
     if(e.mode==='dev-mode'){
       const a=Development.analyze(e.run);
