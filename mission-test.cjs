@@ -198,4 +198,41 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
  assert(D.verify(direct).every(v=>v.errorKm<1&&v.dv>0));
  console.log('Uranus staging, power limits, Earth returns and capture mass passed.');
 }
+{
+ const S=require('./dist/sep'),run=S.rank(p),b=run.best;
+ assert.equal(run.paths.length,81);assert.equal(run.rows.length,4374);
+ assert.equal(run.rows.filter(x=>x.pass).length,28);
+ assert.equal(b.engine,'PPS5000');assert.equal(b.wing,'ROSA');
+ assert.equal(m.iso(b.start),'2028-03-01');assert.equal(m.iso(b.end),'2044-10-08');
+ near(b.stack,9076.73,.1);near(b.margin,242.76,.1);near(b.power,37.839,.01);
+ assert.equal(b.active,5);assert.equal(b.installed,6);
+ assert(S.verify(run).every(q=>q.errorKm<1&&q.earthKm>500&&q.jupiterKm>=1e5));
+ for(const x of run.rows.filter(q=>q.pass)){
+  const r=run.paths[x.index].r,e=S.engines.find(k=>k.name===x.engine);
+  near(x.stack,x.arrival+x.dry+x.xe,1e-6);
+  near(x.dry,x.strings+x.array+x.tanks+x.baseKg+x.growthKg,1e-6);
+  near(x.arrival*Math.exp(-r.capture/(p.scIsp*.00980665)),6000,1e-6);
+  near(Math.log(x.stack/(x.stack-x.xe))*e.isp*.00980665,r.dv,1e-6);
+  near(x.array*x.density/1000,x.rating,1e-6);
+  assert(x.margin>=0&&x.power<=x.rating&&x.peak<=x.active*e.mN&&x.hours<=p.sepHours);
+  for(const radius of [r.thrustMin,r.thrustMax]){
+   const capacity=x.rating*p.sepRetain/100/radius**2-p.sepBus;
+   const demand=x.peak*(r.thrustMin/radius)**2/e.mN*e.kw/(e.ppu?1:.94);
+   assert(demand<=capacity+1e-8);
+  }
+ }
+ assert.equal(S.rank({...p,sepGrid:'original'}).best,null);
+ assert.equal(S.rank({...p,sepSizing:'pulse'}).best,null);
+ assert.equal(S.rank({...p,sepGrid:'direct'}).best,null);
+ assert.equal(S.rank({...p,sepFixed:300}).best,null);
+ assert.equal(S.rank({...p,sepEngine:'next'}).best.active,2);
+ assert.equal(S.rank({...p,sepEngine:'aeps'}).best,null);
+ assert.equal(S.rank({...p,sepEngine:'aeps',sepWing:'stretch'}).best.wing,'Target');
+ assert(!S.rank({...p,sepHours:100}).best);
+ assert.throws(()=>S.rank({...p,sepRetain:0}));
+ const legacy={...p};delete legacy.sepWing;
+ m.validate({version:1,tab:'delivery',p:legacy,times:t});
+ assert.throws(()=>m.validate({version:1,tab:'sep',p:legacy,times:t}));
+ console.log('No-kick SEP power, staging, mission recheck, array comparisons and rejection checks passed.');
+}
 console.log('Mission design, unpowered and powered turns, capture, environment, clock convergence, Monte Carlo, lunar and solar mechanics, and Voyager reconstruction passed.');

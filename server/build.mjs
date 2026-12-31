@@ -20,7 +20,9 @@ for(const filename of fs.readdirSync('dist',{recursive:true})){
     const data=JSON.parse(src.slice(i,j)),rows=Object.entries(data),values=Object.values(data).flat();
     if(JSON.stringify(data)!==src.slice(i,j)||!values.every(Number.isSafeInteger))throw Error('Unexpected MoonSamples format');
     const buf=Buffer.alloc(5*values.length);
-    values.forEach((v,k)=>buf.writeIntLE(v,5*k,5));
+    // Group each of the six position/velocity components before splitting byte planes.
+    if(values.length%6)throw Error('Incomplete state vector');
+    values.forEach((v,k)=>buf.writeIntLE(v,5*((k%6)*(values.length/6)+Math.floor(k/6)),5));
     const planes=buf.map((_,k)=>buf[5*(k%values.length)+Math.floor(k/values.length)]);
     assets['/'+name]=[types.js,gzipSync(planes,{level:9}).toString('base64'),false,
       [src.slice(0,i),rows.map(([key,v])=>[key,v.length]),src.slice(j)]];

@@ -55,23 +55,26 @@ const limits={first:[2027,2046],last:[2027,2046],c3:[1,800],maxYears:[.1,26],max
  wet:[1,1e7],dry:[0,1e7],isp:[50,10000],parking:[100,1e5],capture:[1.5,1000],flux:[.01,1e7],blackout:[0,100],
  exclusion:[0,90],range:[.1,200],exposure:[0,1e6],position:[0,1e6],speed:[0,1e5],epochError:[0,1e4],clock:[0,1e6],
  cadence:[1,8760],trials:[50,5000],seed:[1,2147483647],moonDay:[0,16500],moonHeight:[10,2e4],moonSpeed:[.1,40],heading:[-180,180],bank:[-180,180],kick:[-3,5],
- dive:[3,80],burn:[0,30],apo:[.5,30],targetAU:[1,500],shield:[1,1e7],pass:[0,3],lead:[1,72],trimMS:[-5,5],timeWeight:[0,100],timeCap:[1,20],fuelCap:[0,5100],launchCap:[1,165],payloadKg:[0,10000],busKg:[1,10000],lvMargin:[0,50],adapterKg:[0,2000],reserveMS:[0,3000],scIsp:[150,600],earthIsp:[200,500],earthDry:[0,30000],arrayKW:[0,200],thrusterKW:[0,200],ionIsp:[800,6000],ionEff:[10,90],dutyPct:[10,100],ionDry:[100,5000],loopDry:[50,3000],loopIsp:[180,470],kickDry:[0,1000]};
+ dive:[3,80],burn:[0,30],apo:[.5,30],targetAU:[1,500],shield:[1,1e7],pass:[0,3],lead:[1,72],trimMS:[-5,5],timeWeight:[0,100],timeCap:[1,20],fuelCap:[0,5100],launchCap:[1,165],payloadKg:[0,10000],busKg:[1,10000],lvMargin:[0,50],adapterKg:[0,2000],reserveMS:[0,3000],scIsp:[150,600],earthIsp:[200,500],earthDry:[0,30000],arrayKW:[0,200],thrusterKW:[0,200],ionIsp:[800,6000],ionEff:[10,90],dutyPct:[10,100],ionDry:[100,5000],loopDry:[50,3000],loopIsp:[180,470],kickDry:[0,1000],sepFixed:[0,2000],sepTank:[0,50],sepGrowth:[0,60],sepBus:[0,10],sepRetain:[30,100],sepPpu:[1,20],sepPerf:[50,100],sepHours:[100,100000],sepDensity:[50,500],sepCap:[1,150]};
 const dynamicsDefaults={arcHours:'24',fitMin:'10',band:'X',gravity:'1PN',fieldModel:'resolved',trimMS:0};
 const optimizationDefaults={timeWeight:50,launchScope:'all',timeCap:20,fuelCap:5100,launchCap:165};
 const launchDefaults={launcher:'auto',strategy:'fast',manifest:'size',payloadKg:300,busKg:900,lvMargin:10,
  adapterKg:50,reserveMS:200,scIsp:450,earthIsp:350,earthDry:4000};
+const sepDefaults={sepEngine:'all',sepWing:'published',sepRank:'lift',sepFixed:160,sepTank:12,sepGrowth:10,sepBus:.5,
+ sepRetain:85,sepPpu:5,sepPerf:100,sepHours:10000,sepSpare:'one',sepDensity:250,sepCap:50,sepSizing:'resize',sepGrid:'refined'};
 const deliveryDefaults={goalMass:'arrival',deliveryRank:'fast',assistMode:'all',useKick:'either',
  arrayKW:35,thrusterKW:20,ionIsp:2000,ionEff:55,dutyPct:90,ionDry:700,loopDry:300,loopIsp:320,kickDry:100};
-const defaults={...deliveryDefaults,...launchDefaults,...dynamicsDefaults,...optimizationDefaults,first:2027,last:2046,route:['Earth','Jupiter','Uranus'],c3:165,maxYears:20,maxBurn:0,minAltitude:500,
+const defaults={...sepDefaults,...deliveryDefaults,...launchDefaults,...dynamicsDefaults,...optimizationDefaults,first:2027,last:2046,route:['Earth','Jupiter','Uranus'],c3:165,maxYears:20,maxBurn:0,minAltitude:500,
  wet:6000,dry:900,isp:450,parking:300,capture:100,objective:'balanced',flux:20000,blackout:100,exclusion:3,range:60,exposure:500,
  position:10,speed:1,epochError:.1,clock:1,cadence:24,trials:500,seed:2031,arrival:'orbit',
  moon:'Moon',moonDay:365,moonHeight:200,moonSpeed:1.2,heading:45,bank:0,kick:0,dive:10,burn:1,apo:5.2,targetAU:30,shield:1e6,
  pass:0,lead:24,track:'Uranus'};
-const choices={goalMass:['arrival','orbit'],deliveryRank:['fast','early','margin','fuel'],assistMode:['all','chemical','solar','outer'],useKick:['either','yes','no'],launcher:['auto','fh','vc6','vc4','fhr','vc2','ng','f9a','f9r','vc0'],strategy:['fast','science','early','propellant'],manifest:['size','full'],launchScope:['all','2031','fixed'],arcHours:['6','24','48','72'],fitMin:['5','10','15','20'],band:['S','X'],gravity:['1PN','Newton'],fieldModel:['resolved','point'],objective:['balanced','payload','duration','energy','fuel'],arrival:['orbit','flyby'],moon:S.names.filter(n=>bodies[n].parent),track:['Uranus','Jupiter']};
+const choices={sepEngine:['all','pps','next','aeps'],sepWing:['published','rosa','mega','stretch','all'],sepRank:['lift','time','power','xenon'],
+ sepSpare:['one','none'],sepSizing:['resize','rated','pulse'],sepGrid:['refined','original','direct'],goalMass:['arrival','orbit'],deliveryRank:['fast','early','margin','fuel'],assistMode:['all','chemical','solar','outer'],useKick:['either','yes','no'],launcher:['auto','fh','vc6','vc4','fhr','vc2','ng','f9a','f9r','vc0'],strategy:['fast','science','early','propellant'],manifest:['size','full'],launchScope:['all','2031','fixed'],arcHours:['6','24','48','72'],fitMin:['5','10','15','20'],band:['S','X'],gravity:['1PN','Newton'],fieldModel:['resolved','point'],objective:['balanced','payload','duration','energy','fuel'],arrival:['orbit','flyby'],moon:S.names.filter(n=>bodies[n].parent),track:['Uranus','Jupiter']};
 function check(p){
  if(!p||Object.keys(p).some(k=>!Object.hasOwn(defaults,k)))throw Error('Unknown mission configuration.');
  // Studies saved before the dynamics view have no encounter controls.
- p={...deliveryDefaults,...launchDefaults,...dynamicsDefaults,...optimizationDefaults,...p};
+ p={...sepDefaults,...deliveryDefaults,...launchDefaults,...dynamicsDefaults,...optimizationDefaults,...p};
  for(const [k,[min,max]] of Object.entries(limits))if(!Number.isFinite(p[k])||p[k]<min||p[k]>max)throw Error(k+' must be between '+min+' and '+max+'.');
  for(const k of ['first','last','seed','trials','pass','lead'])if(!Number.isInteger(p[k]))throw Error('Expected whole numbers for '+k+'.');
  for(const k of Object.keys(choices))if(!choices[k].includes(p[k]))throw Error('Invalid choice for '+k+'.');
@@ -349,8 +352,9 @@ function voyager(p){
    rms:Math.sqrt(rows.reduce((s,r)=>s+r.positionError**2,0)/rows.length)};
 }
 function validate(s){
- if(s?.version!==1||!Array.isArray(s.times)||!s.p||s.times.length!==s.p.route?.length||!['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery'].includes(s.tab))throw Error('Invalid mission study.');
+ if(s?.version!==1||!Array.isArray(s.times)||!s.p||s.times.length!==s.p.route?.length||!['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep'].includes(s.tab))throw Error('Invalid mission study.');
  check(s.p);
+ if(s.tab==='sep'&&[...Object.keys(sepDefaults),'scIsp','launcher','lvMargin','adapterKg','timeCap','dutyPct'].some(k=>!Object.hasOwn(s.p,k)))throw Error('Missing SEP settings.');
  if(s.tab==='delivery'&&[...Object.keys(deliveryDefaults),'scIsp','launcher','lvMargin','adapterKg','timeCap'].some(k=>!Object.hasOwn(s.p,k)))throw Error('Missing delivery settings.');
  if(s.tab==='launch'&&([...Object.keys(launchDefaults),'launchScope','timeCap','fuelCap','launchCap'].some(k=>!Object.hasOwn(s.p,k))||
    s.flightPick!=null&&(!Number.isInteger(s.flightPick)||s.flightPick<0||s.flightPick>10000)))throw Error('Missing launch settings.');

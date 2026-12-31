@@ -46,6 +46,8 @@ const UranusDelivery=(()=>{
   // Constant inertial steering, inverse-square acceleration in km/s².
   const drive=(y,d,i)=>{
    if(!active)return;
+   const au=Math.hypot(y[i]-y[0],y[i+1]-y[1],y[i+2]-y[2])/M.AU;
+   thrustMin=Math.min(thrustMin,au);thrustMax=Math.max(thrustMax,au);
    const s=M.AU**2/((y[i]-y[0])**2+(y[i+1]-y[1])**2+(y[i+2]-y[2])**2)/(day*width);
    for(let j=0;j<3;j++)d[i+3+j]+=control[j]*s;
    d[i+7]=mag(control)*s;

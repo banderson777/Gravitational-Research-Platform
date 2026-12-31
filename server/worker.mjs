@@ -296,8 +296,8 @@ export default {
       for(const [id,length] of sizes){
         const values=data[id]=new Array(length);
         for(let i=0;i<length;i++,k++){
-          const top=bytes[k+4*n];
-          values[i]=bytes[k]+256*(bytes[k+n]+256*(bytes[k+2*n]+256*(bytes[k+3*n]+256*(top>=128?top-256:top))));
+          const j=(k%6)*(n/6)+Math.floor(k/6),top=bytes[j+4*n];
+          values[i]=bytes[j]+256*(bytes[j+n]+256*(bytes[j+2*n]+256*(bytes[j+3*n]+256*(top>=128?top-256:top))));
         }
       }
       stream=prefix+JSON.stringify(data)+suffix;

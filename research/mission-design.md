@@ -29,6 +29,49 @@ Start with **Reset to 2031 case**. Drag the view, change the zoom or play the fl
 - **Moon assists and Solar Oberth.** These are independent local design tools. Moon motion comes from the platform's existing solar system model. Closest-approach impulse and plane roll determine the parent-frame outgoing conic. The solar study starts with a circular orbit, computes braking to a transfer ellipse, adds a tangential perihelion burn and solves the outbound time to a specified radius. It does not target a planet there. Radiation, impact, ring avoidance and thermal feasibility require separate validation.
 - **Flight data.** The [Voyager 2 SPICE archive](https://naif.jpl.nasa.gov/pub/naif/VOYAGER/kernels/spk/) provides hourly reconstructed states across six days near each encounter. Propagate each state over the selected horizon using point gravity, then compare position and velocity with the reconstruction. Jupiter uses system barycenter 5, Uranus uses planet center 799. These are trajectory products. For actual radio and laser observations, a separate [LRO benchmark](lro-validation.md) compares held-out residuals against spherical, degree-180 and reconstructed orbit models. Neither benchmark validates the future Uranus flight.
 
+## Solar electric propulsion without a kick stage
+
+Open **Solar electric**. The optimizer fixes the mass **after** Uranus orbit insertion at 6,000 kg. It disallows kick stages, adds the capture propellant, and sizes a separate, disposable electric stage at Earth. The electric burn occurs early in the mission. An onboard chemical engine performs Uranus capture.
+
+**Screening result.** With the defaults, 28 of 4,374 combinations fit. These are related model samples, not independent trials or a probability of success. No original electric route passes this particular hardware model. Moving and lengthening the burn before the Earth return changes the available launch mass enough to produce candidates. All default fits use an Earth return, Jupiter and expendable Falcon Heavy. There is little room for power or thrust errors.
+
+| Best lift margin for each hardware pair | Launch | Active + spare | Array at 1 AU | Xenon | Lift left |
+|---|---|---:|---:|---:|---:|
+| PPS5000 + ROSA | 2028-03-01 | 5 + 1 | 38 kW | 1,085 kg | 243 kg |
+| NEXT-C + ROSA | 2028-03-01 | 2 + 1 | 38 kW | 207 kg | 210 kg |
+| PPS5000 + MegaFlex | 2028-02-28 | 4 + 1 | 32.5 kW | 818 kg | 67 kg |
+
+These rows use different burns. For the first option, the launch C3 is 18.71 km²/s². The 9,077 kg stack includes 867 kg of electric stage hardware after growth. Thrust from 4 April 2028 to 28 June 2029 supplies 2.160 km/s. The spacecraft passes Earth on 9 January 2030 and Jupiter on 20 January 2033 with about 2,338 and 740,824 km of modeled clearance, respectively. On 8 October 2044 the spacecraft uses 1,125 kg of propellant for a 0.758 km/s capture into the eccentric reference orbit. The 450 s capture engine, sufficient tankage, no added capture tank mass, and no maneuver reserve are optimistic assumptions.
+
+### Tests worth running
+
+* Set **Trajectory survey** to **Original electric burns**. The power-feasible example with least missing lift is short by 9.4 kg. The earlier **6,000 kg delivery** view uses generic fixed dry mass, efficiency and specific impulse. It remains available as a separate baseline.
+* Restore the refined survey. Select **NEXT-C · ROSA** to see how a high exhaust velocity reduces xenon consumption. Reset the thruster and array filters before comparing other pairs.
+* Change **Thrust kept** to 90% and **Power kept** to 80%. Four combinations still fit. Increase support hardware from 160 to 200 kg with the same reductions and none fit. Each sensitivity row in the app changes a single setting from the current inputs and reoptimizes.
+* Try **Fixed rating · full-power switching** at default settings. No reference pair passes this stricter instantaneous power test. This does not rule out partial throttling. The leading variable-thrust case needs 37.84 of 38 kW and as much as 1,489 of 1,500 mN. Measured throttle maps and a time-resolved power budget are critical before claiming feasibility.
+* AEPS has no passing reference-array pair. **Hypothetical target** allows an adjustable 250 W/kg and 50 kW ceiling by default. With that technology assumption the best AEPS case uses 44 kW and has 591 kg of lift left. No flight article is implied.
+
+### Hardware inputs and limits
+
+| Reference | Model inputs | Interpretation |
+|---|---|---|
+| [Safran PPS5000 data sheet](https://www.safran-group.com/sites/default/files/2022-11/Safran%20Spacecraft%20Propulsion%20-%20PPS5000-%20Datasheet.pdf) | 2.5–5 kW, 300 mN, 1,730 s, 12.3 kg, 15 MN·s | High-thrust proxy using the low specific impulse end of the published range. Mass includes flow control. |
+| [NASA NEXT-C system, Tables 1 and 2](https://ntrs.nasa.gov/citations/20180001491) | 0.64–7.36 kW at processor input, 235 mN, 4,220 s, 13.5 kg plus 36 kg processor | Projected endpoints and mass bounds. |
+| [NASA AEPS development overview](https://ntrs.nasa.gov/citations/20250008681) | 6–12 kW, approximately 600 mN and 2,800 s, 53 kg maximum | Development reference for a higher-power Hall thruster. |
+| [NASA large deployable array comparison](https://www.nasa.gov/wp-content/uploads/2015/03/jsheehy_propulsion_july_2016tagged_0.pdf#page=47) | ROSA 38 kW at 164 W/kg, MegaFlex 34 kW at 150 W/kg | Beginning-of-life design values. Resizing assumes constant specific power up to the reference rating. |
+
+These component values do not describe an integrated or qualified Uranus stage. In particular, maximum thrust, specific impulse and efficiency can occur at different operating points. The [APL Uranus study](https://ntrs.nasa.gov/citations/20250004387) has a different 4,000 kg post-capture requirement and trajectory. Its results do not validate this 6,000 kg survey.
+
+### Computation and reproduction
+
+Run `node research/sep-survey.cjs` with the checked-in delivery and direct data, then `node mission-test.cjs`. The script refits inertial thrust vectors for three launch dates, three burn durations and six offsets before the 2030 Earth flyby. The 54 additional solutions join 17 original electric returns and ten Jupiter-only transfers. Each of these 81 trajectories is evaluated against nine launcher curves, three thrusters and two reference array designs by default. The selected trajectory is propagated again at two step sizes. The maximum position mismatch for all 81 at publication was below 0.29 km. This measures numerical matching only.
+
+For each design, test one through six active engines and include a cold spare by default. Choose the smallest count meeting peak thrust and impulse. The expelled xenon fraction is f = 1 − exp(−Δv / exhaust speed). If S is injected mass, xenon is f S and tanks weigh 12% of that xenon by default. Solve S = arrival mass + f S + 1.10 × (tanks + arrays + engine strings + support) simultaneously with array demand. Each string includes an engine, power processing unit (PPU) and an assumed 7 kg for gimbal and integration. Hall processors use 5 kg/kW and 94% efficiency. Support covers structure, thermal management, separation, feed and distribution hardware. These estimates can materially change the result.
+
+At distance r in AU, required on-time thrust is bounded by initial wet mass times the commanded 1 AU acceleration divided by r² and the 90% duty limit. The variable-thrust approximation uses proportional input power and constant specific impulse, with duty cycling below minimum input. Available power is the rated 1 AU power times retained fraction (85%) divided by r², less the 0.5 kW bus load. Size to the smallest half-kW increment covering demand or use the fixed rating. The separate switching check uses whole engines at full input and considers each engine-count transition. Both methods bound demand conservatively with initial wet mass. The burn duration times duty is capped at an assumed 10,000 hours. The PPS5000 also has an impulse check assuming even wear. Thermal rejection, pointing, thruster life and cycling, structural modes, eclipses, actual degradation, launcher integration and schedule remain unresolved.
+
+Save the settings in the research notebook. CSV contains every launcher, trajectory and hardware combination in the chosen filters, including rejected cases and limiting conditions. JSON also includes the selected burn, source links, numerical checks and sensitivity comparisons.
+
 ## Delivering 6,000 kg
 
 In **6,000 kg delivery**, start with **Shortest flight** and all launchers. Switch **Mass target** to **6,000 kg after capture**, then try **No kick**. Recalculate after each change. The original spacecraft carries its capture fuel. Keeping 6,000 kg in orbit requires extra propellant. Neither number represents science payload alone.

@@ -22,6 +22,7 @@ const LabGuides=(()=>{
   ['Trace time and uncertainty','md-navigation','md-metrics','Compare the two accumulated clock terms. Change tracking cadence and recalculate to study the one-axis error distribution.'],
   ['Choose a fuel and time trade-off','md-optimize','md-analysis','Compare the fastest, balanced and least-fuel transfers. Select a point on the curve. Restrict launches to 2031 and recalculate to see how the available choices change.'],
   ['Test what can fly','md-launch','md-analysis','Compare direct injection and remaining lift. Try the original 6,000 kg spacecraft, then size the vehicle to your instruments. Review the departure propellant assumption before comparing launchers.'],
+  ['Compare solar electric stages','md-sep','md-analysis','Test 6,000 kg in Uranus orbit without a kick. Compare the original and refined burns. Change array power retention and watch the launch and power margins.'],
   ['Deliver the original spacecraft','md-delivery','md-analysis','Compare 6,000 kg before and after the capture burn. Disable the kick stage and change the available solar power to see which routes still qualify.'],
   ['Check a continuous transfer','md-dynamics','md-analysis','Check Jupiter clearance, then select Voyager orbits and Doppler test. Compare the free forecast with a prediction updated six hours after the encounter epoch.'],
   ['Test against flight data','md-tracking','md-analysis','Compare two-body predictions to Voyager 2 reconstructions and inspect held-out LRO tracking residuals. Save the selected case in the notebook.']);
