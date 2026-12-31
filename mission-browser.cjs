@@ -18,11 +18,33 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.waitForSelector('#rn-list summary:has-text("2031 mission")');await page.click('#rn-close');
   await click('moons');await page.selectOption('#md-moon','Ganymede');await click('apply');
   assert.match(await read('route-title'),/Jupiter/);
+  await page.click('#md-analysis button:has-text("Ganymede")');
+  assert.equal(await page.inputValue('#md-moon'),'Ganymede');
+  assert.equal(await page.inputValue('#md-moonSpeed'),'5');
+  await page.click('#md-analysis button:has-text("Enceladus")');
+  assert.equal(await page.inputValue('#md-moonHeight'),'50');
+  await page.fill('#md-bank','180');await click('apply');
+  assert.match(await read('metrics'),/1\.559/);
+  await click('hardware');assert.match(await read('metrics'),/95\.017%/);
+  await page.selectOption('#md-guardScope','insertion');await click('apply');
+  assert.match(await read('metrics'),/94\.948%/);
+  for(const type of ['json','csv']){
+   const [file]=await Promise.all([page.waitForEvent('download'),click(type)]);
+   const contents=fs.readFileSync(await file.path(),'utf8');
+   if(type==='json')assert.equal(JSON.parse(contents).results.groups.length,8);
+   else assert(contents.includes('capture_only')&&contents.split('\n').length===15);
+  }
+  await click('save');await page.fill('#rn-title','Technology study');await page.click('#rn-save');
+  await page.waitForSelector('#rn-list summary:has-text("Technology study")');await page.click('#rn-close');
+  await click('trajectory');await page.click('#rn-open');await page.click('#rn-list summary:has-text("Technology study")');
+  await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
+  await page.waitForSelector('.md-hardware');assert.equal(await page.inputValue('#md-guardScope'),'insertion');
   await click('solar');await page.fill('#md-burn','0');await click('apply');assert.match(await read('metrics'),/Bound/);
   await click('tracking');await page.selectOption('#md-track','Jupiter');await click('apply');
   assert.match(await read('analysis'),/vgr2_jup230/);assert.match(await read('analysis'),/paired/);
   await page.click('#rn-open');await page.click('#rn-list summary:has-text("2031 mission")');
-  await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
+  page.once('dialog',async dialog=>{assert.match(dialog.message(),/Replace the current draft/);await dialog.accept();});
+  await page.locator('#rn-list details:has(> summary:has-text("2031 mission"))').getByRole('button',{name:'Replay & open',exact:true}).click();
   await page.waitForSelector('#md-cadence');assert.equal(await page.inputValue('#md-cadence'),'12');
   await click('dynamics');
   assert.match(await read('analysis'),/fails the flight design screen/);
@@ -282,11 +304,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.waitForFunction(()=>document.getElementById('md-route-title').textContent.includes('Saturn'));
   assert.match(await read('analysis'),/Saturn/);
   await page.setViewportSize({width:390,height:840});
-  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle','recovery','guidance','resilience','evidence','replan','longcase']){
+  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle','recovery','guidance','resilience','evidence','replan','longcase','hardware']){
    await click(tab);if(tab==='guidance')await guided();if(tab==='resilience')await systems();if(tab==='evidence')await evidence();if(tab==='replan')await replan();if(tab==='longcase')await longcase();
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),tab+' overflow');
   }
   assert.deepEqual(errors,[]);
-  console.log('Flight search, 3D controls, seventeen studies including long outages, autonomous replanning, flight evidence and subsystem redundancy, measured throttle maps and solar electric stages, 6,000 kg delivery and launch performance, Uranus optimization, N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
+  console.log('Flight search, 3D controls, eighteen studies including hardware feasibility, ocean worlds, long outages, autonomous replanning, flight evidence and subsystem redundancy, measured throttle maps and solar electric stages, 6,000 kg delivery and launch performance, Uranus optimization, N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

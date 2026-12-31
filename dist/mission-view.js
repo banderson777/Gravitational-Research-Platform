@@ -1,7 +1,7 @@
 'use strict';
 const SolarMissionView=(()=>{
  const M=MissionDesign,$=key=>document.getElementById('md-'+key),fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d}):'—';
- const sections=['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle','recovery','guidance','resilience','evidence','replan','longcase'];
+ const sections=['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle','recovery','guidance','resilience','evidence','replan','longcase','hardware'];
  let currentPanel=0,pick=null,flightPick=null;
  const routeKeys=['origin','via','via2','target'],caseTime=[1512,2256,6054.041566501488];
  let p=structuredClone(M.defaults),tab='trajectory',selected,trace,compare,shortlist=[],stats,study,output,frame,job,dirty=false;
@@ -134,7 +134,13 @@ const SolarMissionView=(()=>{
   ['kit','Standby electronics',Object.entries({...kitLabels,auto:'Default · all five'}),true],
   ...controls.replan.filter(c=>!['planDays','planOut','replayDay','sepWing','sepDensity','sepCap','navWait','planHorizon','planDuty','planGuard','lossYear','systemTrials','mapTarget','kit'].includes(c[0]))
  ];
+ controls.hardware=[
+  ['guardScope','Protected sequence',[['all','Corrections + capture'],['insertion','Capture only'],['off','No protection']],true],
+  ['planGuard','Availability · %'],['restartSuccess','Restart · %'],
+  ['lossYear','Loss / year · %'],['mapTarget','Target · %']
+ ];
  const help={
+  hardware:['Technology comparison','Compare matched recovery policies after 21–28 days offline. Availability applies once per mission. Restart adds a separate chance of failing to return to service.'],
   longcase:['Long interruptions','Force one 21–28 day outage on every flight. Test reference arrays and 60%, 80% and 100% of the scaled maximum. Set aim shift to zero to keep fixed flyby targets. Protection applies only to critical chemical commands.'],
   replan:['Autonomous recovery','Recalculate the thrust vector daily. Protection is assumed availability for critical chemical commands during fleet safings. Set it to zero to remove that benefit. Outage day and length control only the replay.'],
   evidence:['Flight records','100% uses published recovery durations. The Dawn day changes only the incident tests. Annual loss is permanent. The additional fault rate applies to the five subsystem channels.'],
@@ -182,7 +188,7 @@ const SolarMissionView=(()=>{
  function clean(){dirty=false;status('');$('save').disabled=false;$('json').disabled=$('csv').disabled=$('windows').disabled=false;}
  function remember(){ $('lab').dispatchEvent(new Event('change',{bubbles:true})); }
  function options(){
-  $('route-title').textContent=tab==='longcase'?'Long outages · no kick':tab==='replan'?'Autonomous replanning · no kick':tab==='evidence'?'Flight evidence · no kick':tab==='resilience'?'Subsystems · no kick':tab==='guidance'?'N-body recovery · no kick':tab==='recovery'?'Fault recovery · no kick':tab==='throttle'?'Throttle maps · 6,000 kg in orbit':tab==='sep'?'Solar electric · 6,000 kg in orbit':tab==='delivery'?'Deliver 6,000 kg to Uranus':tab==='launch'?'Uranus launch and payload':tab==='optimize'?'Uranus transfer optimizer':tab==='dynamics'?'Earth · Jupiter · Uranus':tab==='moons'?Solar.bodies[p.moon].parent+' · '+p.moon:tab==='solar'?'Solar perihelion maneuver':tab==='tracking'?'Voyager 2 & LRO':p.route.join(' · ');
+  $('route-title').textContent=tab==='hardware'?'Hardware fit · Uranus':tab==='longcase'?'Long outages · no kick':tab==='replan'?'Autonomous replanning · no kick':tab==='evidence'?'Flight evidence · no kick':tab==='resilience'?'Subsystems · no kick':tab==='guidance'?'N-body recovery · no kick':tab==='recovery'?'Fault recovery · no kick':tab==='throttle'?'Throttle maps · 6,000 kg in orbit':tab==='sep'?'Solar electric · 6,000 kg in orbit':tab==='delivery'?'Deliver 6,000 kg to Uranus':tab==='launch'?'Uranus launch and payload':tab==='optimize'?'Uranus transfer optimizer':tab==='dynamics'?'Earth · Jupiter · Uranus':tab==='moons'?Solar.bodies[p.moon].parent+' · '+p.moon:tab==='solar'?'Solar perihelion maneuver':tab==='tracking'?'Voyager 2 & LRO':p.route.join(' · ');
   for(const k of sections)$(k).setAttribute('aria-pressed',String(k===tab));
   $('route').hidden=tab!=='trajectory';$('options').hidden=tab==='trajectory';
   $('space').hidden=!['trajectory','navigation'].includes(tab);$('shortlist').hidden=tab!=='trajectory';
@@ -345,6 +351,30 @@ const SolarMissionView=(()=>{
   if(m.rp>.5*m.soi)note('The chosen periapsis approaches or exceeds the nominal sphere of influence. Treat the turn as unreliable.',true);
   note('Estimated moon sphere of influence '+fmt(m.soi,0)+' km. Positions come from the Solar System lab. Distances use the parent center. This local study does not connect an interplanetary arrival to a specific moon encounter.');
   study=m;output=m.captured?[m]:[m.before,m.after].map((x,i)=>({stage:i?'after':'before',...x}));
+  oceanWorlds();
+ }
+ function oceanWorlds(){
+  const presets=[
+   ['Europa','Ganymede',200,5],['Europa','Europa',100,4],
+   ['Enceladus','Titan',1500,5],['Enceladus','Rhea',100,1.5],['Enceladus','Dione',100,1],['Enceladus','Tethys',100,.8],['Enceladus','Enceladus',50,.3],
+   ['Titan','Titan',1500,3]
+  ];
+  heading('Ocean worlds · compare local assists');
+  note('Each example starts at a 90° heading with no burn. Change the roll from 0° to 180° to reverse the energy exchange, or use 90° to tilt the orbit. Examples are independent and use your selected epoch.');
+  const entries=presets.map(([target,moon,moonHeight,moonSpeed])=>{
+   const q={...p,moon,moonHeight,moonSpeed,heading:90,kick:0,bank:0};
+   const a=M.moon(q),b=M.moon({...q,bank:90}),c=M.moon({...q,bank:180});
+   const button=document.createElement('button');button.textContent=moon;
+   button.onclick=()=>{if(dirty)return status('Recalculate before loading another assist.');p=q;section('moons');};
+   const row={target,moon,height_km:moonHeight,v_inf_kms:moonSpeed,turn_deg:a.turn,delta_energy_0:a.after.energy-a.before.energy,
+    delta_energy_180:c.after.energy-c.before.energy,tilt_90_deg:b.after.inclination};
+   return {row,button};
+  });
+  table(['Mission','Try assist','Height · km','v∞ · km/s','Turn','ΔE · 0°','ΔE · 180°','Tilt · 90°'],entries.map(({row:r,button})=>[r.target,button,r.height_km,r.v_inf_kms,fmt(r.turn_deg)+'°',fmt(r.delta_energy_0,3),fmt(r.delta_energy_180,3),fmt(r.tilt_90_deg,2)+'°']));
+  study.examples=entries.map(x=>x.row);
+  note('ΔE is the specific energy change around Jupiter or Saturn in km²/s². Titan passes apply to Saturn orbiters. A rotorcraft arriving directly would enter the atmosphere. No atmospheric, ring, plume or radiation constraints are solved here.');
+  add(analysis,'button','Export assist examples').onclick=()=>{if(!dirty)csv(study.examples,'moon-assists');};
+  add(analysis,'a','Europa, Enceladus and Titan · mission designs and references').href='https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/ocean-worlds.md';
  }
  function solar(){
   const m=M.oberth(p);
@@ -739,6 +769,32 @@ const SolarMissionView=(()=>{
   const cases=add(analysis,'details');add(cases,'summary','Historical interruption replays');
   table(['Incident','Lost hours','Extra days used','Outcome'],e.replays.map(x=>[x.label,fmt(x.recordHours,1),x.extraDays??'—',x.reason||'Pass']),cases);
   add(analysis,'a','Methods, both validation samples and assumptions').href='https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/mission-design.md#autonomous-replanning';
+ }
+ function hardware(){
+  const a=HardwareStudy.evaluate(p,HardwareRecord),pct=x=>fmt(x*100,3)+'%';
+  const minimum=x=>x==null?'Unreachable':fmt(Math.ceil(x*1e5)/1000,3)+'%';
+  const url='https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/mission-design.md#hardware-feasibility';
+  const d=a.design;
+  study={...a,reference:url};
+  output=a.screen.map(x=>({array:x.name,basis:x.basis,kW:x.kw,kg:x.kg,specific_W_kg:x.kw*1000/x.kg,
+   status:x.design?'Screened':'No fit',trials:x.n,rate:x.rate,full_protection:x.protected,capture_only:x.captureOnly,no_protection:x.unprotected,stress_passes:x.design?.stress,launch:x.design?.launch}));
+  metrics([['60 kW delivery',pct(a.rate)],['Weakest lower bound',pct(a.low)],['Min. protection',minimum(a.confidenceGuard)],['Min. restart',minimum(a.confidenceRestart)]]);
+  add(analysis,'h3','60 kW at 164 W/kg · '+(a.passed?'clears':'misses')+' '+p.mapTarget+'% in simulation','md-hardware');
+  note('Hardware readiness is unproven. The 6,000 kg no-kick design assumes a 365.9 kg array and leaves '+fmt(d.margin,2)+' kg of modeled launch margin. The Gateway deployment test supports the power class. Its announcement does not specify this mass.',true);
+  note('The two minimum probabilities vary one input at a time and require all eight lower bounds to pass. Restart is an additional independent chance of resuming the mission after the long outage. At 100% only the existing engine and spacecraft faults apply.');
+  heading('Which commands need protection?');
+  table(['Sequence available','Average delivery','Weakest lower bound'],[['off','No protection'],['insertion','Capture only'],['all','Corrections + capture']].map(([guardScope,label])=>{
+   const x=HardwareStudy.evaluate({...p,guardScope},HardwareRecord);return [label,pct(x.rate),pct(x.low)];
+  }));
+  note('Juno planned automatic restart during insertion. Deep Space 1 tested planning and fault recovery. Neither establishes a success probability for this vehicle. Change the availability and recalculate to test the assumption.');
+  table(['Outage','Delivery','Lower bound','Min. protection','Min. restart'],a.groups.map(r=>[r.days+' d',pct(r.rate),pct(r.low),minimum(r.confidenceGuard),minimum(r.confidenceRestart)]));
+  note('524,288 independent confirmation flights. The same histories test all three responses. One-sided exact limits share a 5% error budget over 24 endpoints. The limits cover simulation sampling uncertainty only.');
+  add(analysis,'button','Export duration results').onclick=()=>{if(!dirty)csv(a.groups,'hardware-durations');};
+  heading('Array screen · 8,192 flights per feasible design');
+  note('Catalog rows sum supplier wing ratings. Opal layouts assume no extra mounting mass. Scaled rows vary assumed specific power at 60 kW. No fit means no nominal solution in this search. These point estimates are separate from confirmation.');
+  table(['Array','Basis','kW','kg','W/kg','Delivery','Stress / 40'],a.screen.map(x=>[x.name,x.basis,fmt(x.kw,1),fmt(x.kg,1),fmt(x.kw*1000/x.kg,1),x.design?pct(x.rate):'No fit',x.design?.stress??'—']));
+  note('Recalculation reweights archived paired flights. For a new trajectory simulation, choose 21–28 days and set Single scaled array, power and W/kg. That study models full command protection and has no extra restart loss.');
+  add(analysis,'a','Hardware sources, assumptions and reproduction steps').href=url;
  }
  function longPanel(a,pct,mass){
   const d=a.design,x=a.comparison,mode=d.adaptive?'Adaptive':'Fixed',other=d.adaptive?'Fixed':'Adaptive';
@@ -1140,11 +1196,12 @@ const SolarMissionView=(()=>{
  function render(){
   guidanceToken++;
   options();analysis.replaceChildren();$('metrics').replaceChildren();
-  ({trajectory,navigation,moons,solar,tracking,dynamics,optimize,launch,delivery,sep,throttle,recovery,guidance,resilience:()=>guidance(true),evidence:()=>guidance(true),longcase:()=>guidance(true),replan:()=>guidance(true)})[tab]();
+  ({trajectory,navigation,moons,hardware,solar,tracking,dynamics,optimize,launch,delivery,sep,throttle,recovery,guidance,resilience:()=>guidance(true),evidence:()=>guidance(true),longcase:()=>guidance(true),replan:()=>guidance(true)})[tab]();
   if(!$('space').hidden)draw();
  }
  function summary(s){
   const a=M.evaluate(s.p,s.times),q=s.p;
+  if(s.tab==='hardware')return 'Hardware · '+q.guardScope+' · '+fmt(q.planGuard,2)+'% sequence · '+fmt(q.restartSuccess,3)+'% restart';
   if(s.tab==='longcase')return '21–28 day outages · '+q.systemTrials+' flights'+(Number.isFinite(s.systemLow)?' · '+fmt(100*s.systemLow,3)+'% pooled lower bound':'');
   if(s.tab==='replan')return 'Replanning · up to '+q.planDays+' days · '+fmt(q.planGuard,1)+'% protection'+(Number.isFinite(s.systemLow)?' · '+fmt(100*s.systemLow,3)+'% lower bound':'');
   if(s.tab==='evidence')return 'Flight evidence · '+FlightRisk.models[q.recordModel]+(Number.isFinite(s.systemLow)?' · '+fmt(100*s.systemLow,3)+'% lower bound':'');

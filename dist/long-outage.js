@@ -171,6 +171,6 @@ const LongOutage=(()=>{
    example:i=>Z.trial(c,test[i],true)};
  }
  function run(p){const g=solve(p);let r;do{r=g.next();}while(!r.done);return r.value;}
- return {draws,configure,schedule,solve,run};
+ return {draws,configure,schedule,optimize,solve,run};
 })();
 if(typeof module==='object')module.exports=LongOutage;

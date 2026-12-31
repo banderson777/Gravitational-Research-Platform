@@ -29,6 +29,58 @@ Start with **Reset to 2031 case**. Drag the view, change the zoom or play the fl
 - **Moon assists and Solar Oberth.** These are independent local design tools. Moon motion comes from the platform's existing solar system model. Closest-approach impulse and plane roll determine the parent-frame outgoing conic. The solar study starts with a circular orbit, computes braking to a transfer ellipse, adds a tangential perihelion burn and solves the outbound time to a specified radius. It does not target a planet there. Radiation, impact, ring avoidance and thermal feasibility require separate validation.
 - **Flight data.** The [Voyager 2 SPICE archive](https://naif.jpl.nasa.gov/pub/naif/VOYAGER/kernels/spk/) provides hourly reconstructed states across six days near each encounter. Propagate each state over the selected horizon using point gravity, then compare position and velocity with the reconstruction. Jupiter uses system barycenter 5, Uranus uses planet center 799. These are trajectory products. For actual radio and laser observations, a separate [LRO benchmark](lro-validation.md) compares held-out residuals against spherical, degree-180 and reconstructed orbit models. Neither benchmark validates the future Uranus flight.
 
+## Hardware feasibility
+
+**Published hardware evidence does not establish 95% delivery reliability.** A modeled design narrowly clears it. The strongest constraint is demonstrating, together, sufficient installed array power per unit mass, autonomous response through a multiweek interruption and dependable critical burns. A flight-proven component by itself cannot certify the combined system.
+
+Open [Solar System Mission Design → Hardware fit](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/?v=109#lab/mission). Compare the three protection choices, then try 99.9% for the additional restart probability and recalculate. CSV exports the array comparison and a separate button exports duration results. JSON includes the archived counts and selected parameters. Notebook entries restore the adjustable study.
+
+### What has actually been demonstrated?
+
+- The [Redwire ROSA data sheet](https://rdw.com/wp-content/uploads/2023/06/redwire-roll-out-solar-array-flysheet.pdf) lists beginning-of-life power and mass by wing. The [manufacturer's Gateway announcement](https://rdw.com/newsroom/redwire-successfully-deploys-the-most-powerful-roll-out-solar-arrays-ever-built-prepares-for-major-delivery-in-fourth-quarter/) reports a deployment test of one wing for a 60 kW pair. It does not establish a complete 365.9 kg, 60 kW assembly. We have no verified combined power, mass and lifetime for that configuration. The [2016 NASA technology comparison](https://www.nasa.gov/wp-content/uploads/2015/03/jsheehy_propulsion_july_2016tagged_0.pdf#page=47) supplies separate 34 and 38 kW study cases. The specific power of one design cannot be assumed to carry over to the larger pair.
+- [Juno's insertion design](https://www.jpl.nasa.gov/news/press_kits/juno/overview/) included fast reboot and resumption of a critical sequence. [Deep Space 1 Remote Agent](https://www.jpl.nasa.gov/news/remote-agent-experiment-meets-all-objectives/) tested onboard planning and simulated faults, and encountered a software issue. [Dawn's recovery](https://www.jpl.nasa.gov/news/dawn-operating-normally-after-safe-mode-triggered/) illustrates propulsion reconfiguration with ground participation. [Starling](https://www.nasa.gov/centers-and-facilities/ames/what-is-nasas-distributed-spacecraft-autonomy/) demonstrates automated coordination in a different environment. None of these reports provides the applicable exposure and success counts for the assumed 99.5% critical-command availability on a 16.6-year Uranus mission.
+
+### Array comparison
+
+Each feasible case gets its own trajectory and propulsion search with 18 or 36 kg of trim and the long-interruption settings below. All carry the same 6,000 kg net requirement, no kick stage, launch and gravity-assist checks and electronics. Charge array power divided by specific power before stage growth. Ten or twelve Opal wings are optimistic layouts with no extra structure beyond existing allowances. The different arrays can select different engines and trajectories. These are point estimates on 8,192 common validation histories, averaged over 21–28 days. No fit means that the nominal survey rejected every combination it tested.
+
+| Array case | Power at 1 AU | Array mass | Estimated delivery |
+|---|---:|---:|---:|
+| Two Tanzanite wings | 35.2 kW | 360 kg | No fit |
+| Two SunStone wings | 56 kW | 662 kg | No fit |
+| Two Phenacite wings | 74 kW | 1,042 kg | No fit |
+| Ten Opal wings | 53 kW | 427 kg | 74.157% |
+| Twelve Opal wings | 63.6 kW | 512.4 kg | 86.313% |
+| MegaFlex reference | 34 kW | 226.7 kg | No fit |
+| ROSA reference | 38 kW | 231.7 kg | 62.880% |
+| Scaled 100 W/kg | 60 kW | 600 kg | 0.000% |
+| Scaled 120 W/kg | 60 kW | 500 kg | 84.432% |
+| Scaled 140 W/kg | 60 kW | 428.6 kg | 92.271% |
+| Scaled 150 W/kg | 60 kW | 400 kg | 94.965% |
+| Scaled 155 W/kg | 60 kW | 387.1 kg | 95.058% |
+| Scaled 160 W/kg | 60 kW | 375 kg | 95.070% |
+| Scaled 164 W/kg | 60 kW | 365.9 kg | 95.081% |
+
+155 W/kg was the first sampled value over 95% by point estimate. The screen cannot establish a sharp threshold. Only the earlier 164 W/kg design was preselected for the independent confirmation. Verify deployed mass, mounting and harness allowances, end-of-life voltage, radiation loss, thermal warp, articulation and plume interactions with a specific supplier. The array powers the early electric arc. Later encounter and capture power remains a separate design requirement.
+
+### What protection is required?
+
+The independent confirmation applies 65,536 fresh histories to each outage duration. All policies retain the same propulsion planner, switch logic, backups and hardware costs. Unprotected operation suppresses critical commands during a fleet safing. Capture-only preserves Uranus insertion. Full protection also preserves trajectory corrections. None can restore electric thrust during the shutdown or cancel a modeled subsystem or permanent loss.
+
+| Assumed protection at 99.5% availability | Average delivery | Weakest simultaneous lower limit |
+|---|---:|---:|
+| None | 94.135% | 93.978% |
+| Insertion only | 95.016% | 94.948% |
+| Corrections and insertion | 95.068% | 95.017% |
+
+With other defaults fixed, keeping every lower limit at 95% requires approximately **97.851%** availability of the full critical sequence if there is no additional restart loss. Separately, at 99.5% sequence availability, any independent extra restart gate must succeed at least **99.983%** of the time, rounding requirements upward. A 99.9% restart probability reduces mean delivery to 94.973%. Baseline engine wear, switches and start failures are already sampled. The extra restart factor represents an independent failure to resume once per mission. Do not apply it twice to the same underlying fault.
+
+**Reproduction.** Run `node research/hardware-benchmark.cjs` from the repository root for JSON matching the object in [hardware-record.js](../dist/hardware-record.js). The script runs up to eight parallel workers. The screen uses seed 210002031. Confirmation seeds run from 400002031 through 470002031 in increments of 10 million. Validation is independent of the search, prior benchmark and stress grid. The stored selected counts are the discrete 99.5% availability replays. The display instead integrates over the independent sequence draw to avoid seed noise when changing availability.
+
+For a given duration let U be conditional pass frequency without protection, V with the selected policy always available, A its mission-wide availability and S the additional restart factor. Delivery is annual survival raised to flight years times S × [(1 − A) U + A V]. The default annual survival is 0.997. Use the same formula with exact one-sided binomial lower bounds for U and V, each at tail probability 0.05 / 24 for three policies across eight durations. The union bound allows common fault histories across policies. Invert the mixture for A or S separately, taking the most demanding duration. This is a conservative **sampling** bound conditional on fixed model assumptions. The earlier long-interruption study uses different draws and eight limits.
+
+**Next hardware test.** On a flight-like controller and propulsion emulator, interrupt power for 21–28 days at several burn phases. Inject clock drift, stale ephemerides, failed starts, partial uploads and corrupted checkpoints. Verify orbit reacquisition, burn authorization, single execution after reboot, fuel accounting and timely capture. Exercise common-mode resets and power loss on both control paths. Record every attempt and its exposure conditions. The simulation cannot substitute for these measurements.
+
 ## Long interruptions
 
 **The selected no-kick design just clears the 95% delivery threshold in this model.** The independent confirmation covered 524,288 simulated flights with one forced electric propulsion outage each. Modeled delivery averaged **95.062%**. The lowest simultaneous lower bound was **95.007%** for a 28-day outage. Removing the assumed protection for critical chemical commands reduced the average to **94.157%**. These margins are much smaller than plausible modeling errors.

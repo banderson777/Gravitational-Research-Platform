@@ -73,7 +73,7 @@ const Resilience=(()=>{
    const stops=z.windows.map(([a,b])=>[Math.max(0,24*(a-d.track.burn)),24*(b-d.track.burn)]).filter(([a,b])=>b>a&&a<d.track.days.length*24);
    const blackout=t=>z.windows.some(([a,b],i)=>{
     if(t<a||t>=b)return false;
-    if(shield&&i>=localWindows){rescued=true;return false;}
+    if(shield&&!model.captureOnly&&i>=localWindows){rescued=true;return false;}
     return true;
    });
    flight=G.fly(z.windows.length?{...model,stops,blackout}:model,ref,v,policy,inspect);

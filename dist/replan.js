@@ -104,12 +104,12 @@ const Replan=(()=>{
    if(!sim.failure&&trial.xe>=sim.used*(1+p.mapXe/100))d={...trial,sim};
   }
   const config=extend(d,path,p,cache);
-  function protect(key){
+  function protect(key,events,settings=p){
    // One mission-wide availability draw for critical chemical commands.
    // It cannot restore electric thrust or bypass a modeled channel loss.
    let v=(key^0xe17a392b)>>>0;
    v=Math.imul(v^v>>>16,0x7feb352d);v=Math.imul(v^v>>>15,0x846ca68b);
-   return kit.count>=2&&p.autonomy==='on'&&((v^v>>>16)>>>0)/4294967296<p.planGuard/100;
+   return kit.count>=2&&p.autonomy==='on'&&((v^v>>>16)>>>0)/4294967296<settings.planGuard/100;
   }
   return {...config,controls:{planner,protect}};
  }

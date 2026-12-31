@@ -483,4 +483,39 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
  assert(!L.run({...p,launcher:'f9r',longPower:'fixed',longAim:0}).d);
  console.log('Long-outage sampling, power sizing, thrust limits and flyby targeting passed.');
 }
+{
+ const H=require('./dist/hardware-study'),r=require('./dist/hardware-record');
+ const a=H.evaluate(p,r);
+ assert(a.passed&&a.screen.length===14&&a.groups.length===8);
+ near(a.rate,.95067851373,1e-9);near(a.low,.95016948086,1e-9);
+ assert(a.groups.every(x=>x.n===65536&&x.low<=x.rate));
+ assert(a.guard<a.confidenceGuard&&a.restart<a.confidenceRestart);
+ assert(!H.evaluate({...p,restartSuccess:99.9},r).passed);
+ assert(!H.evaluate({...p,guardScope:'insertion'},r).passed);
+ assert(!H.evaluate({...p,planGuard:0},r).passed);
+ near(H.evaluate({...p,guardScope:'off'},r).rate,H.evaluate({...p,planGuard:0},r).rate,1e-12);
+ assert(!a.screen.find(x=>x.id==='sun').design);
+ assert(a.screen.find(x=>x.id==='w150').rate<.95);
+ assert(a.screen.find(x=>x.id==='w155').rate>.95);
+ function finish(g){let z;do{z=g.next();}while(!z.done);return z.value;}
+ const c=finish(H.select(H.arrays.at(-1)));
+ assert.deepEqual(H.describe(c),a.design);
+ const first=finish(H.sample(c,256,210000000,null,true,0));
+ const second=finish(H.sample(c,256,210000000,null,true,100));
+ assert.equal(first.totals.selected,first.totals.off);
+ assert.equal(second.totals.selected,second.totals.all);
+ assert(second.rows.every(x=>x.ready&&x.days>=21&&x.days<=28));
+ assert(first.rows.every((x,i)=>!x.ready&&x.start_day===second.rows[i].start_day));
+ const old={...p};delete old.guardScope;delete old.restartSuccess;
+ m.validate({version:1,tab:'longcase',p:old,times:t});
+ assert.throws(()=>m.validate({version:1,tab:'hardware',p:old,times:t}));
+ assert.throws(()=>m.check({...p,restartSuccess:101}));
+ for(const [moon,moonHeight,moonSpeed] of [['Europa',100,4],['Titan',1500,3],['Enceladus',50,.3]]){
+  const v={...p,moon,moonHeight,moonSpeed,heading:90,kick:0};
+  const left=m.moon({...v,bank:0}),right=m.moon({...v,bank:180});
+  assert(left.after.energy<left.before.energy&&right.after.energy>right.before.energy);
+  near(left.out,moonSpeed,1e-10);
+ }
+ console.log('Array evidence, matched protection policies, confidence limits and ocean world turns passed.');
+}
 console.log('Mission design, unpowered and powered turns, capture, environment, clock convergence, Monte Carlo, lunar and solar mechanics, and Voyager reconstruction passed.');

@@ -22,6 +22,8 @@ const LabGuides=(()=>{
   ['Trace time and uncertainty','md-navigation','md-metrics','Compare the two accumulated clock terms. Change tracking cadence and recalculate to study the one-axis error distribution.'],
   ['Choose a fuel and time trade-off','md-optimize','md-analysis','Compare the fastest, balanced and least-fuel transfers. Select a point on the curve. Restrict launches to 2031 and recalculate to see how the available choices change.'],
   ['Test what can fly','md-launch','md-analysis','Compare direct injection and remaining lift. Try the original 6,000 kg spacecraft, then size the vehicle to your instruments. Review the departure propellant assumption before comparing launchers.'],
+  ['Compare ocean worlds','md-moons','md-analysis','Select Ganymede, Titan or Enceladus in the assist examples and change the roll to compare tilt and energy.'],
+  ['Check hardware feasibility','md-hardware','md-analysis','Compare capture alone with full protection. Try a 99.9% restart and inspect the lowest bound.'],
   ['Force 21–28 days offline','md-longcase','md-analysis','Compare the pooled lower bound with the eight duration rows. Inspect a 28-day flight, then compare reference arrays alone.'],
   ['Replan after a long outage','md-replan','md-analysis','Compare the original cutoff with electric recovery alone. Set critical protection to zero and inspect a two-week interruption before changing the available recovery days.'],
   ['Compare flight evidence','md-evidence','md-analysis','Compare fleet safings with Dawn controller incidents. Inspect the Deep Space 1 and DART replays, then change the recovery duration scale.'],
