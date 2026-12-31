@@ -33,7 +33,7 @@ const UranusDesign=(()=>{
   const center=states.reduce((a,b,i)=>add(a,mul(b,gm[i]/sum)),Array(6).fill(0));
   return states.map(s=>sub(s,center));
  }
- function propagate(times,state,scale=.5,pn=true,save=false,aim=null,electric=null){
+ function propagate(times,state,scale=.5,pn=true,save=false,aim=null,electric=null,observe=null){
   const [start,peri,end]=times,initial=system(peri),path=[];
   let minRadius=mag(xyz(state)),radial=0;
   // Bound steps at both interfaces and check distance on every accepted step.
@@ -54,7 +54,8 @@ const UranusDesign=(()=>{
     for(let j=0;j<3;j++)d[k+3+j]+=a*n[j];
     d[k+7]=a;minAU=Math.min(minAU,Math.sqrt(r2)/M.AU);maxAU=Math.max(maxAU,Math.sqrt(r2)/M.AU);
    }:null;
-   const at=D.integration(initial,5,state,pn,scale,0,null,monitor,drive);
+   const integrate=D.integration(initial,5,state,pn,scale,0,null,monitor,drive);
+   const at=observe?integrate.observe(observe.times[i],observe.visit):integrate;
    let boundary,impulse=0;
    function sample(t){
     const q=at(t),s=q.state(10);

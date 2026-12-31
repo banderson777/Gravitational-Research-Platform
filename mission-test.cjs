@@ -311,4 +311,38 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
  assert.throws(()=>m.check({...p,recoverDays:1.25}));
  console.log('Hardware faults, recovery windows, switching, spare activation and independent reliability checks passed.');
 }
+{
+ const G=require('./dist/guidance'),R=require('./dist/recovery'),T=require('./dist/throttle');
+ const a=G.run(p),{d,kg,path,policy}=a;
+ assert(a.passed&&a.low>=.95&&a.hits===991&&a.results.length===1024);
+ assert.equal(a.checks[0].hits,69);assert.deepEqual(a.failures,{Spacecraft:33});
+ assert.equal(kg,36);assert.equal(policy,'long');assert(d.margin>6&&d.margin<7);
+ near((d.arrival-kg)*Math.exp(-path.r.capture/(p.scIsp*.00980665)),6000,1e-6);
+ for(const r of a.results.filter(x=>!x.reason)){
+  assert(r.usedKg<=kg&&r.xenonLeft>=-1e-6&&r.finalKg>=6000-1e-6);
+  assert(r.jupiterKm>=1e5&&r.jMiss<=p.navJup&&r.uMiss<=p.navUra&&Math.abs(r.rpError)<=p.navUra);
+ }
+ const trip=a.example(-1);
+ assert(!trip.reason&&trip.interruptions===1&&trip.peakKm>9000&&trip.burns[0].target==='Burn recovery');
+ assert.equal(trip.burns.filter(b=>b.target==='Jupiter'&&b.executed).length,3);
+ near(trip.usedKg,trip.burns.reduce((sum,b)=>sum+b.fuel_kg,0),1e-9);
+ near(trip.jMiss,a.refined.jMiss,.001);near(trip.usedKg,a.refined.usedKg,.001);
+ near(a.example(10).usedKg,a.results[10].usedKg,1e-9);
+ const sets=T.run(p,true,kg).engines.find(e=>e.id===d.id).sets;
+ const ref=G.reference(d,path),env={loss:0,decay:0,thrust:1,load:1,outage:0};
+ const v={key:7,env,times:[],bus:100,wear:Array(7).fill(100)};
+ const ideal={...p,navPos:0,navVel:0,navExec:0,switchMin:0};
+ const clean=G.fly(R.prepare(ideal,d,sets),ref,v,policy);
+ assert(!clean.reason);near(clean.usedKg,0,1e-6);near(clean.jMiss,0,1e-5);
+ const empty=G.fly(R.prepare({...p,navFuel:0},{...d,arrival:d.arrival-kg},sets),ref,{...v,times:[240]},policy);
+ assert.equal(empty.reason,'Correction fuel');assert.equal(empty.usedKg,0);
+ assert.equal(G.run({...p,timeCap:1,navPlan:'off'}).candidates.length,0);
+ const direct=T.run({...p,sepGrid:'direct'},true),first=direct.rows[0];
+ assert(G.reference(first,direct.paths[first.index]).direct);
+ const prior={...p};delete prior.navPlan;
+ m.validate({version:1,tab:'recovery',p:prior,times:t});
+ assert.throws(()=>m.validate({version:1,tab:'guidance',p:prior,times:t}));
+ assert.throws(()=>m.check({...p,navWait:1.5}));
+ console.log('N-body recovery, navigation feedback, fuel conservation, Jupiter targeting and held-out flights passed.');
+}
 console.log('Mission design, unpowered and powered turns, capture, environment, clock convergence, Monte Carlo, lunar and solar mechanics, and Voyager reconstruction passed.');

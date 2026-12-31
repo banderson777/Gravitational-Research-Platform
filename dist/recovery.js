@@ -43,11 +43,11 @@ const RecoveryStudy=(()=>{
   let spare=units[d.active],ready=Infinity,lossAt=bus?draw.bus/bus*365.25:Infinity;
   const outage=forced?p.eventHours:p.faultHours;
   const times=forced?(outage?[24*(Math.min(p.eventDay,days.length)-1)]:[]):draw.times;
-  let mass=d.stack,delivered=0,lag=0,switches=0,failures=0,spares=0,interrupted=0;
+  let trim=0,mass=d.stack,delivered=0,lag=0,switches=0,failures=0,spares=0,interrupted=0;
   let lostHours=0,gap=0,worst=0,firstGap=0,last='',offUntil=0,next=0,trip=false;
   function finish(reason,day){
    return {reason,day,switches,failures,spares,interrupted,lostHours,lag,worst,firstGap,
-    remaining:d.xe-(d.stack-mass),maxHours:Math.max(...units.map(u=>u.h)),units:trace?units:undefined,events:trace?events:undefined};
+    remaining:d.xe-(d.stack-mass-trim),maxHours:Math.max(...units.map(u=>u.h)),units:trace?units:undefined,events:trace?events:undefined};
   }
   function fail(j,i,why,when){
    const unit=live.splice(j,1)[0];failures++;
@@ -108,7 +108,7 @@ const RecoveryStudy=(()=>{
     }
     on=Math.max(0,on);
     const used=flow*on;
-    if(d.stack-mass+used>d.xe+eps)return finish('Xenon',i+1);
+    if(d.stack-mass-trim+used>d.xe+eps)return finish('Xenon',i+1);
     actual=-ve*Math.log1p(-used/mass);mass-=used;delivered+=actual;
     for(let j=cmd.n-1;j>=0;j--){
      const u=live[j];u.h+=on;u.imp+=on*.0000036*cmd.forces[j]*thrust;
@@ -121,14 +121,20 @@ const RecoveryStudy=(()=>{
    lag+=gap*86.4;worst=Math.max(worst,gap);
    if(trace)trace.push({day:i+1,date:M.iso(track.burn+i),outage_h:off,online:live.length,
     points:cmd?.ids||'',on_h:on,required_m_s:day.dv,delivered_m_s:actual,gap_m_s:gap,
-    drift_km:lag,remaining_xe_kg:d.xe-(d.stack-mass),power_kw:available});
+    drift_km:lag,remaining_xe_kg:d.xe-(d.stack-mass-trim),power_kw:available});
    if(!live.length&&!spare)return finish('No engines',i+1);
+   if(model.correct){
+    const kg=model.correct(i,actual-day.dv,gap,off,mass);
+    if(!Number.isFinite(kg))return finish('Correction fuel',i+1);
+    mass-=kg;trim+=kg;
+    continue;
+   }
    // Curved direct thrust cannot be made up later in the same direction.
    const deadline=i-(d.direct?0:p.recoverDays);
    if(deadline>=0&&delivered+eps<cum[deadline])return finish('Deadline',i+1);
    if(lag>p.lagKm+eps)return finish('Drift',i+1);
   }
-  if(gap>eps)return finish('Burn end',days.length);
+  if(!model.correct&&gap>eps)return finish('Burn end',days.length);
   if(lossAt<track.end-track.start)return finish('Spacecraft',Math.ceil(lossAt-(track.burn-track.start)));
   return finish(null,days.length);
  }

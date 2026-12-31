@@ -83,6 +83,15 @@ function integration(system,body,relative,pn,scale=1,initial=0,local=null,monito
    }
    return {state,relative:minus(state(probe),center),clock:y[6*probe+6],impulse:drive?y[N-1]:0};
  }
+ at.observe=(epochs,visit)=>{
+   let k=0;
+   return time=>{
+    while(k<epochs.length&&(time>=t?epochs[k]>=t&&epochs[k]<=time:epochs[k]<=t&&epochs[k]>=time)){
+     const epoch=epochs[k++];at(epoch);visit(epoch,y,probe,mass);
+    }
+    return at(time);
+   };
+ };
  at.impulse=dv=>{for(let k=0;k<3;k++)y[probe*6+3+k]+=dv[k];};
  return at;
 }

@@ -62,6 +62,9 @@
 #md-lab .md-sep>div>div>div{height:7px}
 #md-lab .md-tabs button{padding-inline:6px}
 #md-lab .md-tabs{column-gap:1px}
+@media(min-width:1000px){#md-lab .md-tabs{display:grid;grid-template-columns:repeat(7,1fr)}}
+#md-lab .md-guided{margin:14px 0;padding:14px;border:1px solid var(--edge);border-radius:10px;background:#081422}
+#md-lab .md-guided strong{color:var(--mint)}
 @media(min-width:1050px){#md-lab .md-tabs button{font-size:.8rem;padding-inline:4px}}
 #md-lab .md-recover{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:12px 0}
 #md-lab .md-recover input{width:88px}

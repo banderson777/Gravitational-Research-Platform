@@ -175,6 +175,24 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
   await page.waitForSelector('.md-incident');assert.equal(await page.inputValue('#md-faultHours'),'12');
   assert.match(await read('metrics'),/55\.18%/);
+  const guided=()=>page.waitForSelector('.md-guided',{timeout:60000});
+  await click('guidance');await guided();
+  assert.match(await read('metrics'),/95\.51%/);assert.match(await read('analysis'),/Jupiter miss 0\.64 km/);
+  for(const type of ['json','csv']){
+   const [file]=await Promise.all([page.waitForEvent('download'),click(type)]);
+   const contents=fs.readFileSync(await file.path(),'utf8');
+   if(type==='json'){
+    const d=JSON.parse(contents);
+    assert.equal(d.run.tab,'guidance');assert.equal(d.results.hits,991);
+    assert.equal(d.results.incident.burns.filter(b=>b.target==='Jupiter').length,3);
+   }else assert(contents.includes('jMiss')&&contents.split('\n').length===1025);
+  }
+  await click('save');await page.fill('#rn-title','Guidance study');await page.click('#rn-save');
+  await page.waitForSelector('#rn-list summary:has-text("Guidance study")');await page.click('#rn-close');
+  await click('trajectory');await page.click('#rn-open');await page.click('#rn-list summary:has-text("Guidance study")');
+  await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
+  await guided();assert.equal(await page.inputValue('#md-navFuel'),'36');
+  assert.match(await read('metrics'),/96\.78%/);
   await click('trajectory');await click('run');
   await page.waitForSelector('#md-list tr:nth-child(3)');
   assert.match(await read('count'),/legs tested/);
@@ -186,11 +204,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.waitForFunction(()=>document.getElementById('md-route-title').textContent.includes('Saturn'));
   assert.match(await read('analysis'),/Saturn/);
   await page.setViewportSize({width:390,height:840});
-  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle','recovery']){
-   await click(tab);
+  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle','recovery','guidance']){
+   await click(tab);if(tab==='guidance')await guided();
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),tab+' overflow');
   }
   assert.deepEqual(errors,[]);
-  console.log('Flight search, 3D controls, twelve studies including fault recovery, measured throttle maps and solar electric stages, 6,000 kg delivery and launch performance, Uranus optimization, N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
+  console.log('Flight search, 3D controls, thirteen studies including closed-loop recovery, measured throttle maps and solar electric stages, 6,000 kg delivery and launch performance, Uranus optimization, N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

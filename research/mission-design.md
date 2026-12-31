@@ -29,6 +29,57 @@ Start with **Reset to 2031 case**. Drag the view, change the zoom or play the fl
 - **Moon assists and Solar Oberth.** These are independent local design tools. Moon motion comes from the platform's existing solar system model. Closest-approach impulse and plane roll determine the parent-frame outgoing conic. The solar study starts with a circular orbit, computes braking to a transfer ellipse, adds a tangential perihelion burn and solves the outbound time to a specified radius. It does not target a planet there. Radiation, impact, ring avoidance and thermal feasibility require separate validation.
 - **Flight data.** The [Voyager 2 SPICE archive](https://naif.jpl.nasa.gov/pub/naif/VOYAGER/kernels/spk/) provides hourly reconstructed states across six days near each encounter. Propagate each state over the selected horizon using point gravity, then compare position and velocity with the reconstruction. Jupiter uses system barycenter 5, Uranus uses planet center 799. These are trajectory products. For actual radio and laser observations, a separate [LRO benchmark](lro-validation.md) compares held-out residuals against spherical, degree-180 and reconstructed orbit models. Neither benchmark validates the future Uranus flight.
 
+## Closed-loop recovery
+
+Open **N-body recovery** in the [mission laboratory](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#lab/mission). The question is whether a no-kick solar electric vehicle with a separate supply of chemical maneuver fuel can still deliver 6,000 kg after Uranus capture. The default design clears the 95% statistical screen under the assumed faults. **This is a conditional simulation result.** A change in one annual failure rate reverses the conclusion.
+
+### Run the study
+
+1. Reset the case under **Flight design**, then select **N-body recovery**. Leave **Optimize fuel and timing** selected. The search uses the transfer library and can move the launch away from 2031. Expand **Faults, propulsion and launch** to inspect inherited settings.
+2. Read the lower bound alongside the success rate. Compare the selected design with corrections disabled and with different tracking errors. These paired runs keep the same stage, fuel loads and fault draws. The earlier **Fault recovery** tab instead tests an accumulated drift limit and a thrust deadline, so its results answer a different question.
+3. Inspect the 96-hour outage starting on burn day 150. The plot shows the position error during electric propulsion. The table reports position error **at the time of each maneuver** and the attempted impulse and propellant. A blocked command leaves the fuel aboard and ends that trial. Test day and duration affect only this single, nominal-power replay. It includes restart and switching time, tracking and burn errors. Day numbers beyond cutoff use the final burn day.
+4. Try a numbered flight or the first failure. Export the maneuver CSV or all 1,024 validation trials. In the latter, distances are km, impulse is m/s, masses are kg and blank encounter fields indicate a flight stopped earlier. JSON adds the settings, search rankings, reference, sensitivities, current replay and separate half-step single incident. Notebook replay regenerates the study from the saved settings.
+5. Try **Wait for cutoff** or **No corrections** with a 36 kg load. A fixed plan repeats stage selection. For a controlled comparison on exactly the selected hardware use the paired table. Set the annual bus loss to 0.3% or try a tighter Jupiter tolerance and a larger position error.
+
+### Default results
+
+With seed 2031, the optimizer selects a 3 March 2028 expendable Falcon Heavy departure, three active NEXT-C units plus one spare, a ROSA array and 8 October 2044 arrival. The design carries 287.9 kg xenon and 36 kg of correction fuel. Only **6.27 kg of modeled lift margin** remains. The example outage produces 9,346 km of peak position error during the burn. Fifteen corrections cost 3.433 m/s and 7.98 kg. The Jupiter miss is 0.64 km and the modeled post-capture mass is 6,023.63 kg. Halving the deviation integrator step changes this miss by under 1 m. This checks numerical repeatability on the same model.
+
+| Fixed design | Flights delivered | Lower end of 95% Wilson interval |
+| --- | ---: | ---: |
+| Selected guidance | 991 / 1,024 | 95.51% |
+| Chemical corrections disabled | 69 / 1,024 | 5.36% |
+| Additional sample, annual bus loss 0.2% | 7,939 / 8,192 | 96.51% |
+| Same additional sample, annual bus loss 0.3% | 7,792 / 8,192 | 94.63% |
+
+Of the 928 held-out flights with power trips, 900 passed. All 33 primary failures came from bus loss. The successful flights used at most 19.34 kg of trim fuel and missed Jupiter by at most 4.04 km at the target epoch. Five flights in each larger sample ran out of correction fuel. The interval describes sampling error under the selected distribution. Correlated faults, unmodeled forces, tracking outages and uncertain equipment reliability can dominate that interval.
+
+### Search and propagation
+
+- For each of 50%, 75% and 100% of the fuel limit, add the load to the retained spacecraft **before** sizing xenon, tanks and launcher. Use the three highest-ranked feasible throttle designs at each load. Evaluate three schedules on common search draws (64 or 128, seed offset 40,000,000). Choose by deliveries, then throttle successes, then lift margin. Freeze the design before testing 1,024 new draws (offset 60,000,000). This finite search can miss better designs.
+- Replay the solved DE440s-seeded trajectory in the coupled gravity model including its solar relativistic correction. Resolve Earth and Moon separately on the Earth-return leg. Start on the reference at the first electric burn. At each daily step, split the delivered-minus-commanded impulse equally about the step, along the reference thrust direction. Keep the existing throttle, xenon, downtime, wear, spare and bus model. The feedback study replaces the drift and catch-up rejection rules with propagated errors.
+- Integrate the position and velocity difference using velocity Verlet and the difference of inverse-square accelerations at the displaced and reference positions for each gravitating body. Below a displacement of 10⁻⁸ of the body distance, use the tidal gradient to avoid cancellation. The relativistic and oblateness terms stay on the reference. The daily electric profile, thrust direction and available solar power follow the reference. Close encounter time steps shrink with time to encounter.
+- At a fix, propagate six independent perturbations with the gravity Jacobian to obtain position blocks A and B. Solve B Δv = −A δr̂ − B δv̂ using the **estimated** deviations. Apply the executed impulse to the actual velocity, carrying the resulting state forward without resetting the position. The default independent Gaussian errors are 0.5 km and 0.1 mm/s per axis per fix. Add isotropic burn scatter with a 0.5% vector RMS. Debit actual mass using the rocket equation with 320 s specific impulse. The spacecraft must supply this capacity within its existing dry mass. No extra kick stage or tank mass is included for trim.
+- After the electric backlog clears, wait for the specified number of clear days. The long plan targets up to 180 days ahead, capped three days before Earth return or Jupiter for direct departures. Prompt targets up to 30 days ahead, capped at cutoff. Waiting skips these early maneuvers. All enabled plans assume an independent chemical system available at electric cutoff, even after a late trip. Discard the electric stage and remaining xenon. Correct Earth return where applicable, outbound cruise, Jupiter arrival at 180, 30 and 3 days out, Jupiter departure, cruise and Uranus approach. The aim is the three-dimensional reference position at a fixed time. There is no independent B-plane optimization.
+- Require sampled Earth and lunar clearances of 500 km and 300 km on return and 100,000 km at Jupiter above a 71,492 km radius plus 1,000 km buffer. Stop for divergence above 10⁶ km after cutoff. Check Jupiter and Uranus position misses against separate limits (50 km each by default). At Uranus minus eight days, use the perturbed two-body energy and angular momentum to infer periapsis. Check its offset from 25,859 km against the Uranus limit and recompute capture into an orbit of nominal semimajor axis 2,585,900 km. Require 6,000 kg retained, including unused trim fuel.
+- Assumptions include perfect injection, independent unbiased navigation solutions at every scheduled fix, instantaneous chemical impulses of arbitrary small size and perfect capture execution. The sampled clearances, simplified arrival model, extrapolated hardware and narrow mass margin need independent verification. No flight data validate these probabilities. For related methods see NASA studies on [missed thrust and chemical recovery](https://ntrs.nasa.gov/citations/20240016075) and [TESS flyby targeting with orbit determination and maneuver errors](https://ntrs.nasa.gov/citations/20160010500). Their mission-specific error budgets do not supply the Uranus assumptions.
+
+Reproduce the additional sample from the repository root with Node.js. This keeps the default selected stage and policy fixed.
+
+```js
+const p = require('./dist/mission').defaults
+const T = require('./dist/throttle'), R = require('./dist/recovery'), G = require('./dist/guidance')
+const { d, path, kg, policy } = G.run(p)
+const ref = G.reference(d, path)
+const sets = T.run(p, true, kg).engines.find(e => e.id === d.id).sets
+for (const busRisk of [0.2, 0.3]) {
+  const model = R.prepare({ ...p, navFuel: kg, busRisk }, d, sets)
+  const trials = R.draws(p, 8192, 70000000)
+  const hits = trials.filter(v => !G.fly(model, ref, v, policy).reason).length
+  console.log(busRisk, hits, T.lower(hits, trials.length))
+}
+```
+
 ## Fault recovery
 
 Choose **Fault recovery** in the [mission laboratory](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#lab/mission). The question is whether a solar electric stage can still deliver 6,000 kg after Uranus capture without a kick when thrust is interrupted. **The default fault experiment falls short of the 95% target.** Hardware reliability and recovery limits are illustrative inputs. The model cannot predict the actual probability of orbit insertion.

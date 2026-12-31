@@ -124,14 +124,14 @@ const ThrottleStudy=(()=>{
   }
   return {hits,failures,minXe,n:trials.length,low:lower(hits,trials.length)};
  }
- function run(params,screenOnly=false){
+ function run(params,screenOnly=false,trimKg=0){
   const p=M.check(params),trials=samples(p),rows=[],paths=S.trajectories('refined');
   const engines=S.engines.filter(e=>p.sepEngine==='all'||e.id===p.sepEngine).map(e=>({...e,sets:options(p,e)}));
   const wings=[...S.wings,{id:'stretch',name:'Target',cap:p.sepCap,density:p.sepDensity}].filter(w=>p.sepWing==='all'||p.sepWing===w.id||p.sepWing==='published'&&w.id!=='stretch');
   for(const [index,path] of paths.entries()){
    const {r}=path;
    if(p.sepGrid==='original'&&path.family.endsWith('refined')||p.sepGrid==='direct'&&!r.electric)continue;
-   const track=profile(path,index),arrival=6000*Math.exp(r.capture/(p.scIsp*.00980665));
+   const track=profile(path,index),arrival=6000*Math.exp(r.capture/(p.scIsp*.00980665))+trimKg;
    // All launchers fly the same stack. The highest compatible lift dominates for this trajectory.
    let usable=null,vehicle='Outside curves';
    for(const v of L.vehicles){

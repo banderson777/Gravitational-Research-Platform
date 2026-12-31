@@ -11,7 +11,7 @@ const UranusDelivery=(()=>{
   const e=M.planet('Earth',t),b=M.planet('Earth',t,true);
   return [...sub(e.r,b.r),...sub(e.v,b.v)];
  }
- function outer(plan,scale=.25){
+ function outer(plan,scale=.25,observe=null){
   const {times,state,bearing}=plan,t=times[0],e=M.planet('Earth',t,true),h=bearing*Math.PI/180;
   const off=earthOffset(t+4),forward=unit([-e.r[1],e.r[0],0]);
   const desired=add(mul(forward,Math.cos(h)),mul(unit(e.r),-Math.sin(h)));
@@ -26,7 +26,7 @@ const UranusDelivery=(()=>{
    const b=rp*Math.sqrt(p.vinf**2+2*mu/rp)/mag(v);
    return add(pos(off),add(mul(u,Math.sqrt(r*r-b*b)),mul(k,b)));
   }
-  return U.propagate(times,state,scale,true,false,aim);
+  return U.propagate(times,state,scale,true,false,aim,null,observe);
  }
  function loop(plan,out,scale=1){
   const {times,start,center,width,control}=plan,stop=(start+4-times[0])*day;
@@ -52,7 +52,8 @@ const UranusDelivery=(()=>{
    for(let j=0;j<3;j++)d[i+3+j]+=control[j]*s;
    d[i+7]=mag(control)*s;
   };
-  const at=D.integration(b.boundary,3,[...b.target,...vel(b.relative)],true,scale,4*day,local,limits,drive);
+  const integrate=D.integration(b.boundary,3,[...b.target,...vel(b.relative)],true,scale,4*day,local,limits,drive);
+  const at=plan.observe?integrate.observe(plan.observe.times,plan.observe.visit):integrate;
   const atEarth=at(0);
   const incoming=at(-4*day);
   if(plan.inspect){
@@ -69,7 +70,7 @@ const UranusDelivery=(()=>{
     plan.radii[i]=mag(pos(sub(q.state(11),q.state(0))))/M.AU;
    }
    at((-center-width/2)*day);active=false;
-  }else at.impulse(mul(control,-1));
+  }else integrate.impulse(mul(control,-1));
   const q=at(stop),relative=sub(q.state(11),q.state(3)),patch=U.patch(vel(relative),0);
   const peri=M.coast(patch.target,mul(vel(relative),-1),4*day,mu);
   return {axes:[unit(peri.r),unit(mul(peri.v,-1))],error:sub(pos(relative),patch.target),c3:patch.vinf**2,dla:L.declination({...patch,relative}),

@@ -13,6 +13,13 @@ for(const filename of fs.readdirSync('dist',{recursive:true})){
   if(name!=='afs-stability.py'&&name!=='afs-sync.py'&&name!=='afs-cable.py'&&name!=='afs-sdr.py'&&!/^(?:(?:benchmarks|noise)\/)?[\w.-]+\.(html|css|js|csv|json)$/.test(name))continue;
   let bytes=fs.readFileSync('dist/'+name);
   if(name==='index.html')bytes=Buffer.from(bytes.toString().replace('<head>','<head>\n<meta name="research-server" content="1">'));
+  // Compress the raw optical samples once, preserving the exact JSON envelope.
+  if(name==='optical-geometry.json'){
+    const src=bytes.toString(),{data}=JSON.parse(src),raw=Buffer.from(data,'base64'),i=src.indexOf(data);
+    if(i<0||raw.toString('base64')!==data)throw Error('Unexpected optical encoding');
+    assets['/'+name]=[types.json,gzipSync(raw,{level:9}).toString('base64'),false,null,[src.slice(0,i),src.slice(i+data.length)]];
+    continue;
+  }
   // Transpose the signed 40-bit ephemeris samples into byte planes so gzip
   // can compress their slowly changing high bytes. Preserve the JS wrapper.
   if(name==='moon-samples.js'){
