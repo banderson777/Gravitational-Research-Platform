@@ -89,3 +89,19 @@
 @media(max-width:600px){#md-lab .md-trades{grid-template-columns:1fr}#md-lab .md-trades button{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap}#md-lab .md-trades small{margin:0}}
 @media(max-width:880px){.md-layout{grid-template-columns:minmax(0,1fr)}#md-lab .md-form{grid-template-columns:repeat(4,minmax(0,1fr))}#md-lab #md-extra label{grid-column:auto}#md-lab aside details{margin-top:10px}}
 @media(max-width:600px){#md-lab{padding:10px}#md-lab .md-form{grid-template-columns:repeat(2,minmax(0,1fr))}#md-lab .md-tabs button{padding:6px 8px}#md-lab :is(aside,#md-analysis,#md-shortlist){padding:10px}#md-lab .md-actions button{font-size:.82rem;padding:6px 8px}#md-metrics{grid-template-columns:1fr 1fr}#md-metrics strong{font-size:.91rem}#md-lab #md-extra label{grid-column:1/-1}}
+#md-lab .md-validation{border:1px solid #34546a;background:#0b1b2c;padding:16px;display:grid;gap:12px;border-radius:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#md-lab .md-validation :is(p,details){margin:0}
+#md-lab .md-validation details[open]{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#md-lab .md-validation details[open] p{margin:10px 0}
+#md-lab .md-verdict{color:var(--gold);font-weight:700}
+#md-lab .md-axis{display:flex;justify-content:space-between;color:var(--muted);font-size:.78rem;gap:5px;flex-wrap:wrap}
+#md-lab .md-errors{display:flex;gap:2px;height:118px;background:repeating-linear-gradient(to top,#31495f 0 1px,transparent 1px 25%);border-bottom:1px solid #587483}
+#md-lab .md-errors button{position:relative;border:0;background:transparent;border-radius:0;width:0;min-width:0;min-height:0;padding:0;flex:1}
+#md-lab .md-errors button::after{content:"";position:absolute;inset:auto 0 0;height:var(--bar);background:#d8996a}
+#md-lab .md-errors .md-ok::after{background:#5cd2ba}
+#md-lab .md-errors button:is(:hover,[aria-pressed=true]){background:#274c60}
+#md-lab .md-errors button:is(:hover,[aria-pressed=true])::after{background:#b4eafe}
+#md-lab .md-leg-detail{border-left:3px solid #91d9ff;padding-left:12px}
+#md-lab .md-test-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+#md-lab .md-test-fields select{width:100%;min-width:0}
+@media(max-width:600px){#md-lab .md-validation{padding:10px}#md-lab .md-errors{gap:1px}#md-lab .md-axis{font-size:.69rem}}

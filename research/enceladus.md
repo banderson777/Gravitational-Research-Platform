@@ -1,10 +1,10 @@
 # Earth–Jupiter–Saturn–Enceladus optimizer
 
-**The 28 October 2038 departure ranks first under the default assumptions.** It uses an unpowered Jupiter flyby, 58 Saturnian moon encounters and a powered Enceladus capture. The simulated flight to the surface takes 12.29 years. The 25 November 2039 alternative takes 13.72 years. The comparison covers a finite search in a reduced model. Neither trajectory is validated for flight.
+**The 28 October 2038 departure ranks first in the conic model. The [N-body validation](enceladus-nbody.md) rejects its moon tour.** It uses an unpowered Jupiter flyby, 58 Saturnian moon encounters and a powered Enceladus capture. The simulated flight to the surface takes 12.29 years. The 25 November 2039 alternative takes 13.72 years. The comparison covers a finite search in a reduced model. Neither trajectory is validated for flight.
 
 ## Try the experiment
 
-1. Open [Solar System Mission Design](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/?v=111#lab/mission) and choose **Enceladus**. Select either year's best launch or expand the candidate list. A rejected row shows the attempted plan and its first failing check.
+1. Open [Solar System Mission Design](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/?v=113#lab/mission) and choose **Enceladus**. Select either year's best launch or expand the candidate list. A rejected row shows the attempted plan and its first failing check.
 2. Move the trajectory slider from the interplanetary cruise to each Saturnian flyby. **Titan exit** jumps to the transfer toward Rhea. **Previous** moves back one resonant return. Inspect the flyby table for altitude, turn, coast duration and correction cost. The cruise and moon tour use different coordinate frames. The capture and periapsis-raise maneuvers are shown in the budget.
 3. Set the outage duration to zero, then try 21 or 28 days. Switch the fault to Tethys or disable the backup. The reference and contingency rows compare the same departure. The highest-ranked departure can change when you recalculate.
 4. Under **Sampling, landing and hopper**, cap collection speed at 215 m/s. With other defaults unchanged the optimizer must move above 50 km and collect over more passes. Test a 0.25 s ignition delay and check the landing rejection. Try 2 m/s and 45° for the hopper.

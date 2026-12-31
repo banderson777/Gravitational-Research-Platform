@@ -526,6 +526,26 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
   const arc=E.path(win,j);
   assert(arc.pins.slice(1).every(b=>b.residual<(j ? .001 : .1)));
  }
+ const C=require('./dist/enceladus-check'),v=C.screen(win);
+ assert(v.cruise.converged&&v.entry.solved&&v.cruise.clearance>1e5);
+ assert(v.cruise.refined.every(([r,w])=>r<10&&w<.001));assert.equal(v.passed,0);
+ assert(v.revisit.powered.solved&&v.revisit.powered.midburn>0);
+ near(v.revisit.powered.total,v.revisit.powered.first+v.revisit.powered.second+v.revisit.powered.midburn,1e-6);
+ assert.equal(v.rows.length,58);assert.equal(v.firstBreak,1);
+ assert(v.rows.every(z=>z.endpoint_error_km>1500&&Math.abs(z.refined_error_km-z.endpoint_error_km)<.1));
+ assert.equal(C.screen(a.ranked.find(x=>m.iso(x.r.launch).startsWith('2039'))),null);
+ const changed=structuredClone(win);changed.route.steps[23].exit+=.01;
+ assert.equal(C.screen(changed),null);
+ assert(C.screen(win,100000,1000).passed>0);
+ for(let i=0;i<58;i++){
+  const q=C.local(i),s=C.data.legs[i];
+  near(q.samples[60].altitude_km,s.height,1e-5);assert(q.referenceError<.01);
+  assert(q.samples.every(z=>Number.isFinite(z.speed_km_s)&&z.altitude_km>0));
+ }
+ const base=C.local(0);near(base.turn,C.local(0,0,0,5).turn,1e-6);
+ assert(C.local(0,50).turn<base.turn);assert.throws(()=>C.local(58));
+ assert.throws(()=>m.check({...p,encLeg:'59'}));assert.throws(()=>m.check({...p,encBias:'4000'}));
+ console.log('SPICE cruise targeting, independent moon-leg failures and 58 short N-body flybys passed.');
  near(win.dv,2092.0542,.01);near(win.lab.landing.speed,.5,1e-4);
  assert(win.recovery.hold>=p.encOut&&win.recovery.reserve<=p.encReserve);
  assert(win.lab.grains*win.lab.passes>=p.encGoal&&win.lab.speed<=p.encImpact);

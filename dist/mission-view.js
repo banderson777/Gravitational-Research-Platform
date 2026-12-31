@@ -151,7 +151,7 @@ const SolarMissionView=(()=>{
  ];
  let encPick=0;
  const help={
-  enceladus:['Enceladus optimizer','Compare 2038 and 2039 departures. The backup can retarget before losing primary guidance. Set outage to zero for nominal operations. The ice flyby floor applies after Titan.'],
+  enceladus:['Enceladus optimizer','Compare 2038 and 2039 departures. Check the 2038 tour against JPL ephemerides before using the conic estimates. Set outage to zero for nominal operations. The ice flyby floor applies after Titan.'],
   hardware:['Technology comparison','Compare matched recovery policies after 21–28 days offline. Availability applies once per mission. Restart adds a separate chance of failing to return to service.'],
   longcase:['Long interruptions','Force one 21–28 day outage on every flight. Test reference arrays and 60%, 80% and 100% of the scaled maximum. Set aim shift to zero to keep fixed flyby targets. Protection applies only to critical chemical commands.'],
   replan:['Autonomous recovery','Recalculate the thrust vector daily. Protection is assumed availability for critical chemical commands during fleet safings. Set it to zero to remove that benefit. Outage day and length control only the replay.'],
@@ -857,6 +857,86 @@ const SolarMissionView=(()=>{
   const observer=new ResizeObserver(()=>{if(graph.isConnected)draw();else observer.disconnect();});
   observer.observe(graph);
  }
+ function encValidation(x){
+  const C=EnceladusCheck,ref=C.data;
+  const doc='https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/enceladus-nbody.md';
+  const el=add(analysis,'section',undefined,'md-validation');
+  const title=add(el,'h3','2038 · N-body validation');
+  const text=(t,w=false)=>add(el,'p',t,w?'md-alert':'');
+  if(!C.matches(x)){
+   text('This selection has no matching SPICE replay. The bundled test covers the 28 October 2038 reference tour and its 25 km science target. Export JSON to run the solver on this selection.');
+   add(el,'button','Load 2038 reference settings').onclick=()=>{
+    if(dirty)return status('Apply your changes before loading the reference.');
+    for(const k of Object.keys(p))if(k.startsWith('enc'))p[k]=M.defaults[k];
+    encPick=0;render();remember();
+   };
+   add(el,'a','Run the solver on a different route').href=doc;return;
+  }
+  const c=ref.cruise,e=ref.entry,f=ref.revisit,r=ref.legs;
+  title.textContent='2038 N-body validation · Saturn transfer '+(c.converged?'matched':'unresolved')+' · Moon tour unresolved';
+  text('NASA/JPL DE440s, JUP365 and SAT441 • '+Object.keys(ref.gravity).length+' moving masses • '+r.length+' independent legs');
+  text('The reference tour misses its first Titan return by '+fmt(r[0].miss,0)+' km. Each bar starts afresh at the planned flyby. The later misses do not accumulate.',true);
+  const summary=add(el,'div',undefined,'md-verdict');
+  const labels=add(el,'div',undefined,'md-axis');
+  add(labels,'span','Position error at scheduled arrival · log scale');add(labels,'span','1,000 to 10,000,000 km');
+  const bars=add(el,'div',undefined,'md-errors');
+  const names=add(el,'div',undefined,'md-axis');
+  for(const name of ['Titan','Rhea','Dione','Tethys'])add(names,'span',name+' × '+r.filter(y=>y.moon===name).length);
+  const controls=add(el,'div',undefined,'md-test-fields');
+  const pick=field(controls,'encLeg','Inspect a departure',r.map(y=>[String(y.leg),y.leg+' · '+y.moon+' → '+y.to]));
+  const tol=field(controls,'encTol','Position limit · km',['1','10','100','1000','10000','100000']);
+  const vel=field(controls,'encVel','Velocity limit · m/s',['0.1','1','10','100','1000']);
+  const detail=add(el,'div',undefined,'md-leg-detail');
+  const actions=add(el,'div',undefined,'md-flight-buttons');
+  add(actions,'button','Export N-body CSV').onclick=()=>{if(!dirty)csv(study.validation.rows,'enceladus-nbody');};
+  const solve=add(el,'details');add(solve,'summary','Cruise targeting and Titan recovery');
+  add(solve,'p','Holding Earth and Saturn dates fixed moves the unpowered Jupiter flyby to '+c.jupiter.slice(0,10)+'. Clearance is '+fmt(c.clearance,0)+' km. Launch C3 is '+fmt(c.c3)+' km²/s², with '+fmt(c.injection,0)+' m/s injection from 300 km.');
+  table(['Midpoint','Initial gap · km','Fitted · km','Refined · km','Refined · m/s'],['Earth → Jupiter','Jupiter → Saturn'].map((name,i)=>[name,fmt(c.initial[i][0],0),fmt(c.matched[i][0],3),fmt(c.refined[i][0],3),fmt(c.refined[i][1],6)]),solve);
+  add(solve,'p','Independent propagation from the two ends of each cruise leg must agree within 10 km and 0.001 m/s. These are numerical checks. They exclude tracking uncertainty and vehicle constraints.');
+  add(solve,'p','Using the scheduled capture and raise burns misses the first Titan target by '+fmt(e.scheduled.miss,0)+' km. '+(e.solved?'Retargeting costs '+fmt(e.capture,1)+' m/s at capture and '+fmt(e.raiseBurn,1)+' m/s near apoapsis. Restoring the reference departure state at Titan would take another '+fmt(e.reconnect,1)+' m/s.':'Acquisition remains unresolved.'));
+  if(f){
+   add(solve,'p','First Titan return with endpoint burns only · '+(f.solved?'matched':'unresolved')+'. Midpoint mismatch '+fmt(f.positionGap,2)+' km and '+fmt(f.velocityGap,4)+' m/s.');
+   const a=f.powered;
+   if(a)add(solve,'p',a.solved?'With an extra midcourse burn, this return closes to '+fmt(a.positionGap,3)+' km. The three burns cost '+fmt(a.first,1)+' + '+fmt(a.midburn,1)+' + '+fmt(a.second,1)+' = '+fmt(a.total,1)+' m/s. This replaces the first Titan reset and assumes thrust is available at midpoint. Later encounters remain unresolved.':'The extra midcourse burn also left a '+fmt(a.positionGap,2)+' km gap.');
+  }
+  const all=add(el,'details');add(all,'summary','Inspect all '+r.length+' endpoint tests');
+  table(['Leg','Departure','Target date','Miss · km','Velocity error · m/s','Refined miss · km'],r.map(s=>[s.leg,s.moon,s.utc.slice(0,10),fmt(s.miss,1),fmt(s.dv,1),fmt(s.fineMiss,1)]),all);
+  const fly=add(el,'details');add(fly,'summary','Simulate two hours around this flyby');
+  add(fly,'p','Run the gravity-only pass from one hour before to one hour after periapsis. Vary altitude and incoming excess speed. These changes affect only this short simulation.');
+  const fields=add(fly,'div',undefined,'md-test-fields');
+  const height=field(fields,'encBias','Altitude change · km',['-50','-10','0','10','50']);
+  const speed=field(fields,'encShift','Speed change · m/s',['-50','-10','0','10','50']);
+  const local=add(fly,'div');
+  add(fly,'button','Export two-hour CSV').onclick=()=>{if(!dirty)csv(study.validation.local.samples,'enceladus-local');};
+  add(el,'a','Solver, limits and JPL data sources ↗').href=doc;
+  function refresh(save){
+   if(dirty)return status('Apply your settings before inspecting a leg.');
+   const i=Number(pick.value)-1;
+   for(const input of [pick,tol,vel,height,speed])p[input.id.slice(3)]=input.value;
+   const v=study.validation=C.screen(x,+tol.value,+vel.value);
+   const a=v.local=C.local(i,+height.value,+speed.value);
+   summary.textContent=v.passed+' / '+r.length+' meet both limits · '+(v.firstBreak?'First miss on leg '+v.firstBreak:'Individual checks only');
+   for(const [j,b] of [...bars.children].entries()){
+    b.setAttribute('aria-pressed',String(i===j));b.classList.toggle('md-ok',v.rows[j].accepted);
+   }
+   const s=r[i];
+   detail.replaceChildren();add(detail,'strong','Leg '+s.leg+' · '+s.moon+' → '+s.to+' · '+s.ratio);
+   add(detail,'p',s.utc.slice(0,19).replace('T',' ')+' UTC · Position error '+fmt(s.miss,1)+' km · Velocity mismatch '+fmt(s.dv,2)+' m/s. Refining the integration changes the miss by '+fmt(Math.abs(s.miss-s.fineMiss)*1000,2)+' m.');
+   local.replaceChildren();
+   add(local,'p',a.moon+' · '+fmt(a.height,1)+' km at closest approach · '+fmt(a.excess,3)+' km/s incoming excess. '+(a.height<(a.moon==='Titan'?1500:p.encAlt)?'Below the selected altitude floor. ':'')+'The finite two-hour turn is '+fmt(a.turn,3)+'°. The isolated moon prediction between asymptotes is '+fmt(a.isolated,3)+'°.');
+   table(['Minutes','Altitude · km','Relative speed · km/s'],a.samples.filter(s=>s.seconds%1800===0).map(s=>[s.seconds/60,fmt(s.altitude_km,2),fmt(s.speed_km_s,4)]),local);
+   add(local,'p','Saturn and nine moons move under mutual gravity from JPL states. At +60 min the moon-relative position differs from the unmodified full-force reference by '+fmt(a.referenceError*1000,2)+' m.'+(a.bias||a.offset?' This includes your changes.':''));
+   if(save)remember();
+  }
+  for(const s of r){
+   const bar=add(bars,'button');
+   bar.title='Leg '+s.leg+' · '+s.moon+' to '+s.to+' · '+fmt(s.miss,0)+' km';
+   bar.setAttribute('aria-label',bar.title);bar.style.setProperty('--bar',Math.max(3,25*(Math.log10(s.miss)-3))+'%');
+   bar.onclick=()=>{pick.value=String(s.leg);refresh(true);};
+  }
+  for(const input of [pick,tol,vel,height,speed])input.onchange=()=>refresh(true);
+  refresh(false);
+ }
  function encResults(data){
   const {counts,ranked}=data,iso=M.iso;
   const link='https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/enceladus.md';
@@ -880,7 +960,7 @@ const SolarMissionView=(()=>{
   const {r,first,route,lab,reason,days,dv,nominal,recovery,hopper}=x;
   const row=rows[encPick],land=lab.landing;
   metrics([['Launch',row.launch],['Flight time',fmt(days/365.25)+' yr'],['After injection',fmt(dv,0)+' m/s'],['Flybys at Saturn',route.steps.length]]);
-  note((reason?'Rejected · '+reason:'Passes selected limits')+' · Candidate '+(encPick+1)+' of '+rows.length+'. Patched conics and circular coplanar moons. No flight qualification, full ring screening or landing-site verification.',!!reason);
+  note((reason?'Rejected · '+reason:'Passes conic limits')+' · Candidate '+(encPick+1)+' of '+rows.length+'. Patched conics and circular coplanar moons. No flight qualification, full ring screening or landing-site verification.',!!reason);
   const select=i=>{
    if(dirty)return status('Recalculate before selecting a route.');
    encPick=i;encResults(data);remember();
@@ -894,6 +974,7 @@ const SolarMissionView=(()=>{
    return [c.year,c.matched,c.tested,c.pass,y?pickButton(i,y.launch):'No link',y?fmt(y.years):'—',y?fmt(y.post_injection_m_s,0):'—'];
   }));
   note('Rank includes injection from a 300 km Earth orbit, mission maneuvers and the time cost. Pass counts are designs in the shortlist, not reliability estimates.');
+  encValidation(x);
   tourView(x);
   const list=add(analysis,'details');add(list,'summary','Inspect all '+rows.length+' candidate routes');
   table(['Rank','Launch','Jupiter','Saturn','C3','Years','Δv · m/s','Status'],rows.map((v,i)=>[v.rank,pickButton(i,v.launch),v.jupiter,v.saturn,fmt(v.c3_km2_s2),fmt(v.years),fmt(v.post_injection_m_s,0),v.outcome]),list);

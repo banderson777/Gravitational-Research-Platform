@@ -297,6 +297,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await click('enceladus');await enceladus();
   assert.match(await read('analysis'),/Autonomous recovery/);
   assert.match(await read('analysis'),/Ballistic hopper/);
+  assert.equal(await page.locator('.md-errors button').count(),58);
+  await page.selectOption('#md-encLeg','58');
+  assert.match(await page.textContent('.md-leg-detail'),/Tethys → Enceladus/);
+  await page.getByText('Simulate two hours around this flyby',{exact:true}).click();
+  await page.selectOption('#md-encBias','10');
+  const [check]=await Promise.all([page.waitForEvent('download'),click('json')]);
+  const report=JSON.parse(fs.readFileSync(await check.path(),'utf8')).results.validation;
+  assert.equal(report.passed,0);assert.equal(report.local.bias,10);assert.equal(report.local.leg,58);
   await page.locator('#md-analysis table').first().locator('button').nth(1).click();
   assert.match(await read('metrics'),/2039-/);
   for(const type of ['json','csv']){
