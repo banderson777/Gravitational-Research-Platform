@@ -129,9 +129,10 @@ const Enceladus=(()=>{
   return {flight,theta,alpha:Math.atan2(vy,vx),out:Math.hypot(vx,vy),next:h/b.R-b.V,a,revs};
  }
  const grids=new Map();
- function legs(i){
-  if(grids.has(i))return grids.get(i);
-  const m=moons[i],b=moons[i+1],rows=[];
+ function legs(i,next){
+  const key=i+":"+next;
+  if(grids.has(key))return grids.get(key);
+  const m=moons[i],b=moons[next],rows=[];
   for(let k=0;k<=5;k++){
    let last;
    for(let j=0;j<=64;j++){
@@ -141,16 +142,16 @@ const Enceladus=(()=>{
     last={a,phase,out:v.out};
    }
   }
-  grids.set(i,rows);return rows;
+  grids.set(key,rows);return rows;
  }
- function stage(i,state,p,hold=0){
-  const m=moons[i],b=moons[i+1],{time,u,phases}=state;
+ function stage(i,state,p,hold=0,next=i+1){
+  const m=moons[i],b=moons[next],{time,u,phases}=state;
   const nodes=returns(m,state,p,hold),cost=geometry(m,u,p.encAlt);
   let best=null;
   for(const node of nodes){
    if(hold&&!node.prev||best&&node.score>=best.score)continue;
-   const t=time+node.days,phase=phases[i]-phases[i+1]+(m.n-b.n)*t;
-   for(const g of legs(i)){
+   const t=time+node.days,phase=phases[i]-phases[next]+(m.n-b.n)*t;
+   for(const g of legs(i,next)){
     if(best&&node.score+Math.max(0,g.low-u,u-g.high)>=best.score)continue;
     const goal=tau*Math.ceil((phase+g.min)/tau)-phase;
     if(goal>g.max)continue;

@@ -34,6 +34,39 @@ const SaturnBudget=(()=>{
   return {scope,wet,dry,isp,cap,ideal,compare,picked,rows,large:s.large,nodes:s.nodes,minimum:s.minimum,
     trace:root+'saturn-'+picked.case+'.csv',method:root+'saturn-tour.md'};
  }
- return {run,names,phases,root};
+ const options=node?require('./saturn-options'):SaturnOptions;
+ const sequences={reference4:'58 legs · sparse reference',retimed4:'56 legs · retimed',retimed3:'56 legs · fewer burns',
+  short4:'54 legs · shorter tour',short3:'54 legs · fewer burns',skip4:'53 legs · skip Tethys',direct4:'43 legs · Rhea to Enceladus'};
+ function alternatives(x,p){
+  const budget=run(x,p);
+  if(!budget)return null;
+  // Scope in the 58-leg comparison cannot remove the full mission reserve here.
+  const {available_ms:limit,saturn_capture_ms:saturn,raise_ms:raise}=budget.picked;
+  const fixed=saturn+raise+phases.mission,base=fixed+data.full.tour+data.full.capture;
+  const rows=[];
+  for(const [id,s] of Object.entries(options)){
+   const route=s.encounters.map((n,i)=>n?['Titan','Rhea','Dione','Tethys'][i]+' × '+n:'').filter(Boolean).concat('Enceladus').join(' → ');
+   for(const q of s.options){
+    const total=fixed+q.tour+q.insertion;
+    const retained=q.hours===48&&q.south>=2&&q.gap<1&&q.velocity<.001;
+    rows.push({id,sequence:sequences[id],route,legs:s.legs,arrival_utc:s.utc,apo_km:q.apo,peri_km:25,
+     inclination_deg:q.inc,aim:q.sign===1?'north':'south',trim_hours_before:q.lead,trim_ms:q.trim,
+     corrections:q.count,corrections_ge_0_1_ms:q.large,saturn_ms:saturn,raise_ms:raise,tour_ms:q.tour,
+     insertion_ms:q.insertion,reserve_ms:phases.mission,required_ms:total,saving_ms:base-total,
+     available_ms:limit,margin_ms:limit-total,screen_hours:q.hours,min_km:q.low,max_km:q.high,
+     south_visits:q.south,join_m:q.gap,join_ms:q.velocity,trials:q.attempts,retained:q.survivors,
+     screened:retained,within_budget:retained&&total<=limit});
+   }
+  }
+  const few=p.encSequence==='few';
+  const rank=(a,b)=>Number(b.screened)-Number(a.screened)||
+   (few?a.corrections_ge_0_1_ms-b.corrections_ge_0_1_ms:0)||a.required_ms-b.required_ms;
+  const compare=Object.keys(options).map(id=>rows.filter(r=>r.id===id&&
+   (p.encApo==='auto'||String(r.apo_km)===p.encApo)).sort(rank)[0]).sort(rank);
+  const picked=compare.find(r=>r.id===p.encSequence)||compare[0];
+  return {picked,compare,rows,remaining_ms:limit-fixed,reference_ms:base,trace:root+'options-'+picked.id+'.csv',
+   captures:root+'options-captures.csv',method:root+'saturn-options.md'};
+ }
+ return {run,names,phases,root,alternatives,sequences};
 })();
 if(typeof module==='object')module.exports=SaturnBudget;

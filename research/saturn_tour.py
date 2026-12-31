@@ -167,6 +167,8 @@ class Tour:
         J = ss.vstack([a,zero])-ss.vstack([zero,b])+ss.hstack([ss.csr_matrix((3*n,space.shape[1])),at-bt])
         weights = (eps/np.hypot(norm(jump,axis=1),eps))**.5
         weights[-1] *= .98
+        if hasattr(self,'coast'):
+            weights[self.coast] = self.penalty
         reg = np.r_[np.full(self.dr.shape[1],damping),np.full(l,10*damping),np.full(l,10*damping),np.full(l,damping*2)]
         reg[-3*l] = reg[-2*l-1] = reg[-2*l] = reg[-l-1] = reg[-l] = 1.e3
         weights = weights.repeat(3)

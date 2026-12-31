@@ -298,6 +298,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.match(await read('analysis'),/Autonomous recovery/);
   assert.match(await read('analysis'),/Ballistic hopper/);
   assert.equal(await page.locator('.md-errors button').count(),58);
+  const options=()=>page.textContent('.md-options .md-verdict');
+  assert.match(await options(),/944.3/);
+  await page.selectOption('#md-encSequence','few');assert.match(await options(),/949.2/);
+  await page.selectOption('#md-encApo','1000');assert.match(await options(),/failed/);
+  await page.selectOption('#md-encApo','auto');
   const verdict=()=>page.textContent('.md-connected .md-verdict');
   assert.match(await verdict(),/Over the selected budget/);
   await page.selectOption('#md-encCase','half');await page.selectOption('#md-encScope','arrival');

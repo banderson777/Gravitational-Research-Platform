@@ -545,11 +545,41 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
   }
   near(cost,s.tour_ms+s.insertion_ms,1e-5);
  }
+ const alt=B.alternatives(win,p),best=alt.picked;
+ assert.equal(alt.compare.length,7);assert.equal(alt.rows.length,77);
+ assert.equal(best.legs,54);assert(best.saving_ms>190&&best.margin_ms<0&&best.screened);
+ near(alt.reference_ms,budget.picked.required_ms,1e-5);
+ const few=B.alternatives(win,{...p,encScope:'arrival',encSequence:'few'}).picked;
+ assert(few.corrections_ge_0_1_ms<best.corrections_ge_0_1_ms&&few.reserve_ms===905);
+ assert.equal(B.alternatives(a.ranked.find(x=>m.iso(x.r.launch).startsWith('2039')),p),null);
+ assert.throws(()=>m.check({...p,encApo:'25000'}));
+ const lines=name=>require('fs').readFileSync(require('path').join(__dirname,'research','options-'+name+'.csv'),'utf8').trim().split(/\r?\n/).map(row=>row.split(','));
+ const [head,...raw]=lines('captures'),captures=raw.map(z=>Object.fromEntries(head.map((k,i)=>[k,z[i]])));
+ for(const q of alt.rows){
+  const variants=captures.filter(r=>r.key===q.id&&+r.apo===q.apo_km);
+  assert.equal(variants.length,q.trials);
+  const ok=variants.filter(r=>+r.hours===48&&+r.south>=2&&+r.gap<1&&+r.velocity<.001);
+  assert.equal(ok.length,q.retained);assert.equal(!!ok.length,q.screened);
+  const r=(ok.length?ok:variants).sort((a,b)=>(+a.tour + +a.insertion)-(+b.tour + +b.insertion))[0];
+  const trace=lines(q.id).slice(1,q.corrections);
+  assert.equal(trace.length,q.corrections-1);
+  assert(trace.every((z,i)=>+z[0]===i&&+z[4]<(i===trace.length-1?+r.trim_tdb_s:+trace[i+1][4])));
+  const burns=trace.map(z=>1000*Math.hypot(...z.slice(11,14)));
+  burns.push(1000*Math.hypot(r.dx,r.dy,r.dz));
+  near(burns.reduce((n,v)=>n+v,0),q.tour_ms,1e-5);
+  assert.equal(burns.filter(v=>v>=.1).length,q.corrections_ge_0_1_ms);
+  near(1000*Math.hypot(r.insert_dx,r.insert_dy,r.insert_dz),q.insertion_ms,1e-5);
+  near(q.tour_ms+q.insertion_ms+q.saturn_ms+q.raise_ms+905,q.required_ms,1e-6);
+  assert(!q.within_budget);
+ }
+ const failed=B.alternatives(win,{...p,encApo:'1000',encSequence:'short4',encWet:15000,encCap:6000}).picked;
+ assert(failed.margin_ms>0&&!failed.screened&&!failed.within_budget);
+ console.log('Alternative moon sequences, sparse impulse histories, capture screens and protected reserves passed.');
  const free=B.run(win,{...p,encScope:'arrival',encCap:2900});
  assert(free.picked.passed);assert(free.picked.available_ms<2900);
  assert.throws(()=>m.check({...p,encDry:p.encWet}));
- const old={...p};for(const k of ['encCase','encScope','encDry','encWet','encCap','encIsp'])delete old[k];
- assert.equal(m.check(old).encCap,2402);
+ const old={...p};for(const k of ['encSequence','encApo','encCase','encScope','encDry','encWet','encCap','encIsp'])delete old[k];
+ assert.equal(m.check(old).encCap,2402);assert.equal(m.check(old).encApo,'auto');
  console.log('Saturn shooting histories, dates, 3D correction norms, continuity, budgets and old notebook defaults passed.');
  const C=require('./dist/enceladus-check'),v=C.screen(win);
  assert(v.cruise.converged&&v.entry.solved&&v.cruise.clearance>1e5);

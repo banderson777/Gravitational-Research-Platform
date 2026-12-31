@@ -860,11 +860,42 @@ const SolarMissionView=(()=>{
  function connectedTour(x){
   const B=SaturnBudget;
   if(!EnceladusCheck.matches(x))return;
+  const panel=add(analysis,'section',undefined,'md-validation md-options');
+  add(panel,'h3','Alternative tours and low-energy capture');
+  add(panel,'p','Compare seven precomputed burn schedules from the same Titan arrival. Each pays for every correction and protects 905 m/s for operations, landing and margin. Change the mission cap or spacecraft in the 58-leg comparison below.');
+  const filters=add(panel,'div',undefined,'md-test-fields');
+  const sequence=field(filters,'encSequence','Tour and burn schedule',[['auto','Lowest full mission Δv'],['few','Fewest burns ≥ 0.1 m/s'],...Object.entries(B.sequences)]);
+  const apo=field(filters,'encApo','Initial apoapsis altitude',[['auto','Lowest cost passing screen'],...[25,35,40,45,50,75,100,200,350,600,1000].map(h=>[String(h),h+' km'])]);
+  const result=add(panel,'div',undefined,'md-budget-body');
+  result.setAttribute('aria-live','polite');
+  function showOptions(){
+   const s=study.saturnOptions=B.alternatives(x,p),r=s.picked;
+   result.replaceChildren();
+   const f=v=>fmt(v,1),label=(r.within_budget?'Remaining ':'Shortfall ')+f(Math.abs(r.margin_ms))+' m/s';
+   add(result,'div',r.screened?label+' · '+r.sequence:'Capture screen failed · excluded from recommendations','md-verdict');
+   add(result,'strong',r.route);
+   add(result,'p',r.arrival_utc.slice(0,10)+' · '+f(r.required_ms)+' m/s full mission · '+f(Math.abs(r.saving_ms))+' m/s '+(r.saving_ms>=0?'less':'more')+' than the original flexible solution. After Saturn capture, the orbit raise and protected allocations, '+f(s.remaining_ms)+' m/s remains for the tour and insertion.');
+   add(result,'p',r.corrections_ge_0_1_ms+' corrections ≥ 0.1 m/s versus 442 originally. All '+r.corrections+' pre-insertion impulses count toward fuel, including a '+f(r.trim_ms)+' m/s trim '+r.trim_hours_before+' hours before arrival.');
+   table(['Schedule','Burns ≥ 0.1','Apo · km','Tour · m/s','Insert · m/s','Full · m/s','Margin · m/s','48 h'],s.compare.map(q=>[
+    (q===r?'● ':'')+q.sequence,q.corrections_ge_0_1_ms,q.apo_km,f(q.tour_ms),f(q.insertion_ms),f(q.required_ms),f(q.margin_ms),q.screened?'Pass':'Fail']),result);
+   add(result,'p','Capture starts at 25 × '+r.apo_km+' km, inclined '+f(r.inclination_deg)+'°. Over '+f(r.screen_hours)+' hours the sampled altitude ranged from '+f(r.min_km)+' to '+f(r.max_km)+' km with '+r.south_visits+' visits south of 75° S. The largest position mismatch in the step-refinement check was '+fmt(r.join_m,3)+' m.');
+   if(r.id==='short4')add(result,'p','A separate adaptive replay of the minimum-cost 54-leg case differed by up to 4.44 m on the Titan–Rhea transfer. Submeter agreement is unresolved.');
+   const details=add(result,'details');
+   add(details,'summary','Compare capture orbits for this schedule');
+   add(details,'p','For each initial apoapsis, the table shows the cheapest passing approach. If all fail, it shows the cheapest failed attempt. The screen requires 48 hours between 10 and 1,250 km and at least two southern visits. These are assumed limits. Longer stability, terrain, finite burns and navigation errors remain untested.');
+   table(['Apo · km','Passing trials','Trim lead · h','Insert · m/s','Min · km','Max · km','Hours','South visits'],s.rows.filter(q=>q.id===r.id).map(q=>[
+    q.apo_km,q.retained+' / '+q.trials,q.trim_hours_before,f(q.insertion_ms),f(q.min_km),f(q.max_km),f(q.screen_hours),q.south_visits]),details);
+   const buttons=add(result,'div',undefined,'md-flight-buttons');
+   add(buttons,'button','Export tour alternatives CSV').onclick=()=>{if(!dirty)csv(s.rows,'saturn-alternatives');};
+   add(result,'a','Burn history ↗').href=s.trace;
+   add(result,'a','Terminal corrections and insertions ↗').href=s.captures;
+   add(result,'a','Method and limits ↗').href=s.method;
+  }
   const el=add(analysis,'section',undefined,'md-validation md-connected');
   add(el,'h3','Connected Saturn tour · 3D multiple shooting');
   add(el,'p','Three precomputed optimizations join all 58 legs from the first Titan flyby to a 25 km polar orbit target. Change the fuel assumptions to compare them. Dates and flyby geometry were solved offline.');
   const inputs=add(el,'div',undefined,'md-test-fields');
-  const controls=[
+  const controls=[sequence,apo,
    field(inputs,'encCase','Trajectory',[['auto','Lowest Δv'],...Object.entries(B.names)]),
    field(inputs,'encScope','Budget scope',[['mission','Full mission'],['orbit','Arrival + targeting'],['arrival','Insertion only']]),
    field(inputs,'encCap','Mission cap · m/s'),field(inputs,'encIsp','Specific impulse · s'),
@@ -875,7 +906,9 @@ const SolarMissionView=(()=>{
   const content=add(el,'div',undefined,'md-budget-body');
   function paint(){
    const b=study.connectedTour=B.run(x,p),v=b.picked;
-   metrics([['Launch',M.iso(x.r.launch)],['Enceladus target',v.arrival_utc.slice(0,10)],['Through insertion',fmt(v.through_insertion_ms,0)+' m/s'],['Budget margin',fmt(v.margin_ms,0)+' m/s']]);
+   showOptions();
+   const a=study.saturnOptions.picked;
+   metrics([['Launch',M.iso(x.r.launch)],['Tour target',a.arrival_utc.slice(0,10)],['Full mission',fmt(a.required_ms,0)+' m/s'],['Full margin',fmt(a.margin_ms,0)+' m/s']]);
    content.replaceChildren();
    const para=(s,c)=>add(content,'p',s,c);
    msg.textContent=(v.passed?'Within the selected budget':'Over the selected budget')+' by '+fmt(Math.abs(v.margin_ms),1)+' m/s · '+v.case_name;
