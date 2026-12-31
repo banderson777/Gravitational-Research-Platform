@@ -1,6 +1,6 @@
 # Can the October 2038 mission reach Enceladus?
 
-**The proposed itinerary fails the N-body check.** A re-targeted Earth–Jupiter–Saturn transfer and a powered first Titan return are numerically plausible. The rest of the tour has no continuous solution in this study. Neither the projected February 2051 landing nor the 2,092 m/s post-injection budget is validated. Other departure dates, encounter geometries and moon sequences remain open.
+**The original itinerary fails the N-body check.** See the [connected multiple-shooting study](saturn-tour.md) for the redesigned tour and its fuel shortfall. A re-targeted Earth–Jupiter–Saturn transfer and a powered first Titan return are numerically plausible. The independent tests below do not optimize the remaining legs. Neither the projected February 2051 landing nor the 2,092 m/s post-injection budget is validated. Other departure dates, encounter geometries and moon sequences remain open.
 
 ## Try it
 

@@ -20,17 +20,25 @@ for(const filename of fs.readdirSync('dist',{recursive:true})){
     assets['/'+name]=[types.json,gzipSync(raw,{level:9}).toString('base64'),false,null,[src.slice(0,i),raw.length,src.slice(i+data.length)]];
     continue;
   }
-  // Store lunar terrain tiles in binary, retaining the original separators and padding.
-  if(name==='afs-dem128.js'||name==='afs-terrain-data.js'){
+  // Lossless binary envelopes preserve all separators and base64 padding.
+  if(name==='afs-dem128.js'||name==='afs-terrain-data.js'||name==='afs-spice-week.js'){
     const src=bytes.toString(),parts=src.split(/([A-Za-z0-9+/]{2048,}={0,2})/),tiles=[];
     for(let i=1;i<parts.length;i+=2){
       const tile=Buffer.from(parts[i],'base64');
-      if(tile.toString('base64')!==parts[i])throw Error('Unexpected terrain encoding');
+      if(tile.toString('base64')!==parts[i])throw Error('Unexpected binary encoding');
       tiles.push(tile);
       parts[i]=tile.length;
     }
-    if(!tiles.length)throw Error('Missing terrain tiles');
-    assets['/'+name]=[types.js,gzipSync(Buffer.concat(tiles),{level:9}).toString('base64'),false,null,parts];
+    if(!tiles.length)throw Error('Missing binary data');
+    let raw=Buffer.concat(tiles);
+    // Group the corresponding bytes of successive SPICE vectors.
+    const stride=name==='afs-spice-week.js'?24:0;
+    if(stride){
+      const count=raw.length/stride;
+      if(!Number.isInteger(count))throw Error('Incomplete SPICE vector');
+      raw=raw.map((_,i)=>raw[stride*(i%count)+Math.floor(i/count)]);
+    }
+    assets['/'+name]=[types.js,gzipSync(raw,{level:9}).toString('base64'),false,null,parts,null,stride];
     continue;
   }
   // Transpose the signed 40-bit ephemeris samples into byte planes so gzip
@@ -67,7 +75,7 @@ for(const filename of fs.readdirSync('dist',{recursive:true})){
     continue;
   }
   // Already encoded spectra and SPICE vectors compress better directly in the Worker archive.
-  const direct=['afs-fleet-data.js','afs-nac-data.js'].includes(name)||name==='afs-spice-week.js'||name==='afs-spice-index.js'||name.startsWith('noise/');
+  const direct=['afs-fleet-data.js','afs-nac-data.js'].includes(name)||name==='afs-spice-index.js'||name.startsWith('noise/');
   assets['/'+name]=direct?[types[name.split('.').at(-1)],bytes.toString('utf8'),true]:
     [types[name.split('.').at(-1)],gzipSync(bytes,{level:9}).toString('base64')];
 }

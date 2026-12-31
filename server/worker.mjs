@@ -285,7 +285,7 @@ export default {
     }
     const file=pathname==='/'?'/index.html':pathname;
     if(!Object.hasOwn(assets,file)||!['GET','HEAD'].includes(request.method))return new Response('Not found',{status:404});
-    const [mime,encoded,direct,planes,envelope,header]=assets[file];
+    const [mime,encoded,direct,planes,envelope,header,stride]=assets[file];
     let stream=direct?encoded:new Blob([Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))])
       .stream().pipeThrough(new DecompressionStream('gzip'));
     if(header&&request.method==='GET'){
@@ -304,6 +304,10 @@ export default {
     }
     if(envelope&&request.method==='GET'){
       const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
+      if(stride){
+        const planes=bytes.slice(),count=bytes.length/stride;
+        for(let i=0;i<stride;i++)for(let j=0;j<count;j++)bytes[stride*j+i]=planes[i*count+j];
+      }
       const parts=[];
       let offset=0;
       for(const part of envelope){

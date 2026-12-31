@@ -51,7 +51,7 @@ function leg(p,q,days){
  return {v,w,start:sub(v,p.v),end:sub(w,q.v)};
 }
 
-const limits={encC3:[1,250],encYears:[5,25],encTime:[0,1000],encBudget:[0,10000],encAlt:[50,350],
+const limits={encWet:[100,100000],encDry:[1,100000],encIsp:[100,1500],encCap:[0,10000],encC3:[1,250],encYears:[5,25],encTime:[0,1000],encBudget:[0,10000],encAlt:[50,350],
  encOut:[0,40],encReserve:[0,3000],encJet:[0,500],encDensity:[.000001,1000000],encArea:[.001,20],encGoal:[1,1e7],
  encImpact:[1,1000],encThrust:[.15,10],encLag:[0,30],encHop:[.1,300],encAngle:[1,89],encHops:[1,1000],first:[2027,2046],last:[2027,2046],c3:[1,800],maxYears:[.1,26],maxBurn:[0,12],minAltitude:[0,1e6],
  wet:[1,1e7],dry:[0,1e7],isp:[50,10000],parking:[100,1e5],capture:[1.5,1000],flux:[.01,1e7],blackout:[0,100],
@@ -78,18 +78,19 @@ const sepDefaults={sepEngine:'all',sepWing:'published',sepRank:'lift',sepFixed:1
  sepRetain:85,sepPpu:5,sepPerf:100,sepHours:10000,sepSpare:'one',sepDensity:250,sepCap:50,sepSizing:'resize',sepGrid:'refined'};
 const deliveryDefaults={goalMass:'arrival',deliveryRank:'fast',assistMode:'all',useKick:'either',
  arrayKW:35,thrusterKW:20,ionIsp:2000,ionEff:55,dutyPct:90,ionDry:700,loopDry:300,loopIsp:320,kickDry:100};
-const checks={encLeg:'1',encBias:'0',encShift:'0',encTol:'10',encVel:'1'};
+const checks={encWet:6610,encDry:2690,encIsp:326,encCap:2402,encCase:'auto',encScope:'mission',encLeg:'1',encBias:'0',encShift:'0',encTol:'10',encVel:'1'};
 const defaults={...checks,...encDefaults,...hardwareDefaults,...longDefaults,...replanDefaults,...evidenceDefaults,...systemDefaults,...guideDefaults,...faultDefaults,...mapDefaults,...sepDefaults,...deliveryDefaults,...launchDefaults,...dynamicsDefaults,...optimizationDefaults,first:2027,last:2046,route:['Earth','Jupiter','Uranus'],c3:165,maxYears:20,maxBurn:0,minAltitude:500,
  wet:6000,dry:900,isp:450,parking:300,capture:100,objective:'balanced',flux:20000,blackout:100,exclusion:3,range:60,exposure:500,
  position:10,speed:1,epochError:.1,clock:1,cadence:24,trials:500,seed:2031,arrival:'orbit',
  moon:'Moon',moonDay:365,moonHeight:200,moonSpeed:1.2,heading:45,bank:0,kick:0,dive:10,burn:1,apo:5.2,targetAU:30,shield:1e6,
  pass:0,lead:24,track:'Uranus'};
-const choices={encLeg:Array.from({length:58},(_,i)=>String(i+1)),encBias:['-50','-10','0','10','50'],encShift:['-50','-10','0','10','50'],encTol:['1','10','100','1000','10000','100000'],encVel:['0.1','1','10','100','1000'],encWindow:['both','2038','2039'],encMoon:['Titan','Rhea','Dione','Tethys'],encAuto:['on','off'],encHeight:['auto','25','50','75','100'],guardScope:['all','insertion','off'],longPower:['grid','fixed','published'],longSchedule:['search','fixed','taper'],planFuel:['search','fixed'],recordModel:['fleet','burn','dawn','upper'],recordWear:['design','hayabusa'],kit:['auto','none','core','full'],autonomy:['on','off'],systemTrials:['1024','8192','32768'],navPlan:['auto','long','prompt','coast','off'],mapCount:['64','128','256','512'],mapFuel:['search','fixed'],mapRange:['extended','rated'],sepEngine:['all','pps','next','aeps'],sepWing:['published','rosa','mega','stretch','all'],sepRank:['lift','time','power','xenon'],
+const choices={encCase:['auto','fixed','half','full'],encScope:['mission','orbit','arrival'],encLeg:Array.from({length:58},(_,i)=>String(i+1)),encBias:['-50','-10','0','10','50'],encShift:['-50','-10','0','10','50'],encTol:['1','10','100','1000','10000','100000'],encVel:['0.1','1','10','100','1000'],encWindow:['both','2038','2039'],encMoon:['Titan','Rhea','Dione','Tethys'],encAuto:['on','off'],encHeight:['auto','25','50','75','100'],guardScope:['all','insertion','off'],longPower:['grid','fixed','published'],longSchedule:['search','fixed','taper'],planFuel:['search','fixed'],recordModel:['fleet','burn','dawn','upper'],recordWear:['design','hayabusa'],kit:['auto','none','core','full'],autonomy:['on','off'],systemTrials:['1024','8192','32768'],navPlan:['auto','long','prompt','coast','off'],mapCount:['64','128','256','512'],mapFuel:['search','fixed'],mapRange:['extended','rated'],sepEngine:['all','pps','next','aeps'],sepWing:['published','rosa','mega','stretch','all'],sepRank:['lift','time','power','xenon'],
  sepSpare:['one','none'],sepSizing:['resize','rated','pulse'],sepGrid:['refined','original','direct'],goalMass:['arrival','orbit'],deliveryRank:['fast','early','margin','fuel'],assistMode:['all','chemical','solar','outer'],useKick:['either','yes','no'],launcher:['auto','fh','vc6','vc4','fhr','vc2','ng','f9a','f9r','vc0'],strategy:['fast','science','early','propellant'],manifest:['size','full'],launchScope:['all','2031','fixed'],arcHours:['6','24','48','72'],fitMin:['5','10','15','20'],band:['S','X'],gravity:['1PN','Newton'],fieldModel:['resolved','point'],objective:['balanced','payload','duration','energy','fuel'],arrival:['orbit','flyby'],moon:S.names.filter(n=>bodies[n].parent),track:['Uranus','Jupiter']};
 function check(p){
  if(!p||Object.keys(p).some(k=>!Object.hasOwn(defaults,k)))throw Error('Unknown mission configuration.');
  // Studies saved before the dynamics view have no encounter controls.
  p={...checks,...encDefaults,...hardwareDefaults,...longDefaults,...replanDefaults,...evidenceDefaults,...systemDefaults,...guideDefaults,...faultDefaults,...mapDefaults,...sepDefaults,...deliveryDefaults,...launchDefaults,...dynamicsDefaults,...optimizationDefaults,...p};
+ if(p.encDry>=p.encWet)throw Error('Wet mass must exceed dry mass.');
  for(const [k,[min,max]] of Object.entries(limits))if(!Number.isFinite(p[k])||p[k]<min||p[k]>max)throw Error(k+' must be between '+min+' and '+max+'.');
  for(const k of ['first','last','seed','mapSeed','recoverDays','eventDay','navWait','replayDay','planDays','planHorizon','planDelay','planOut','encGoal','encHops','longDays','trials','pass','lead'])if(!Number.isInteger(p[k]))throw Error('Expected whole numbers for '+k+'.');
  for(const k of Object.keys(choices))if(!choices[k].includes(p[k]))throw Error('Invalid choice for '+k+'.');

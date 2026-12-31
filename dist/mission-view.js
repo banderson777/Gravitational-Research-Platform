@@ -857,6 +857,67 @@ const SolarMissionView=(()=>{
   const observer=new ResizeObserver(()=>{if(graph.isConnected)draw();else observer.disconnect();});
   observer.observe(graph);
  }
+ function connectedTour(x){
+  const B=SaturnBudget;
+  if(!EnceladusCheck.matches(x))return;
+  const el=add(analysis,'section',undefined,'md-validation md-connected');
+  add(el,'h3','Connected Saturn tour · 3D multiple shooting');
+  add(el,'p','Three precomputed optimizations join all 58 legs from the first Titan flyby to a 25 km polar orbit target. Change the fuel assumptions to compare them. Dates and flyby geometry were solved offline.');
+  const inputs=add(el,'div',undefined,'md-test-fields');
+  const controls=[
+   field(inputs,'encCase','Trajectory',[['auto','Lowest Δv'],...Object.entries(B.names)]),
+   field(inputs,'encScope','Budget scope',[['mission','Full mission'],['orbit','Arrival + targeting'],['arrival','Insertion only']]),
+   field(inputs,'encCap','Mission cap · m/s'),field(inputs,'encIsp','Specific impulse · s'),
+   field(inputs,'encWet','Wet mass · kg'),field(inputs,'encDry','Dry mass · kg')];
+  const actions=add(el,'div',undefined,'md-flight-buttons');
+  const reset=add(actions,'button','Restore reference budget');
+  const msg=add(el,'div',undefined,'md-verdict');msg.setAttribute('role','status');
+  const content=add(el,'div',undefined,'md-budget-body');
+  function paint(){
+   const b=study.connectedTour=B.run(x,p),v=b.picked;
+   metrics([['Launch',M.iso(x.r.launch)],['Enceladus target',v.arrival_utc.slice(0,10)],['Through insertion',fmt(v.through_insertion_ms,0)+' m/s'],['Budget margin',fmt(v.margin_ms,0)+' m/s']]);
+   content.replaceChildren();
+   const para=(s,c)=>add(content,'p',s,c);
+   msg.textContent=(v.passed?'Within the selected budget':'Over the selected budget')+' by '+fmt(Math.abs(v.margin_ms),1)+' m/s · '+v.case_name;
+   const items=[['Saturn capture',v.saturn_capture_ms],['Raise',v.raise_ms],['Tour',v.tour_ms],['Insertion',v.insertion_ms],['Other allocations',v.protected_ms]];
+   const box=add(content,'div',undefined,'md-fuel');
+   const bar=add(box,'div',undefined,'md-fuel-bar');
+   const width=Math.max(v.required_ms,v.available_ms)*1.03;
+   for(const [label,value] of items){
+    const span=add(bar,'span');span.style.width=100*value/width+'%';span.title=label+' · '+fmt(value,1)+' m/s';
+   }
+   const cap=add(bar,'i');cap.style.left=100*v.available_ms/width+'%';cap.title='Available '+fmt(v.available_ms,1)+' m/s';
+   const legend=add(box,'div',undefined,'md-fuel-key');
+   for(const [label,value] of items)add(legend,'span',label+' '+fmt(value,1));
+   add(box,'strong','Δv in m/s · '+fmt(v.required_ms,1)+' required · white line at '+fmt(v.available_ms,1)+' available');
+   para('Through insertion on '+v.arrival_utc.slice(0,10)+' · '+fmt(v.through_insertion_ms,1)+' m/s. '+(b.scope==='mission'?'Protects 522 m/s for statistical corrections and stationkeeping, 250 for landing and 133 for margin.':b.scope==='orbit'?'Protects 239.5 m/s for statistical corrections through insertion. Later operations excluded.':'All correction allowances, stationkeeping, landing and margin are excluded.'));
+   para('The ideal rocket equation gives '+fmt(b.ideal,1)+' m/s. The lower of this and the mission cap applies. At the selected dry mass, the modeled requirement implies '+fmt(v.propellant_kg,0)+' kg of propellant, '+fmt(v.min_wet_kg,0)+' kg wet. A larger tank or higher specific impulse alone cannot change a separate mission cap.');
+   table(['Timing freedom','Max shift · min','Tour · m/s','Insert · m/s','Required · m/s','Margin · m/s'],b.compare.map(q=>[
+    (q===v?'● ':'')+q.case_name,fmt(q.date_shift_max_min,1),fmt(q.tour_ms,1),fmt(q.insertion_ms,1),fmt(q.required_ms,1),fmt(q.margin_ms,1)]),content);
+   para('Fixed dates retain the reference aim points with a clearance buffer. The other solutions vary dates, altitudes and offsets out of the orbital plane. Flexible dates allow up to six hours at Titan and two hours elsewhere.');
+   const limits=add(content,'details');add(limits,'summary','Continuity, clearance and propulsion limits');
+   add(limits,'p',fmt(b.nodes-1,0)+' propagated segments · largest replay gap '+fmt(v.max_position_residual_m*100,2)+' cm and '+v.max_velocity_residual_ms.toExponential(2)+' m/s. These are numerical join errors. Real navigation uncertainty is excluded.');
+   add(limits,'p','Minimum sampled altitudes in km · Titan '+fmt(b.minimum[5],1)+' · Rhea '+fmt(b.minimum[4],1)+' · Dione '+fmt(b.minimum[3],1)+' · Tethys '+fmt(b.minimum[2],1)+'. A target epoch can differ from closest approach.');
+   add(limits,'p',b.large+' corrections of at least 0.1 m/s before insertion. All smaller impulses are charged. The calculation assumes instantaneous thrust at every node and continuous availability. No outage, finite-burn, ring safety or long-term orbit stability test is implied.');
+   const details=add(content,'details');add(details,'summary','Inspect all 58 connected legs');
+   table(['Leg','Flyby','UTC','Shift · min','Target · km','Near pass · km','Cost · m/s','Peak · m/s'],b.rows.map(r=>[r.leg,r.from,r.utc.slice(0,16).replace('T',' '),fmt(r.shift_s/60,1),fmt(r.target_altitude_km,1),fmt(r.local_sampled_min_km,1),fmt(r.leg_delta_v_ms,2),fmt(r.peak_impulse_ms,2)]),details);
+   const buttons=add(content,'div',undefined,'md-flight-buttons');
+   add(buttons,'button','Export connected legs CSV').onclick=()=>{if(!dirty)csv(b.rows,'saturn-'+v.case);};
+   add(buttons,'button','Export fuel comparison CSV').onclick=()=>{if(!dirty)csv(b.compare,'saturn-costs');};
+   add(content,'a','All shooting states and impulse vectors ↗').href=b.trace;
+   add(content,'a','Solver, NASA budget and limitations ↗').href=b.method;
+  }
+  function update(defaults){
+   if(dirty){for(const c of controls)c.value=p[c.id.slice(3)];return status('Apply changes in the sidebar first.');}
+   const q={...p};
+   for(const c of controls){const k=c.id.slice(3);q[k]=defaults?M.defaults[k]:M.limits[k]?c.valueAsNumber:c.value;}
+   try{p=M.check(q);paint();remember();}catch(e){msg.textContent=e.message+' Previous settings restored.';}
+   for(const c of controls)c.value=p[c.id.slice(3)];
+  }
+  for(const c of controls)c.onchange=()=>update(false);
+  reset.onclick=()=>update(true);
+  paint();
+ }
  function encValidation(x){
   const C=EnceladusCheck,ref=C.data;
   const doc='https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/enceladus-nbody.md';
@@ -873,9 +934,9 @@ const SolarMissionView=(()=>{
    add(el,'a','Run the solver on a different route').href=doc;return;
   }
   const c=ref.cruise,e=ref.entry,f=ref.revisit,r=ref.legs;
-  title.textContent='2038 N-body validation · Saturn transfer '+(c.converged?'matched':'unresolved')+' · Moon tour unresolved';
+  title.textContent='Original conic plan · Saturn transfer '+(c.converged?'matched':'unresolved')+' · Uncorrected tour misses';
   text('NASA/JPL DE440s, JUP365 and SAT441 • '+Object.keys(ref.gravity).length+' moving masses • '+r.length+' independent legs');
-  text('The reference tour misses its first Titan return by '+fmt(r[0].miss,0)+' km. Each bar starts afresh at the planned flyby. The later misses do not accumulate.',true);
+  text('Before the connected optimization, the reference tour misses its first Titan return by '+fmt(r[0].miss,0)+' km. Each bar starts afresh at the planned flyby. The later misses do not accumulate.',true);
   const summary=add(el,'div',undefined,'md-verdict');
   const labels=add(el,'div',undefined,'md-axis');
   add(labels,'span','Position error at scheduled arrival · log scale');add(labels,'span','1,000 to 10,000,000 km');
@@ -959,7 +1020,7 @@ const SolarMissionView=(()=>{
   }
   const {r,first,route,lab,reason,days,dv,nominal,recovery,hopper}=x;
   const row=rows[encPick],land=lab.landing;
-  metrics([['Launch',row.launch],['Flight time',fmt(days/365.25)+' yr'],['After injection',fmt(dv,0)+' m/s'],['Flybys at Saturn',route.steps.length]]);
+  metrics([['Launch',row.launch],['Flight time',fmt(days/365.25)+' yr'],['Conic estimate',fmt(dv,0)+' m/s'],['Flybys at Saturn',route.steps.length]]);
   note((reason?'Rejected · '+reason:'Passes conic limits')+' · Candidate '+(encPick+1)+' of '+rows.length+'. Patched conics and circular coplanar moons. No flight qualification, full ring screening or landing-site verification.',!!reason);
   const select=i=>{
    if(dirty)return status('Recalculate before selecting a route.');
@@ -974,11 +1035,13 @@ const SolarMissionView=(()=>{
    return [c.year,c.matched,c.tested,c.pass,y?pickButton(i,y.launch):'No link',y?fmt(y.years):'—',y?fmt(y.post_injection_m_s,0):'—'];
   }));
   note('Rank includes injection from a 300 km Earth orbit, mission maneuvers and the time cost. Pass counts are designs in the shortlist, not reliability estimates.');
+  connectedTour(x);
   encValidation(x);
+  heading('Original conic trajectory');
   tourView(x);
   const list=add(analysis,'details');add(list,'summary','Inspect all '+rows.length+' candidate routes');
   table(['Rank','Launch','Jupiter','Saturn','C3','Years','Δv · m/s','Status'],rows.map((v,i)=>[v.rank,pickButton(i,v.launch),v.jupiter,v.saturn,fmt(v.c3_km2_s2),fmt(v.years),fmt(v.post_injection_m_s,0),v.outcome]),list);
-  heading('Encounter and maneuver budget');
+  heading('Original conic encounter and maneuver budget');
   table(['Event','UTC day','Δv · m/s','Geometry'],[
    ['Earth injection',row.launch,fmt(r.injection*1000,1),'C3 '+fmt(r.c3)+' km²/s²'],
    ['Jupiter',row.jupiter,'0',fmt(r.clearance,0)+' km clearance · '+fmt(r.turn,1)+'°'],
@@ -1026,7 +1089,7 @@ const SolarMissionView=(()=>{
    table(['Range · m','Peak · m','Time · s','Impact · m/s','Total path · m'],[[fmt(hopper.range),fmt(hopper.peak),fmt(hopper.seconds),fmt(hopper.impact),fmt(hopper.total)]]);
    note(p.encHops+' ideal hops. Full launch and braking impulses add '+fmt(hopper.impulse,1)+' m/s for the separate hopper. Surface slopes, bounce, rotation and Saturn tides are omitted.');
   }
-  note('CSV covers the ranked designs. JSON adds the selected tour, reference route, recovery and surface results. No launcher or vehicle mass is assumed.');
+  note('The main CSV covers conic designs. JSON adds the selected tour and any matching connected fuel analysis. Mass settings apply only to the connected study.');
   add(analysis,'a','Model, assumptions and NASA references').href=link;
  }
  function hardware(){

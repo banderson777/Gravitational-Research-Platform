@@ -526,6 +526,31 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
   const arc=E.path(win,j);
   assert(arc.pins.slice(1).every(b=>b.residual<(j ? .001 : .1)));
  }
+ const B=require('./dist/saturn-budget'),budget=B.run(win,p);
+ assert.equal(budget.picked.case,'full');assert(!budget.picked.passed);
+ near(budget.picked.through_insertion_ms,2646.59029,.01);near(budget.picked.margin_ms,-1149.59029,.01);
+ assert.equal(B.run(a.ranked.find(x=>m.iso(x.r.launch).startsWith('2039')),p),null);
+ for(const s of budget.compare){
+  const result=B.run(win,{...p,encCase:s.case});
+  assert.equal(result.rows.length,58);assert.equal(result.nodes,3345);
+  near(result.rows.reduce((n,r)=>n+r.leg_delta_v_ms,0),s.tour_ms,1e-4);
+  assert(s.max_position_residual_m<.05&&s.max_velocity_residual_ms<1e-4);
+  const fs=require('fs'),path=require('path');
+  const steps=fs.readFileSync(path.join(__dirname,'research','saturn-'+s.case+'.csv'),'utf8').trim().split(/\r?\n/).slice(1);
+  let time=0,cost=0;
+  assert.equal(steps.length,result.nodes);
+  for(const [k,row] of steps.entries()){
+   const z=row.split(',');assert.equal(+z[0],k);assert(+z[3]>time);time=+z[3];
+   near(Math.hypot(+z[10],+z[11],+z[12]),+z[13],1e-7);cost+=+z[13];assert(+z[14]<.05);
+  }
+  near(cost,s.tour_ms+s.insertion_ms,1e-5);
+ }
+ const free=B.run(win,{...p,encScope:'arrival',encCap:2900});
+ assert(free.picked.passed);assert(free.picked.available_ms<2900);
+ assert.throws(()=>m.check({...p,encDry:p.encWet}));
+ const old={...p};for(const k of ['encCase','encScope','encDry','encWet','encCap','encIsp'])delete old[k];
+ assert.equal(m.check(old).encCap,2402);
+ console.log('Saturn shooting histories, dates, 3D correction norms, continuity, budgets and old notebook defaults passed.');
  const C=require('./dist/enceladus-check'),v=C.screen(win);
  assert(v.cruise.converged&&v.entry.solved&&v.cruise.clearance>1e5);
  assert(v.cruise.refined.every(([r,w])=>r<10&&w<.001));assert.equal(v.passed,0);

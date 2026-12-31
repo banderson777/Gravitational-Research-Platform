@@ -298,6 +298,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.match(await read('analysis'),/Autonomous recovery/);
   assert.match(await read('analysis'),/Ballistic hopper/);
   assert.equal(await page.locator('.md-errors button').count(),58);
+  const verdict=()=>page.textContent('.md-connected .md-verdict');
+  assert.match(await verdict(),/Over the selected budget/);
+  await page.selectOption('#md-encCase','half');await page.selectOption('#md-encScope','arrival');
+  await page.fill('#md-encCap','2900');await page.locator('#md-encCap').blur();
+  assert.match(await verdict(),/Within the selected budget/);
+  await page.getByText('Restore reference budget',{exact:true}).click();
+  assert.equal(await page.inputValue('#md-encCap'),'2402');
   await page.selectOption('#md-encLeg','58');
   assert.match(await page.textContent('.md-leg-detail'),/Tethys → Enceladus/);
   await page.getByText('Simulate two hours around this flyby',{exact:true}).click();
