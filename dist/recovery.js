@@ -46,12 +46,12 @@ const RecoveryStudy=(()=>{
   // Merge spacecraft safe-mode intervals with the existing SEP outages.
   const stops=model.stops;
   const outages=stops?[...times.map(h=>[h,h+(outage?outage+p.restartHours:0)]),...stops].sort((a,b)=>a[0]-b[0]):null;
-  let retries=0;
+  let retries=0,surgeHours=0;
   const retry=rng(draw.key^0xd391af05);
   let trim=0,mass=d.stack,delivered=0,lag=0,switches=0,failures=0,spares=0,interrupted=0;
   let lostHours=0,gap=0,worst=0,firstGap=0,last='',offUntil=0,next=0,trip=false;
   function finish(reason,day){
-   return {reason,day,retries,switches,failures,spares,interrupted,lostHours,lag,worst,firstGap,
+   return {reason,day,retries,surgeHours,switches,failures,spares,interrupted,lostHours,lag,worst,firstGap,
     remaining:d.xe-(d.stack-mass-trim),maxHours:Math.max(...units.map(u=>u.h)),units:trace?units:undefined,events:trace?events:undefined};
   }
   function fail(j,i,why,when){
@@ -79,9 +79,10 @@ const RecoveryStudy=(()=>{
    }
    const available=flux*day.flux*(1-env.loss)*(1-(p.mapDecay+env.decay)/100)**day.age-
     (p.sepBus+p.mapHeater*Math.max(0,1-day.flux)+p.mapRadio)*env.load;
-   const need=cum[i]-delivered;
-   let hours=Math.max(0,24*duty-off),on=0,cmd=null,actual=0;
-   if(live.length&&hours>0){
+   const need=model.steer?model.steer(i,off,d.xe-(d.stack-mass-trim)):cum[i]-delivered;
+   const surge=model.steer&&need>day.dv+.05?Math.max(0,p.planDuty-p.dutyPct)*.24:0;
+   let hours=Math.max(0,24*duty+surge-off-(model.slew?.(i)||0)),on=0,cmd=null,actual=0;
+   if(live.length&&hours>0&&(!model.steer||need>eps)){
     const set=sets[live.length],levels=set.levels;
     let lo=0,hi=levels.length;
     while(lo<hi){const m=(lo+hi)>>1;if(levels[m].kw<=available)lo=m+1;else hi=m;}
@@ -116,6 +117,8 @@ const RecoveryStudy=(()=>{
      on=Math.min(on,u.cap-u.h,(d.limit-u.imp)/(.0000036*cmd.forces[j]*thrust));
     }
     on=Math.max(0,on);
+    if(model.steer)on=Math.min(on,Math.max(0,d.xe-(d.stack-mass-trim))/flow);
+    if(surge)surgeHours+=Math.max(0,on-Math.max(0,hours-surge));
     const used=flow*on;
     if(d.stack-mass-trim+used>d.xe+eps)return finish('Xenon',i+1);
     actual=-ve*Math.log1p(-used/mass);mass-=used;delivered+=actual;
@@ -133,7 +136,7 @@ const RecoveryStudy=(()=>{
     drift_km:lag,remaining_xe_kg:d.xe-(d.stack-mass-trim),power_kw:available});
    if(!live.length&&!spare)return finish('No engines',i+1);
    if(model.correct){
-    const kg=model.correct(i,actual-day.dv,gap,off,mass);
+    const kg=model.correct(i,actual-day.dv,gap,off,mass,actual);
     if(!Number.isFinite(kg))return finish('Correction fuel',i+1);
     mass-=kg;trim+=kg;
     continue;

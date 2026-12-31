@@ -412,4 +412,37 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
  assert.throws(()=>m.check({...p,delayScale:0}));
  console.log('Flight evidence, matched scenarios, source records, outage overlap and incident replays passed.');
 }
+{
+ const P=require('./dist/replan'),F=require('./dist/flight-risk');
+ const a=P.run(p),e=a.evidence,r=e.incident;
+ assert.equal(a.d.index,58);assert.equal(a.kit.kg,14);
+ assert.equal(a.kg,18);assert.equal(a.d.xe,305.5);
+ near(a.d.margin+a.d.stack,a.d.usable,1e-6);
+ assert(a.d.margin>=1&&a.d.recoveryXe>0);
+ assert.deepEqual(e.checks.map(x=>x.hits),[6647,8086,8185]);
+ assert(!a.passed&&a.rate>.95&&a.low<.95);
+ assert.equal(e.won-e.lost,a.hits-e.checks[0].hits);
+ assert.equal(e.groups.reduce((s,x)=>s+x.hits,0),a.hits);
+ assert.equal(e.groups.reduce((s,x)=>s+x.n,0),a.trials);
+ assert.equal(e.stress.length,20);assert.equal(e.stress.filter(x=>!x.reason).length,12);
+ assert.equal(e.fixedIncident.reason,'Correction fuel');
+ assert(!r.reason&&r.solves>0&&r.extraDays>0&&r.steered>0&&r.usedKg<2);
+ assert.equal(e.extension,60);assert.equal(r.log.length,e.cut+e.extension);
+ assert(r.log.slice(149,163).every(x=>x.offline_h===24&&x.delivered_m_s===0));
+ assert(r.log.slice(0,e.cut).every(x=>x.steer_deg<=p.planAngle+1e-7));
+ assert(r.log[e.cut].delivered_m_s===0);
+ assert(!e.replays[3].reason&&e.replays[4].reason);
+ for(const x of a.results){
+  if(!x.reason)assert(x.xenonLeft>=-1e-6&&x.finalKg>=6014-1e-6&&x.usedKg<=a.kg&&x.jupiterKm>=100000);
+  if(x.captureOutage&&!x.reason)assert(x.armed&&x.unarmed!=='Pass');
+ }
+ const w=F.history({burn:10,days:Array(18),cut:10},[[9,12],[11,15],[19,23]],true);
+ assert.equal(w.details.longestDays,5);
+ const prior={...p};delete prior.planDays;
+ m.validate({version:1,tab:'evidence',p:prior,times:t});
+ assert.throws(()=>m.validate({version:1,tab:'replan',p:prior,times:t}));
+ assert.throws(()=>m.check({...p,planOut:3.5}));
+ assert.throws(()=>m.check({...p,planGuard:101}));
+ console.log('Autonomous electric replanning, downtime, attitude, propellant and matched protection checks passed.');
+}
 console.log('Mission design, unpowered and powered turns, capture, environment, clock convergence, Monte Carlo, lunar and solar mechanics, and Voyager reconstruction passed.');

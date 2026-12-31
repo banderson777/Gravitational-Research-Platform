@@ -234,6 +234,26 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await click('trajectory');await page.click('#rn-open');await page.click('#rn-list summary:has-text("Flight records")');
   await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
   await evidence();assert.equal(await page.inputValue('#md-recordModel'),'fleet');
+  const replan=()=>page.waitForSelector('.md-replan',{timeout:180000});
+  await click('replan');await replan();
+  assert.match(await read('analysis'),/Electric replanning alone/);
+  assert.match(await read('analysis'),/20 adverse cases/);
+  const [daily]=await Promise.all([page.waitForEvent('download'),page.click('button:has-text("Export replay commands")')]);
+  assert(fs.readFileSync(await daily.path(),'utf8').includes('steer_deg'));
+  for(const type of ['json','csv']){
+   const [file]=await Promise.all([page.waitForEvent('download'),click(type)]);
+   const contents=fs.readFileSync(await file.path(),'utf8');
+   if(type==='json'){
+    const d=JSON.parse(contents);assert.equal(d.run.tab,'replan');
+    assert.equal(d.results.evidence.groups.length,4);
+    assert.equal(d.results.evidence.stress.length,20);
+   }else assert(contents.includes('longest_outage_days')&&contents.split('\n').length===1025);
+  }
+  await click('save');await page.fill('#rn-title','Electric recovery');await page.click('#rn-save');
+  await page.waitForSelector('#rn-list summary:has-text("Electric recovery")');await page.click('#rn-close');
+  await click('trajectory');await page.click('#rn-open');await page.click('#rn-list summary:has-text("Electric recovery")');
+  await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
+  await replan();assert.equal(await page.inputValue('#md-planDays'),'60');
   await click('trajectory');await click('run');
   await page.waitForSelector('#md-list tr:nth-child(3)');
   assert.match(await read('count'),/legs tested/);
@@ -245,11 +265,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.waitForFunction(()=>document.getElementById('md-route-title').textContent.includes('Saturn'));
   assert.match(await read('analysis'),/Saturn/);
   await page.setViewportSize({width:390,height:840});
-  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle','recovery','guidance','resilience','evidence']){
-   await click(tab);if(tab==='guidance')await guided();if(tab==='resilience')await systems();if(tab==='evidence')await evidence();
+  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle','recovery','guidance','resilience','evidence','replan']){
+   await click(tab);if(tab==='guidance')await guided();if(tab==='resilience')await systems();if(tab==='evidence')await evidence();if(tab==='replan')await replan();
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),tab+' overflow');
   }
   assert.deepEqual(errors,[]);
-  console.log('Flight search, 3D controls, fifteen studies including flight evidence and subsystem redundancy, measured throttle maps and solar electric stages, 6,000 kg delivery and launch performance, Uranus optimization, N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
+  console.log('Flight search, 3D controls, sixteen studies including autonomous replanning, flight evidence and subsystem redundancy, measured throttle maps and solar electric stages, 6,000 kg delivery and launch performance, Uranus optimization, N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

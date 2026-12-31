@@ -58,6 +58,17 @@ const FlightRisk=(()=>{
    previous=Math.max(previous,b);
   }
   const details={recordStops:windows.length,recordHours:24*downtime};
+  if(track.cut){
+   // Use the original calendar for fair duration groups across policies.
+   let first=track.burn,last=first,max=0;
+   for(const [a,b] of windows){
+    const start=Math.max(track.burn,a),stop=Math.min(track.burn+track.cut,b);
+    if(stop<=start)continue;
+    if(start>last)first=start;
+    last=Math.max(last,stop);max=Math.max(max,last-first);
+   }
+   details.longestDays=max;
+  }
   if(inspect)details.outages=windows.map(([a,b])=>({date:M.iso(a),day:a-track.start,hours:(b-a)*24,
    phase:a<end&&b>track.burn?'Electric':b>=track.end?'Capture':'Cruise'}));
   return {windows,details,capture:windows.some(([a,b])=>a<=track.end&&b>track.end)};
@@ -81,8 +92,8 @@ const FlightRisk=(()=>{
  }
  // One finalist per distinct hardware package and trim load. Rank by
  // delivery including permanent survival on a separate selection stream.
- function* refine(ranked,p){
-  const shortlist=new Map(),draws=R.draws(p,512,115000000);
+ function* refine(ranked,p,offset=115000000){
+  const shortlist=new Map(),draws=R.draws(p,512,offset);
   for(const c of ranked){
    const id=c.kit.kit+'-'+c.kg;
    if(shortlist.has(id))continue;
@@ -131,6 +142,6 @@ const FlightRisk=(()=>{
    hoursPerLoss:p.recordWear==='hayabusa'?hoursPerLoss:0});
  }
  function run(p){const g=solve(p);let r;do{r=g.next();}while(!r.done);return r.value;}
- return {data,sources,models,dawnBounds,hoursPerLoss,history,schedule,solve,run};
+ return {data,sources,models,dawnBounds,hoursPerLoss,history,schedule,records,refine,replays,solve,run};
 })();
 if(typeof module==='object')module.exports=FlightRisk;

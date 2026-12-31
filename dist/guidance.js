@@ -142,13 +142,21 @@ const Guidance=(()=>{
    for(let i=0;i<3;i++)s[i+3]+=dv[i]*scale;
    total+=speed;fuel-=kg;count++;return kg;
   }
-  function correct(i,diff,gap,off,mass){
+  const planner=model.planner?.(model,ref,s,gaussian(draw.key^0x7638ad62),inspect);
+  function correct(i,diff,gap,off,mass,actual){
    const from=daily[i],to=daily[i+1],v=direction||nodes[from].direction;
+   // Project actual thrust along the steered vector before differencing
+   // against the original inertial reference. Do not reset the state.
+   const dv=planner?.residual(i,actual);
    // Midpoint-equivalent daily residual impulse, symmetric about the step.
-   for(let l=0;l<3;l++)s[l+3]+=diff*scale*v[l]/2;
+   for(let l=0;l<3;l++)s[l+3]+=(dv?dv[l]:diff*v[l])*scale/2;
    for(let l=from;l<to;l++)step(s,nodes[l],nodes[l+1]);
-   for(let l=0;l<3;l++)s[l+3]+=diff*scale*v[l]/2;
+   for(let l=0;l<3;l++)s[l+3]+=(dv?dv[l]:diff*v[l])*scale/2;
    peak=Math.max(peak,delta());
+   if(planner){
+    if(inspect)log.push({day:i+1,date:M.iso(nodes[to].t),offline_h:off,error_km:delta(),reserve_kg:fuel,...planner.row()});
+    return 0;
+   }
    if(gap>1e-6||off){pending=true;wait=0;}
    else if(pending)wait++;
    let kg=0;
@@ -163,7 +171,8 @@ const Guidance=(()=>{
    if(inspect)log.push({day:i+1,date:M.iso(nodes[to].t),offline_h:off,remaining_dv_m_s:gap,error_km:delta(),reserve_kg:fuel});
    return kg;
   }
-  const fault=R.simulate({...model,correct},draw,null,forced);
+  const fault=R.simulate({...model,correct,steer:planner?.request,slew:planner?.slew},draw,null,forced);
+  const planResult=planner?.summary();
   reason=fault.reason;
   // Drop the electric stage, tanks and unused xenon. Corrections thereafter
   // use the retained spacecraft, which carries the separate navigation load.
@@ -193,10 +202,10 @@ const Guidance=(()=>{
    if(!(uMiss<=p.navUra&&Math.abs(rpError)<=p.navUra&&target.dv>0))reason='Uranus aim';
    else if(!(finalKg>=6000+(model.retainedKg||0)-1e-6))reason='Capture';
   }
-  return {reason,skipped,unitLosses:fault.failures,lostHours:fault.lostHours,retries:fault.retries,interruptions:fault.interrupted,spare:fault.spares,xenonLeft:fault.remaining,
+  return {reason,skipped,surgeHours:fault.surgeHours,unitLosses:fault.failures,lostHours:fault.lostHours,retries:fault.retries,interruptions:fault.interrupted,spare:fault.spares,xenonLeft:fault.remaining,
    count,trimMS:total,usedKg:p.navFuel-fuel,peakKm:peak,earthKm:Number.isFinite(earth)?earth:null,
    jupiterKm:Number.isFinite(jupiter)?jupiter:null,jMiss,uMiss,rpError,finalKg,
-   ...(inspect?{log,burns}:null)};
+   ...planResult,...(inspect?{log,burns}:null)};
  }
  // Yield between search batches so edits can cancel a run in the browser.
  function* solve(params){
@@ -258,6 +267,6 @@ const Guidance=(()=>{
   do{r=g.next();}while(!r.done);
   return r.value;
  }
- return {reference,fly,arrival,solve,run};
+ return {reference,fly,arrival,solve,run,gain};
 })();
 if(typeof module==='object')module.exports=Guidance;

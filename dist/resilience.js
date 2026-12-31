@@ -60,18 +60,25 @@ const Resilience=(()=>{
   const events=faults(p,d.track,v.key),z=respond(p,d.track,kit,events);
   const info={events:z.log.length,resets:z.resets,swaps:z.swaps,first:z.log[0]?.channel||''};
   const history=c.records?.(model,v,inspect);
+  const shield=model.protect?.(v.key,z,p);
+  const localWindows=z.windows.length;
   if(history){
+   if(model.protect)Object.assign(info,{captureOutage:history.capture,armed:shield});
    z.windows.push(...history.windows);
-   if(!z.reason&&history.capture)z.reason='Safing at capture';
+   if(!z.reason&&history.capture&&!shield)z.reason='Safing at capture';
    Object.assign(info,history.details);
   }
-  let flight={reason:z.reason};
+  let rescued=!!(shield&&history?.capture),flight={reason:z.reason};
   if(!z.reason){
    const stops=z.windows.map(([a,b])=>[Math.max(0,24*(a-d.track.burn)),24*(b-d.track.burn)]).filter(([a,b])=>b>a&&a<d.track.days.length*24);
-   const blackout=t=>z.windows.some(([a,b])=>t>=a&&t<b);
+   const blackout=t=>z.windows.some(([a,b],i)=>{
+    if(t<a||t>=b)return false;
+    if(shield&&i>=localWindows){rescued=true;return false;}
+    return true;
+   });
    flight=G.fly(z.windows.length?{...model,stops,blackout}:model,ref,v,policy,inspect);
   }
-  return {...info,...flight,...(inspect?{timeline:z.log}:null)};
+  return {...info,...flight,...(model.protect?{rescued}:null),...(inspect?{timeline:z.log}:null)};
  }
  const survival=(annual,years)=>(1-annual/100)**years;
  function stats(hits,n,years,annual){
@@ -80,23 +87,27 @@ const Resilience=(()=>{
  }
  function* solve(params,data=null){
   const p=M.check(params),n=Math.min(128,+p.mapCount),trials=+p.systemTrials;
-  const search=R.draws(p,n,data?110000000:80000000),refs=new Map(),ranked=[];
+  const search=R.draws(p,n,data?.prepare?140000000:data?110000000:80000000),refs=new Map(),ranked=[];
   const loads=p.navPlan==='auto'?[...new Set([p.navFuel*.5,p.navFuel*.75,p.navFuel])]:[p.navFuel];
-  const plans=p.navPlan==='auto'?['long','coast']: [p.navPlan];
+  const plans=data?.prepare?['electric']:p.navPlan==='auto'?['long','coast']: [p.navPlan];
   for(const name of p.kit==='auto'?Object.keys(kits):[p.kit]){
    const kit=hardware(p,name);
+   if(data?.equip)data.equip(kit);
    for(const kg of loads){
     yield 'Sizing '+name+' backup package · '+Number(kg.toFixed(2))+' kg trim';
     const q={...p,navFuel:kg,busRisk:0,mapCount:String(n)};
     const survey=T.run(q,true,kg,kit.kg,kit.watts);
-    for(const d of survey.rows.filter(x=>!x.failure).slice(0,4)){
-     const path=survey.paths[d.index],sets=survey.engines.find(e=>e.id===d.id).sets;
+    for(const stage of survey.rows.filter(x=>!x.failure).slice(0,4)){
+     const path=survey.paths[stage.index],sets=survey.engines.find(e=>e.id===stage.id).sets;
+     const config=data?.prepare?.(stage,path,q,refs,kit,sets);
+     const d=config?.vehicle||stage;
      const model=R.prepare({...q,sepBus:q.sepBus+kit.watts/1000},d,sets);
      model.retainedKg=kit.kg;
      if(data)model.hoursPerLoss=data.hoursPerLoss;
      model.retry=p.autonomy==='on'?p.retryPct/100:0;
-     if(!refs.has(d.index))refs.set(d.index,G.reference(d,path));
-     const ref=refs.get(d.index);
+     if(config)Object.assign(model,config.controls);
+     else if(!refs.has(d.index))refs.set(d.index,G.reference(d,path));
+     const ref=config?.ref||refs.get(d.index);
      for(const policy of plans){
       yield 'Testing configuration '+(ranked.length+1)+' · '+name+' backups';
       const c={d,path,ref,model,kit,kg,policy,records:data?.records};
@@ -114,7 +125,7 @@ const Resilience=(()=>{
   ranked.sort((a,b)=>b.hits-a.hits||b.protection-a.protection||b.d.margin-a.d.margin||b.kg-a.kg);
   if(data)yield* data.refine(ranked,p);
   const c=ranked[0],{d,kit,path,kg,policy}=c,results=[],failures={};
-  const seedOffset=(trials===32768?100000000:90000000)+(data?30000000:0);
+  const seedOffset=(trials===32768?100000000:90000000)+(data?.prepare?60000000:data?30000000:0);
   const test=R.draws(p,trials,seedOffset);
   const noRetry={...c,model:{...c.model,retry:0}};
   let hits=0,permanentStarts=0,without=0,restartOnly=0,swaps=0,resets=0,retries=0;
@@ -147,7 +158,7 @@ const Resilience=(()=>{
   const evidence=data?yield* data.compare(c,test,results):null;
   return {evidence,d,kit,kg,path,policy,n,trials,seedOffset,results,failures,hits,checks,limit,swaps,resets,retries,totals,...score,
    passed:100*score.low>=p.mapTarget,example:i=>trial(c,test[i],true),
-   candidates:ranked.map(x=>({finalistHits:x.finalistHits,kit:x.kit.kit,policy:x.policy,launch:M.iso(x.d.track.start),index:x.d.index,
+   candidates:ranked.map(x=>({stress:x.stress,finalistHits:x.finalistHits,kit:x.kit.kit,policy:x.policy,launch:M.iso(x.d.track.start),index:x.d.index,
     engine:x.d.engine,wing:x.d.wing,kg:x.kg,margin:x.d.margin,hits:x.hits}))};
  }
  function run(p){
