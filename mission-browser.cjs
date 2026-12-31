@@ -193,6 +193,28 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
   await guided();assert.equal(await page.inputValue('#md-navFuel'),'36');
   assert.match(await read('metrics'),/96\.78%/);
+  const systems=()=>page.waitForSelector('.md-system',{timeout:120000});
+  await click('resilience');await systems();
+  assert.match(await read('metrics'),/95\.013%/);
+  await page.click('.md-recover button:has-text("Backup swap")');
+  assert.match(await read('analysis'),/Use backup/);
+  for(const type of ['json','csv']){
+   const [file]=await Promise.all([page.waitForEvent('download'),click(type)]);
+   const contents=fs.readFileSync(await file.path(),'utf8');
+   if(type==='json'){
+    const d=JSON.parse(contents);
+    assert.equal(d.run.tab,'resilience');assert.equal(d.results.hits,8188);
+    assert(d.results.incident.swaps>0&&d.results.kit.kg===12);
+   }else assert(contents.includes('net_kg')&&contents.split('\n').length===8193);
+  }
+  await page.selectOption('#md-systemTrials','1024');await page.selectOption('#md-kit','full');
+  await page.fill('#md-lossYear','0.4');await click('apply');await systems();
+  assert.match(await read('analysis'),/Below 95% target/);
+  await click('save');await page.fill('#rn-title','Subsystem study');await page.click('#rn-save');
+  await page.waitForSelector('#rn-list summary:has-text("Subsystem study")');await page.click('#rn-close');
+  await click('trajectory');await page.click('#rn-open');await page.click('#rn-list summary:has-text("Subsystem study")');
+  await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
+  await systems();assert.equal(await page.inputValue('#md-lossYear'),'0.4');
   await click('trajectory');await click('run');
   await page.waitForSelector('#md-list tr:nth-child(3)');
   assert.match(await read('count'),/legs tested/);
@@ -204,11 +226,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.waitForFunction(()=>document.getElementById('md-route-title').textContent.includes('Saturn'));
   assert.match(await read('analysis'),/Saturn/);
   await page.setViewportSize({width:390,height:840});
-  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle','recovery','guidance']){
-   await click(tab);if(tab==='guidance')await guided();
+  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle','recovery','guidance','resilience']){
+   await click(tab);if(tab==='guidance')await guided();if(tab==='resilience')await systems();
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),tab+' overflow');
   }
   assert.deepEqual(errors,[]);
-  console.log('Flight search, 3D controls, thirteen studies including closed-loop recovery, measured throttle maps and solar electric stages, 6,000 kg delivery and launch performance, Uranus optimization, N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
+  console.log('Flight search, 3D controls, fourteen studies including subsystem redundancy, measured throttle maps and solar electric stages, 6,000 kg delivery and launch performance, Uranus optimization, N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

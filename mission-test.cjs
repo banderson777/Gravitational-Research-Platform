@@ -345,4 +345,37 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
  assert.throws(()=>m.check({...p,navWait:1.5}));
  console.log('N-body recovery, navigation feedback, fuel conservation, Jupiter targeting and held-out flights passed.');
 }
+{
+ const Z=require('./dist/resilience'),a=Z.run(p);
+ assert(a.passed&&a.low>.95&&a.low<.951&&a.hits===8188);
+ assert.equal(a.kit.kit,'full');assert.equal(a.kit.kg,12);assert.equal(a.kit.watts,10);
+ assert.equal(a.d.index,58);assert.equal(a.kg,18);assert(a.d.margin>21&&a.d.margin<23);
+ near(a.ceiling,.997**a.d.track.years,1e-12);
+ near(a.rate,a.ceiling*a.hits/a.trials,1e-12);
+ near((a.d.arrival-a.kg)*Math.exp(-a.path.r.capture/(.00980665*p.scIsp)),6012,1e-6);
+ assert(a.checks[1].hits<a.hits&&a.checks[2].hits<a.checks[1].hits&&a.checks[3].hits<a.hits);
+ assert(Z.stats(a.hits,a.trials,a.d.track.years,.31).low<.95);
+ assert.equal(Z.stats(100,100,10,100).rate,0);
+ assert.equal(a.totals.reduce((s,x)=>s+x.faults,0),a.resets+a.swaps+4);
+ const sample=a.results.find(r=>r.swaps&&!r.reason);
+ assert.equal(a.example(sample.trial-1).timeline[0].action,'Use backup');
+ for(const r of a.results)if(!r.reason)assert(r.finalKg>=6012-1e-6&&r.usedKg<=18&&r.jupiterKm>=1e5);
+ const track=a.d.track,evt={i:0,time:track.burn+4,common:false,covered:true,reset:false,ready:true};
+ const f=(changes,events=[evt],kit=a.kit)=>Z.respond({...p,...changes},track,kit,events);
+ assert.equal(f({},[evt,{...evt,time:evt.time+1}]).reason,'Spare exhausted');
+ assert.equal(f({},[evt,evt]).reason,'Overlapping faults');
+ assert.equal(f({},[{...evt,common:true}]).reason,'Common cause');
+ assert.equal(f({},[{...evt,ready:false}]).reason,'Switch failed');
+ assert.equal(f({},[{...evt,time:track.end-.01}]).reason,'Capture offline');
+ assert.equal(f({autonomy:'off'}).reason,'No isolation');
+ assert.equal(f({},[evt],Z.hardware(p,'none')).reason,'Unprotected channel');
+ assert.equal(f({},[{...evt,reset:true}]).resets,1);
+ assert.deepEqual(Z.faults({...p,faultYear:0},track,123),[]);
+ const prior={...p};delete prior.kit;
+ m.validate({version:1,tab:'guidance',p:prior,times:t});
+ assert.throws(()=>m.validate({version:1,tab:'resilience',p:prior,times:t}));
+ assert.throws(()=>m.check({...p,lossYear:-1}));
+ assert.throws(()=>m.check({...p,retryPct:101}));
+ console.log('Subsystem fault isolation, reserve mass, repeated faults, independent loss and autonomous recovery passed.');
+}
 console.log('Mission design, unpowered and powered turns, capture, environment, clock convergence, Monte Carlo, lunar and solar mechanics, and Voyager reconstruction passed.');

@@ -128,7 +128,9 @@ const Guidance=(()=>{
   let fuel=p.navFuel,total=0,count=0,pending=false,wait=0,peak=0,earth=Infinity,jupiter=Infinity,
    jMiss=null,uMiss=null,rpError=null,finalKg=null,reason=null;
   const delta=()=>Math.hypot(s[0],s[1],s[2]);
+  let skipped=0;
   function command(k,label,K,mass){
+   if(model.blackout?.(k.t)){skipped++;return 0;}
    if(policy==='off')return 0;
    const pos=s.slice(0,3).map(v=>v+p.navPos*random());
    const dv=pos.map((_,i)=>-(s[i+3]+K[i].reduce((sum,v,l)=>sum+pos[l]*v,0))/scale-p.navVel*.001*random());
@@ -189,9 +191,9 @@ const Guidance=(()=>{
    uMiss=delta();rpError=target.rp-25859;
    finalKg=(d.arrival-p.navFuel+fuel)*Math.exp(-target.dv/(.00980665*p.scIsp));
    if(!(uMiss<=p.navUra&&Math.abs(rpError)<=p.navUra&&target.dv>0))reason='Uranus aim';
-   else if(!(finalKg>=6000-1e-6))reason='Capture';
+   else if(!(finalKg>=6000+(model.retainedKg||0)-1e-6))reason='Capture';
   }
-  return {reason,interruptions:fault.interrupted,spare:fault.spares,xenonLeft:fault.remaining,
+  return {reason,skipped,retries:fault.retries,interruptions:fault.interrupted,spare:fault.spares,xenonLeft:fault.remaining,
    count,trimMS:total,usedKg:p.navFuel-fuel,peakKm:peak,earthKm:Number.isFinite(earth)?earth:null,
    jupiterKm:Number.isFinite(jupiter)?jupiter:null,jMiss,uMiss,rpError,finalKg,
    ...(inspect?{log,burns}:null)};

@@ -43,10 +43,15 @@ const RecoveryStudy=(()=>{
   let spare=units[d.active],ready=Infinity,lossAt=bus?draw.bus/bus*365.25:Infinity;
   const outage=forced?p.eventHours:p.faultHours;
   const times=forced?(outage?[24*(Math.min(p.eventDay,days.length)-1)]:[]):draw.times;
+  // Merge spacecraft safe-mode intervals with the existing SEP outages.
+  const stops=model.stops;
+  const outages=stops?[...times.map(h=>[h,h+(outage?outage+p.restartHours:0)]),...stops].sort((a,b)=>a[0]-b[0]):null;
+  let retries=0;
+  const retry=rng(draw.key^0xd391af05);
   let trim=0,mass=d.stack,delivered=0,lag=0,switches=0,failures=0,spares=0,interrupted=0;
   let lostHours=0,gap=0,worst=0,firstGap=0,last='',offUntil=0,next=0,trip=false;
   function finish(reason,day){
-   return {reason,day,switches,failures,spares,interrupted,lostHours,lag,worst,firstGap,
+   return {reason,day,retries,switches,failures,spares,interrupted,lostHours,lag,worst,firstGap,
     remaining:d.xe-(d.stack-mass-trim),maxHours:Math.max(...units.map(u=>u.h)),units:trace?units:undefined,events:trace?events:undefined};
   }
   function fail(j,i,why,when){
@@ -59,9 +64,10 @@ const RecoveryStudy=(()=>{
    const day=days[i],start=i*24,end=start+24;
    if(lossAt<track.burn-track.start+i+1)return finish('Spacecraft',i+1);
    let off=Math.max(0,Math.min(end,offUntil)-start);
-   while(next<times.length&&times[next]<end){
-    const h=times[next++];if(!outage)continue;
-    const stop=h+outage+p.restartHours;
+   while(next<(outages||times).length&&(outages?outages[next][0]:times[next])<end){
+    const h=outages?outages[next][0]:times[next];
+    const stop=outages?outages[next][1]:h+(outage?outage+p.restartHours:0);
+    next++;if(stop<=h)continue;
     off+=Math.max(0,Math.min(stop,end)-Math.max(offUntil,h));offUntil=Math.max(stop,offUntil);
     interrupted++;trip=true;
     if(trace)events.push([i+1,'Power off · '+outage+' h + '+p.restartHours+' h restart']);
@@ -92,7 +98,10 @@ const RecoveryStudy=(()=>{
        live.sort((a,b)=>a.h-b.h||a.id-b.id);
        last=cmd.ids;
        for(let j=cmd.n-1;j>=0;j--)if(random()/4294967296<p.startRisk/100){
-        fail(j,i,'start failure',end);cmd=null;
+        if(model.retry&&retry()/4294967296<model.retry){
+         // Abort this day's command. Require a fresh start on the next day.
+         retries++;last='';cmd=null;
+        }else{fail(j,i,'start failure',end);cmd=null;}
        }
       }
      }

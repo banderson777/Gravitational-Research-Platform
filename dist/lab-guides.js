@@ -22,6 +22,7 @@ const LabGuides=(()=>{
   ['Trace time and uncertainty','md-navigation','md-metrics','Compare the two accumulated clock terms. Change tracking cadence and recalculate to study the one-axis error distribution.'],
   ['Choose a fuel and time trade-off','md-optimize','md-analysis','Compare the fastest, balanced and least-fuel transfers. Select a point on the curve. Restrict launches to 2031 and recalculate to see how the available choices change.'],
   ['Test what can fly','md-launch','md-analysis','Compare direct injection and remaining lift. Try the original 6,000 kg spacecraft, then size the vehicle to your instruments. Review the departure propellant assumption before comparing launchers.'],
+  ['Test subsystem redundancy','md-resilience','md-analysis','Check the annual loss ceiling and inspect a backup activation. Disable autonomy or increase common-cause failures, then recalculate.'],
   ['Retarget Jupiter after an outage','md-guidance','md-analysis','Compare the lower bound with 95% and inspect the single outage replay. Increase the position uncertainty or reduce the fuel budget, then recalculate.'],
   ['Recover from a power interruption','md-recovery','md-analysis','Inspect a missed burn, compare the recovery policies, then change outage duration or spare availability. The rates are study assumptions.'],
   ['Validate the throttle schedule','md-throttle','md-analysis','Compare measured operating points and daily power. Try fixed xenon reserve, then increase the uncertainty scale to see what fails first.'],
