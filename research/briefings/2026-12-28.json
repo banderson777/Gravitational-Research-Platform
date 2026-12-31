@@ -1,0 +1,28 @@
+{
+  "week": "2026-12-28",
+  "published": "2026-12-31",
+  "title": "How long can dark matter last, and where can it bend light?",
+  "takeaway": "Two December preprints ask how much dark matter can change over time and how close it can get to a spinning black hole. The first tightens a limit using observations. The second predicts a feature to look for in future images. Neither requires a change to general relativity.",
+  "findings": [
+    {
+      "title": "A tighter limit on dark matter decay",
+      "status": "Preprint · cosmological data",
+      "result": "Javier Juárez-Jiménez and Ana Avilez-López combined measurements of the microwave background, galaxy clustering and supernova distances. In a model where some cold dark matter decays into radiation, they estimate an effective lifetime longer than 321 billion years at 95% confidence.",
+      "gravity": "Decay would reduce the matter available to pull galaxies together as the universe expands. The observations constrain the product of the unstable fraction and its decay rate. A small fraction could still decay quickly, so this limit cannot tell us the lifetime of a single particle.",
+      "lab": "dark-matter",
+      "experiment": "In Cosmic growth, lower the cold dark matter fraction from 26.6% to 20% and compare the growth of the same initial fluctuation. Expect weaker growth. The slider also increases dark energy. Testing decay itself would require a time-dependent transfer of matter into radiation.",
+      "source": "Juárez-Jiménez & Avilez-López · 30 Dec 2026",
+      "url": "https://arxiv.org/abs/2612.47635"
+    },
+    {
+      "title": "A possible kink in a black hole’s shadow",
+      "status": "Preprint · theoretical model",
+      "result": "Shui-Fa Shen and colleagues calculated light paths around a rotating black hole surrounded by a dense concentration of dark matter. When that mass stays outside the photon orbits, the shadow grows while retaining its shape. When it reaches those orbits, a sharp cusp and a second light ring can appear.",
+      "gravity": "In this model, the location of the extra mass determines which light rays escape. A change in shadow size alone could be confused with a change in the estimated mass or distance of the black hole. The predicted cusp has yet to be established in observations.",
+      "lab": "eht",
+      "experiment": "In EHT observations, compare the ring and Gaussian fits to M87* on the same baselines across both observing days. Look for residuals that persist after changing the source shape. Sparse sampling or emission structure can also produce them. Testing a cusp would require a new model of the light paths and emitting gas.",
+      "source": "Shen et al. · 30 Dec 2026",
+      "url": "https://arxiv.org/abs/2612.47976"
+    }
+  ]
+}
