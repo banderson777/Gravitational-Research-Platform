@@ -269,4 +269,46 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
  assert.throws(()=>m.validate({version:1,tab:'throttle',p:legacy,times:t}));
  console.log('Measured throttle points, daily power, independent validation, sensitivity and xenon balances passed.');
 }
+{
+ const R=require('./dist/recovery'),T=require('./dist/throttle'),S=require('./dist/sep');
+ const run=R.run(p),{d}=run,sets=T.options(p,S.engines.find(e=>e.id===d.id));
+ assert.equal(run.results.length,1024);
+ assert.equal(run.baseline,1024);assert.equal(run.hits,565);
+ assert.equal(run.strict+run.recovered,run.hits);
+ assert.equal(run.hits+Object.values(run.failures).reduce((v,s)=>v+s,0),1024);
+ assert.deepEqual(run.checks.map(v=>v.hits),[293,856,960,956,1010]);
+ assert(run.low<.95&&run.checks.at(-1).low>.95);
+ assert.equal(d.index,75);assert.equal(d.active,3);assert.equal(d.installed,4);
+ assert.equal(m.iso(d.track.start),'2028-03-03');
+ near(d.arrival*Math.exp(-run.path.r.capture/(p.scIsp*.00980665)),6000,1e-6);
+ assert(S.verify(run.path).every(x=>x.errorKm<1&&x.jupiterKm>=1e5));
+ const trip=run.example(-1);assert.equal(trip.result.reason,'Drift');
+ assert.equal(trip.result.firstGap,150);assert.equal(trip.result.lostHours,96);
+ assert(trip.trace.slice(149).every(r=>r.on_h===0));
+ const k=run.results.findIndex(r=>r.spares&&!r.reason),replay=run.example(k);
+ assert(k>=0&&replay.result.events.some(e=>e[1]==='Cold spare online'));
+ near(replay.trace.reduce((v,r)=>v+r.delivered_m_s,0),d.dv*1000,1e-5);
+ near(replay.result.remaining,run.results[k].remaining,1e-6);
+ assert(replay.result.units.every(u=>u.h<=u.cap+1e-7));
+ const env={loss:0,decay:0,thrust:1,load:1,outage:0};
+ const draw={key:10,env,times:[],bus:100,wear:Array(7).fill(100)};
+ const sim=(opts={},change={},trace)=>R.simulate(R.prepare({...p,...opts},d,sets),{...draw,...change},trace);
+ const clean=sim({switchMin:0});
+ near(clean.remaining,d.xe-d.sim.used,1e-5);
+ assert(!clean.reason&&!clean.firstGap);
+ assert.equal(sim({busRisk:100}).reason,'Spacecraft');
+ assert.equal(sim({startRisk:100}).reason,'No engines');
+ assert.equal(sim({recoverDays:0},{times:[0,1]}).reason,'Deadline');
+ const timeline=[];sim({faultHours:12,restartHours:4},{times:[0,1]},timeline);
+ assert.equal(timeline[0].outage_h,17);
+ const wear=[0,0,0,100,100,100,100];
+ assert(sim({spareHours:0},{wear}).spares===1);
+ assert.equal(sim({},{times:[(d.track.days.length-1)*24]}).reason,'Burn end');
+ assert.equal(R.run({...p,timeCap:1}).candidates.length,0);
+ const prior={...p};delete prior.faultRate;
+ m.validate({version:1,tab:'throttle',p:prior,times:t});
+ assert.throws(()=>m.validate({version:1,tab:'recovery',p:prior,times:t}));
+ assert.throws(()=>m.check({...p,recoverDays:1.25}));
+ console.log('Hardware faults, recovery windows, switching, spare activation and independent reliability checks passed.');
+}
 console.log('Mission design, unpowered and powered turns, capture, environment, clock convergence, Monte Carlo, lunar and solar mechanics, and Voyager reconstruction passed.');

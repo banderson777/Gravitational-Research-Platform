@@ -29,6 +29,46 @@ Start with **Reset to 2031 case**. Drag the view, change the zoom or play the fl
 - **Moon assists and Solar Oberth.** These are independent local design tools. Moon motion comes from the platform's existing solar system model. Closest-approach impulse and plane roll determine the parent-frame outgoing conic. The solar study starts with a circular orbit, computes braking to a transfer ellipse, adds a tangential perihelion burn and solves the outbound time to a specified radius. It does not target a planet there. Radiation, impact, ring avoidance and thermal feasibility require separate validation.
 - **Flight data.** The [Voyager 2 SPICE archive](https://naif.jpl.nasa.gov/pub/naif/VOYAGER/kernels/spk/) provides hourly reconstructed states across six days near each encounter. Propagate each state over the selected horizon using point gravity, then compare position and velocity with the reconstruction. Jupiter uses system barycenter 5, Uranus uses planet center 799. These are trajectory products. For actual radio and laser observations, a separate [LRO benchmark](lro-validation.md) compares held-out residuals against spherical, degree-180 and reconstructed orbit models. Neither benchmark validates the future Uranus flight.
 
+## Fault recovery
+
+Choose **Fault recovery** in the [mission laboratory](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#lab/mission). The question is whether a solar electric stage can still deliver 6,000 kg after Uranus capture without a kick when thrust is interrupted. **The default fault experiment falls short of the 95% target.** Hardware reliability and recovery limits are illustrative inputs. The model cannot predict the actual probability of orbit insertion.
+
+### Reproduce the experiment
+
+1. Reset the 2031 case under **Flight design**, then open **Fault recovery**. The optimizer can select different dates. Expand **Thruster, power and launch settings** to change the measured map, array, spare or seed.
+2. Inspect the single 96-hour outage beginning on burn day 150. This isolates one event at nominal power with no random failures. The baseline reaches its drift limit on day 153. Change **Test day** or **Test outage** and recalculate. These controls affect only the incident replay.
+3. Select **Caught up**, **Spare started**, **Failed** or a numbered trial. Trial 10 in the default run activates a spare and finishes the burn. Compare the daily thrust schedule and operating hours. The main CSV contains all trials. The daily CSV contains the displayed incident. JSON includes the settings, shortlisted designs, validation outcomes and current incident. Notebook replay reruns the settings and opens the single outage.
+4. Compare the same spacecraft in the scenario table before using **Optimize with lower rates**, which changes the assumptions and repeats selection. **Restore fault defaults** resets the eight hardware fault and downtime settings. Settings from the throttle laboratory carry over.
+
+### Reference findings
+
+For seed 2031 the search selected three active NEXT-C units and one spare with the 38 kW ROSA reference array. The expendable Falcon Heavy launch on 3 March 2028 has only 17.6 kg of lift remaining for an 8,125 kg stack with 283.2 kg of xenon. The reference path includes 450 days of thrust beginning 1 September 2028, an Earth return on 9 January 2030 and a Jupiter assist on 20 January 2033. On 8 October 2044 the assumed chemical capture consumes 1,125 kg from 7,125 kg. Capture fuel and tank assumptions are unchanged from the throttle study.
+
+| Fixed design, 1,024 paired test trials | Passes | Pass rate |
+|---|---:|---:|
+| Prior throttle model alone | 1,024 | 100.00% |
+| Faults, all daily deadlines enforced | 79 | 7.71% |
+| Faults with seven-day catch-up and 1,000 km drift limit | 565 | 55.18% |
+| Halve the drift limit | 293 | 28.61% |
+| Double the drift limit | 856 | 83.59% |
+| Eliminate propulsion power trips | 960 | 93.75% |
+| Shorten interruptions to 2 h plus 1 h restart and 4 h spare delay | 956 | 93.36% |
+| Combined lower fault scenario | 1,010 | 98.63% |
+
+Of the default passes, 486 required catch-up. The first rejection was excessive drift in 436 trials, spacecraft loss in 17 and an unfinished burn in six. Counts stop on rejection. The lower endpoint of the 95% Wilson interval is 52.12%. In the combined scenario it is 97.72%. That scenario also assumes 0.5 power trips per year, five minutes per reconfiguration, 1% wear risk at 10,000 operating hours, 0.01% start loss and 0.05% annual spacecraft loss. These figures describe an engineering sensitivity test. They are neither measured rates nor a unique set of requirements.
+
+### How the fault simulation works
+
+* **Selection.** The measured throttle optimizer sizes the stages first. Up to 12 nominally feasible designs per thruster and array pair, ordered by throttle screening score, enter fault trials. The default shortlist contains 20 designs. Rank by passed fault trials, then throttle score and remaining lift. The search uses 64 or 128 draws. Freeze hardware, fuel and trajectory before 1,024 validation draws. Fault search and validation use the selected seed plus 20,000,000 and 30,000,000 respectively. Use a fresh seed after tuning. The interval measures sampling uncertainty for the stated distributions only.
+* **Interruptions.** Power trips arrive as a Poisson process during the electric burn, by default twice per year. Each removes 12 hours plus four hours to restart. Overlapping intervals count once. The model deducts lost hours from daily duty availability and retains the earlier power, aging, thrust and load variations. Housekeeping survival during a propulsion outage is assumed.
+* **Switching and wear.** A start, restart or change in the commanded combination costs 15 minutes by default. Each participating unit then has an independent 0.1% chance of permanent start loss. Daily duty is aggregated. The model does not count every possible internal pulse as an ignition. Each unit has a Weibull wear threshold with shape two and a 5% cumulative failure probability at 10,000 firing hours. The configured hour and impulse caps still apply. The scheduler favors less worn units on a change. When a unit fails, firing stops for the rest of that day. Surviving units can run at reduced capacity. A cold spare, if carried, joins at the first day boundary after the commissioning delay measured from the end of the failure day. A separate exponential spacecraft loss process with 0.2% annual probability runs from launch through capture, including the long coast after stage disposal.
+* **Missed thrust.** The controller selects the most xenon-efficient measured combination meeting the power and time limits, or the strongest available combination when it cannot clear the backlog. Actual delivered velocity change uses changing spacecraft mass and individual firing time. Each day's demand must be met within seven days and no debt may remain at cutoff. Jupiter-only prograde thrust cannot be borrowed across days because its direction changes. For fixed-direction burns the drift proxy sums each day's outstanding velocity change in m/s times 86.4 to give km. The 1,000 km limit is a user-controlled screening assumption. A later burn can recover velocity while leaving displacement.
+* **Limits.** The N-body recheck applies to the nominal trajectory. The drift proxy omits gravity-gradient growth, within-day errors and navigation corrections. It cannot verify the actual flyby aim point after a fault. Credible flight reliability would require closed-loop trajectory retargeting, power storage and recovery transients, correlated equipment failures, qualified life distributions, radiation histories and capture-system validation.
+
+[JPL's Dawn safe-mode report](https://www.jpl.nasa.gov/news/dawn-operating-normally-after-safe-mode-triggered/) describes recovery by changing ion engines and controllers. [NASA's NEXT long-duration test](https://ntrs.nasa.gov/citations/20210009633) documents operating life and wear on test hardware. [NASA's missed-thrust trajectory analysis](https://ntrs.nasa.gov/citations/20190028568) provides context for evaluating schedule disruptions. These sources motivate the failure modes. They do not establish the numerical assumptions above.
+
+Run `node mission-test.cjs` for regression checks on overlapping interruptions, switching losses, individual operating limits, backup activation, missed deadlines, fuel accounting and deterministic replay.
+
 ## Throttle maps and reliability
 
 Open **Throttle maps** in the [mission laboratory](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#lab/mission). Start with the defaults, move the burn-day slider and inspect the test points. Change **Xenon loading** to **Minimum reserve only**. Restore **Optimize reserve**, try **Uncertainty** at 150%, and recalculate. This reruns the optimizer. The sensitivity table instead holds the selected spacecraft, fuel and trajectory fixed. Save settings in the notebook. CSV exports the burn trace, or rejection reasons if there is no trace. JSON includes the trajectory, test points, comparisons, seed and validation summaries.

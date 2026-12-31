@@ -153,6 +153,28 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
   await page.waitForSelector('.md-burn');assert.equal(await page.inputValue('#md-mapFuel'),'search');
   assert.match(await read('metrics'),/99\.63%/);
+  await click('recovery');await page.waitForSelector('.md-incident');
+  assert.match(await read('analysis'),/Below 95% target/);assert.match(await read('metrics'),/55\.18%/);
+  await page.click('.md-recover button:has-text("Spare started")');
+  assert.match(await read('analysis'),/Cold spare online/);
+  await page.locator('.md-recover input').fill('10');await page.click('button:has-text("View trial")');
+  for(const type of ['json','csv']){
+   const [file]=await Promise.all([page.waitForEvent('download'),click(type)]);
+   const contents=fs.readFileSync(await file.path(),'utf8');
+   if(type==='json'){
+    const d=JSON.parse(contents);
+    assert.equal(d.run.tab,'recovery');assert.equal(d.results.incident.trial,10);
+    assert.equal(d.results.incident.trace.length,450);assert.equal(d.results.hits,565);
+   }else assert(contents.includes('lostHours')&&contents.split('\n').length===1025);
+  }
+  await click('save');await page.fill('#rn-title','Spare study');await page.click('#rn-save');
+  await page.waitForSelector('#rn-list summary:has-text("Spare study")');await page.click('#rn-close');
+  await page.click('.md-recover button:has-text("Optimize with lower rates")');
+  assert.match(await read('analysis'),/Meets 95% target/);
+  await click('trajectory');await page.click('#rn-open');await page.click('#rn-list summary:has-text("Spare study")');
+  await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
+  await page.waitForSelector('.md-incident');assert.equal(await page.inputValue('#md-faultHours'),'12');
+  assert.match(await read('metrics'),/55\.18%/);
   await click('trajectory');await click('run');
   await page.waitForSelector('#md-list tr:nth-child(3)');
   assert.match(await read('count'),/legs tested/);
@@ -164,11 +186,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.waitForFunction(()=>document.getElementById('md-route-title').textContent.includes('Saturn'));
   assert.match(await read('analysis'),/Saturn/);
   await page.setViewportSize({width:390,height:840});
-  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle']){
+  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle','recovery']){
    await click(tab);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),tab+' overflow');
   }
   assert.deepEqual(errors,[]);
-  console.log('Flight search, 3D controls, eleven studies including measured throttle maps and solar electric stages, 6,000 kg delivery and launch performance, Uranus optimization, N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
+  console.log('Flight search, 3D controls, twelve studies including fault recovery, measured throttle maps and solar electric stages, 6,000 kg delivery and launch performance, Uranus optimization, N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

@@ -124,7 +124,7 @@ const ThrottleStudy=(()=>{
   }
   return {hits,failures,minXe,n:trials.length,low:lower(hits,trials.length)};
  }
- function run(params){
+ function run(params,screenOnly=false){
   const p=M.check(params),trials=samples(p),rows=[],paths=S.trajectories('refined');
   const engines=S.engines.filter(e=>p.sepEngine==='all'||e.id===p.sepEngine).map(e=>({...e,sets:options(p,e)}));
   const wings=[...S.wings,{id:'stretch',name:'Target',cap:p.sepCap,density:p.sepDensity}].filter(w=>p.sepWing==='all'||p.sepWing===w.id||p.sepWing==='published'&&w.id!=='stretch');
@@ -168,6 +168,7 @@ const ThrottleStudy=(()=>{
   rows.sort((a,b)=>Number(!!a.failure)-Number(!!b.failure)||b.hits-a.hits||
    (a.failure?((b.sim?.days||0)/b.track.days.length-(a.sim?.days||0)/a.track.days.length):0)||
    (b.margin??-Infinity)-(a.margin??-Infinity));
+  if(screenOnly)return {rows,paths,engines};
   const selected=rows[0],path=paths[selected.index],trace=[],group=engines.find(e=>e.id===selected.id).sets[selected.active];
   if(selected.sim&&selected.failure!=='Lift')replay(p,selected,group,selected.stack,selected.xe,nominal,trace);
   // Keep validation draws out of sizing, ranking and tie-breaking.
