@@ -1,0 +1,106 @@
+{
+  "week": "2026-12-28",
+  "published": "2026-12-31",
+  "areas": {
+    "gravity": {
+      "title": "How much gravity variation can a weekly map miss?",
+      "status": "Published data paper",
+      "result": "ESA’s Earth System Model 3.0 reconstructs changes in gravity every six hours from January 2007 through December 2020. Researchers can separate the contributions of the atmosphere, oceans, ice, land water and solid Earth.",
+      "gravity": "Moving mass changes the field measured by a satellite. Sparse sampling can make a short fluctuation look like a longer trend. The model offers a controlled test of that effect. Its output is simulated.",
+      "experiment": "In Earth gravity over time, compare the signed change at one probe with the global root mean square over several weeks. A local reversal can leave the global amplitude nearly unchanged. A direct sampling test would require importing the six-hour model and resampling it.",
+      "lab": "earth",
+      "source": "ESA ESM 3.0 · Earth System Science Data · 11 Dec 2026",
+      "url": "https://essd.copernicus.org/articles/18/9553/2026/"
+    },
+    "missions": {
+      "title": "A low-thrust tour of five Saturnian moons",
+      "status": "Trajectory design · preprint",
+      "result": "Pozzi and colleagues designed a route from Rhea to Mimas via Dione, Tethys and Enceladus. The spacecraft would spend extended periods near each moon, using low thrust to spiral between targets. The design includes perturbations from the Sun and other moons, plus Saturn’s uneven gravity field.",
+      "gravity": "A moon’s gravity can guide a spacecraft toward its next transfer. The useful comparison is how much observing time the route buys for a given propellant budget. Flight performance remains untested.",
+      "experiment": "In Mission design, inspect the Enceladus encounter sequence and note where a predicted flyby first misses its target in the higher fidelity model. A comparison with this study would also need powered transfer arcs and a common surface coverage requirement.",
+      "lab": "mission",
+      "source": "Pozzi et al. · 7 Mar 2026",
+      "url": "https://arxiv.org/abs/2603.07085"
+    },
+    "lunar": {
+      "title": "Weak antenna signals made most lunar fixes possible",
+      "status": "Flight data · conference proceedings",
+      "result": "Kura, Iiyama and Gao reanalyzed signals recorded by the Lunar GNSS Receiver Experiment. In their data, 65% of least-squares position solutions depended on signals received through antenna sidelobes, away from the main beam.",
+      "gravity": "More signals can make a fix possible while still leaving large position errors. From lunar distances the transmitters appear close together, making it difficult to separate a receiver clock error from a range error.",
+      "experiment": "Scrub through a pass in Lunar navigation. Compare the number of visible transmitters, clock bias and position error. Flag intervals with no fix separately. Testing the sidelobe contribution itself would require the LuGRE antenna patterns and measurements.",
+      "lab": "nav",
+      "source": "Kura, Iiyama & Gao · ION GNSS+ · Sep 2026",
+      "url": "https://www.ion.org/publications/abstract.cfm?articleID=20821"
+    },
+    "clocks": {
+      "title": "Latitude gives optical clocks a stronger redshift test",
+      "status": "Ground measurements · preprint",
+      "result": "Nosske and colleagues compared two optical clocks separated by four degrees of latitude. They report three times the sensitivity to a possible gravitational redshift violation and agreement with general relativity at an uncertainty of 4.6 × 10⁻⁵ in the test.",
+      "gravity": "Earth’s rotation contributes to the frequency difference. Its effect can partly cancel the gravitational shift, so elevation alone can underestimate how much gravitational potential the comparison probes.",
+      "experiment": "In Clock & orbit optimizer, compare the gravity and velocity signatures before and after fitting the clock. Check which differences survive the fit. The lab uses orbital geometry, so reproducing the ground experiment would require terrestrial clock positions and independent geodesy.",
+      "lab": "redshift",
+      "source": "Nosske et al. · 20 Nov 2026",
+      "url": "https://arxiv.org/abs/2611.27588"
+    },
+    "links": {
+      "title": "Optical timing survives a simulated satellite Doppler shift",
+      "status": "Ground experiment · preprint",
+      "result": "Guan and colleagues sent timing signals over a 113 km free-space link. They imposed Doppler shifts equivalent to relative speeds up to 1.55 km/s. After correction, the reported systematic timing error stayed within ±10 femtoseconds.",
+      "gravity": "A moving transmitter changes the frequency a receiver measures. Uncorrected motion and optical dispersion can mask the much smaller timing signal used to infer gravity. The experiment used a terrestrial path with simulated motion.",
+      "experiment": "In Lunar optical transfer, inspect the weakest received-power intervals and compare their timing precision with the strongest intervals. A separate Doppler error model would be needed to test this correction at lunar distance. Keep the ground result separate from the lunar link budget.",
+      "lab": "ot",
+      "source": "Guan et al. · 14 Nov 2026",
+      "url": "https://arxiv.org/abs/2611.19263"
+    },
+    "holes": {
+      "title": "Different gravity models can give the same shadow",
+      "status": "Theoretical study · accepted manuscript",
+      "result": "Arabahmadi and colleagues compared six modified gravity models with black hole shadow estimates. All six benchmark models passed their adopted M87* size interval across the tested charge grid. The models assume charged black holes with constant curvature.",
+      "gravity": "Different theories can produce the same light paths when their effective parameters coincide. A shadow diameter by itself may leave several explanations open. The calculation does not establish that an observed black hole has the assumed charge.",
+      "experiment": "In EHT observations, compare a ring and a Gaussian on the same baselines. Check which residuals persist on both days. Separating the six theories would require modeling the emitting gas and tracing light through each geometry.",
+      "lab": "eht",
+      "source": "Arabahmadi, Saghafi & Nozari · 1 Dec 2026",
+      "url": "https://arxiv.org/abs/2612.01387"
+    },
+    "waves": {
+      "title": "A hundred more gravitational-wave candidates",
+      "status": "Observing catalog · collaboration preprint",
+      "result": "The LIGO, Virgo and KAGRA collaborations added 100 compact binary candidates from the final part of their fourth observing run. This brought the catalog total to 490 at the stated threshold. Seven new signals had a network signal-to-noise ratio above 20.",
+      "gravity": "A larger sample gives researchers more chances to compare merger signals with predictions of general relativity. Candidates entered this count when at least one search estimated a probability of astrophysical origin of 50% or more, subject to event validation. Confidence varies across the sample.",
+      "experiment": "In Matched filtering, keep the noise and injected signal fixed while switching templates. Compare peak time and signal-to-noise ratio. A mismatch can reduce the peak even with no change in gravity. Reproducing the catalog would require the actual data and search pipelines.",
+      "lab": "mf",
+      "source": "LIGO, Virgo & KAGRA · GWTC-6.0 · 15 Dec 2026",
+      "url": "https://arxiv.org/abs/2612.23563"
+    },
+    "spacetime": {
+      "title": "A single observer can miss energy-condition violations",
+      "status": "Theoretical analysis · revised preprint",
+      "result": "An T. Le tested four warp geometries across allowed observer directions. All four bubble walls violated the null energy condition for the reference settings. For the Rodal profile, one standard observer missed about 73% of the sampled weak energy condition violations.",
+      "gravity": "Local energy density depends on the observer. A favorable reading on one slice cannot establish that every observer sees nonnegative energy. The percentage applies to one sampled profile, and the analysis supplies no mechanism for building a warp drive.",
+      "experiment": "In the Warp Drive Wind Tunnel, compare the wall and center at fixed speed as you change wall thickness. Track where the energy density changes sign. Repeating the paper’s all-direction test requires evaluating the full stress tensor over observer directions.",
+      "lab": "tunnel",
+      "source": "An T. Le · revised 24 Sep 2026",
+      "url": "https://arxiv.org/abs/2602.18023"
+    },
+    "quantum": {
+      "title": "Light pulses reveal feedback at an optical horizon",
+      "status": "Laboratory analogue · preprint",
+      "result": "Procopio and colleagues overlapped an infrared probe and a pump pulse in 7 mm of photonic crystal fiber. They reported an ultraviolet partner near 233 nm and measured how stimulated emission affected the pump. A signal from the pump alone had to be subtracted.",
+      "gravity": "The optical medium lets researchers test how waves exchange energy near a moving boundary. The probe stimulated the emission. This leaves the question of spontaneous Hawking radiation from astronomical black holes open.",
+      "experiment": "In Analog lab, compare wave propagation with and without the opposing current. Find the depth at which a wave stops advancing. This illustrates wave blocking. Reproducing the ultraviolet signal would require a nonlinear optical model with dispersion and a pump-only control.",
+      "lab": "al",
+      "source": "Procopio et al. · 1 Jul 2026",
+      "url": "https://arxiv.org/abs/2607.01118"
+    },
+    "methods": {
+      "title": "How much waveform error can the numerical grid explain?",
+      "status": "Numerical relativity · preprint",
+      "result": "Martineau and colleagues simulated 15 black hole–neutron star mergers. In cases run at multiple resolutions, the estimated phase uncertainty of the dominant wave was typically below 0.1 radian during inspiral and below roughly 0.4 radian near merger.",
+      "gravity": "A simulated waveform can drift in phase as the stars approach merger. Before interpreting disagreement as new gravity, researchers need an estimate of the numerical error. These tests covered nonspinning systems and a fixed neutron star equation of state.",
+      "experiment": "In Numerical checks, start with the flat spacetime control and record the errors at two resolutions. Repeat on a curved geometry. Check whether refinement reduces the error before attributing a residual to the model. The quoted waveform errors are specific to the merger simulations.",
+      "lab": "numerics",
+      "source": "Martineau et al. · 16 Dec 2026",
+      "url": "https://arxiv.org/abs/2612.26964"
+    }
+  }
+}
