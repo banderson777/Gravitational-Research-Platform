@@ -518,4 +518,56 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
  }
  console.log('Array evidence, matched protection policies, confidence limits and ocean world turns passed.');
 }
+{
+ const E=require('./dist/enceladus'),a=E.run(p);
+ assert.equal(a.counts.length,2);assert(a.counts.every(x=>x.pass>0&&x.tested<=10&&x.matched>=x.tested));
+ const win=a.ranked[0];assert(!win.reason);assert.equal(m.iso(win.r.launch),'2038-10-28');
+ for(let j=0;j<=win.route.steps.length;j++){
+  const arc=E.path(win,j);
+  assert(arc.pins.slice(1).every(b=>b.residual<(j ? .001 : .1)));
+ }
+ near(win.dv,2092.0542,.01);near(win.lab.landing.speed,.5,1e-4);
+ assert(win.recovery.hold>=p.encOut&&win.recovery.reserve<=p.encReserve);
+ assert(win.lab.grains*win.lab.passes>=p.encGoal&&win.lab.speed<=p.encImpact);
+ for(const x of a.ranked){
+  const {r,route,first,lab}=x;
+  const stamp=m.iso(r.launch);
+  assert(E.windows.some(([start,end])=>stamp>=start&&stamp<=end));
+  assert(r.c3<=p.encC3&&r.clearance>=1e5&&r.mismatch<1e-5);
+  const test=m.evaluate({...p,route:['Earth','Jupiter','Saturn'],c3:p.encC3},[r.launch,r.jupiter,r.saturn]);
+  near(test.arrival,r.vinf,1e-7);
+  near(Math.sin(first.err),0,1e-6);
+  let time=first.time,dv=first.soi+first.raise+(x.recovery?.adjust||0)/1000,u=2.65;
+  for(const s of route.steps){
+   const i=E.moons.findIndex(z=>z.name===s.moon),b=E.moons[i];
+   near(s.t,time,1e-7);near(s.u,u,1e-8);
+   assert(s.height>=(i?p.encAlt:1500)-1e-6&&s.height+b.r<=.8*b.soi+1e-6);
+   near(Math.abs(s.turn),360/Math.PI*Math.asin(1/(1+(s.height+b.r)*s.u*s.u/b.gm)),1e-7);
+   if(s.to===s.moon){
+    const [k,q]=s.ratio.split(':').map(Number);
+    near(k*b.P,s.days,1e-7);assert.equal(q,s.cycles);near(s.u,s.next,1e-10);
+   }else{
+    assert.equal(s.to,E.moons[i+1].name);assert(Math.abs(s.miss)<.1);
+    // Vis-viva on the transfer ellipse at its inner turning point.
+    const dest=E.moons[i+1],v=dest.V+s.next;
+    const h=dest.R*v;
+    const tang=h/b.R,energy=v*v/2-37931206.23436167/dest.R;
+    near(s.out*s.out,2*(energy+37931206.23436167/b.R)+b.V*b.V-2*tang*b.V,1e-7);
+   }
+   u=s.next;time+=s.days;dv+=s.dv;
+  }
+  near(time,route.time,1e-5);near(dv*1000+lab.dv,x.dv,1e-5);near(u,route.u,1e-7);
+ }
+ assert(!E.run({...p,encC3:10}).ranked.length);
+ assert(E.run({...p,encWindow:'2039',encAuto:'off'}).ranked.every(x=>x.reason));
+ assert(!E.descent({...p,encLag:.25},25).safe);
+ const h=E.hop(p);near(h.range,35.26,.02);near(h.seconds,24.93,.02);
+ assert(E.hop({...p,encHop:250}).reason);
+ near(E.sample({...p,encArea:p.encArea*2},50).grains,2*E.sample(p,50).grains,1e-9);
+ const prior={...p};delete prior.encAuto;
+ m.validate({version:1,tab:'hardware',p:prior,times:t});
+ assert.throws(()=>m.validate({version:1,tab:'enceladus',p:prior,times:t}));
+ assert.throws(()=>m.check({...p,encHops:1.5}));
+ console.log('Enceladus launch dates, resonance continuity, alternate guidance and surface dynamics passed.');
+}
 console.log('Mission design, unpowered and powered turns, capture, environment, clock convergence, Monte Carlo, lunar and solar mechanics, and Voyager reconstruction passed.');

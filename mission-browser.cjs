@@ -293,6 +293,28 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await click('trajectory');await page.click('#rn-open');await page.click('#rn-list summary:has-text("Four weeks offline")');
   await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
   await longcase();assert.equal(await page.inputValue('#md-longCap'),'75');
+  const enceladus=()=>page.waitForSelector('.md-enceladus',{timeout:120000});
+  await click('enceladus');await enceladus();
+  assert.match(await read('analysis'),/Autonomous recovery/);
+  assert.match(await read('analysis'),/Ballistic hopper/);
+  await page.locator('#md-analysis table').first().locator('button').nth(1).click();
+  assert.match(await read('metrics'),/2039-/);
+  for(const type of ['json','csv']){
+   const [file]=await Promise.all([page.waitForEvent('download'),click(type)]);
+   const contents=fs.readFileSync(await file.path(),'utf8');
+   if(type==='json'){
+    const d=JSON.parse(contents);assert.equal(d.run.tab,'enceladus');assert(d.run.encPick>0);
+    assert(d.results.selected.route.steps.length>5);
+   }else assert(contents.includes('jupiter_clearance_km')&&contents.includes('2039-'));
+  }
+  await click('save');await page.fill('#rn-title','Enceladus landing');await page.click('#rn-save');
+  await page.waitForSelector('#rn-list summary:has-text("Enceladus landing")');await page.click('#rn-close');
+  await click('trajectory');await page.click('#rn-open');await page.click('#rn-list summary:has-text("Enceladus landing")');
+  await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
+  await enceladus();assert.match(await read('metrics'),/2039-/);
+  await page.fill('#md-encC3','1');await click('apply');await enceladus();
+  assert.match(await read('analysis'),/No complete tour/);
+  await page.fill('#md-encC3','115');await click('apply');await enceladus();
   await click('trajectory');await click('run');
   await page.waitForSelector('#md-list tr:nth-child(3)');
   assert.match(await read('count'),/legs tested/);
@@ -304,11 +326,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.waitForFunction(()=>document.getElementById('md-route-title').textContent.includes('Saturn'));
   assert.match(await read('analysis'),/Saturn/);
   await page.setViewportSize({width:390,height:840});
-  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle','recovery','guidance','resilience','evidence','replan','longcase','hardware']){
-   await click(tab);if(tab==='guidance')await guided();if(tab==='resilience')await systems();if(tab==='evidence')await evidence();if(tab==='replan')await replan();if(tab==='longcase')await longcase();
+  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle','recovery','guidance','resilience','evidence','replan','longcase','hardware','enceladus']){
+   await click(tab);if(tab==='guidance')await guided();if(tab==='resilience')await systems();if(tab==='evidence')await evidence();if(tab==='replan')await replan();if(tab==='longcase')await longcase();if(tab==='enceladus')await enceladus();
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),tab+' overflow');
   }
   assert.deepEqual(errors,[]);
-  console.log('Flight search, 3D controls, eighteen studies including hardware feasibility, ocean worlds, long outages, autonomous replanning, flight evidence and subsystem redundancy, measured throttle maps and solar electric stages, 6,000 kg delivery and launch performance, Uranus optimization, N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
+  console.log('Flight search, 3D controls, nineteen studies including Enceladus, hardware feasibility, ocean worlds, long outages, autonomous replanning, flight evidence and subsystem redundancy, measured throttle maps and solar electric stages, 6,000 kg delivery and launch performance, Uranus optimization, N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

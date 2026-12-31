@@ -285,15 +285,35 @@ export default {
     }
     const file=pathname==='/'?'/index.html':pathname;
     if(!Object.hasOwn(assets,file)||!['GET','HEAD'].includes(request.method))return new Response('Not found',{status:404});
-    const [mime,encoded,direct,planes,envelope]=assets[file];
+    const [mime,encoded,direct,planes,envelope,header]=assets[file];
     let stream=direct?encoded:new Blob([Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))])
       .stream().pipeThrough(new DecompressionStream('gzip'));
+    if(header&&request.method==='GET'){
+      const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
+      const [prefix,data,suffix]=JSON.parse(new TextDecoder().decode(bytes.subarray(0,header)));
+      let offset=header;
+      for(const row of Object.values(data.planets)){
+        const [,degree,,n]=row,count=n/degree;
+        row[3]=Array.from({length:n},(_,i)=>{
+          const j=offset+(i%degree)*count+Math.floor(i/degree),top=bytes[j+4*n];
+          return bytes[j]+256*(bytes[j+n]+256*(bytes[j+2*n]+256*(bytes[j+3*n]+256*(top>=128?top-256:top))));
+        });
+        offset+=5*n;
+      }
+      stream=prefix+JSON.stringify(data)+suffix;
+    }
     if(envelope&&request.method==='GET'){
       const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
-      const parts=[envelope[0]];
-      // Three-byte boundaries avoid embedded padding.
-      for(let i=0;i<bytes.length;i+=24576)parts.push(btoa(String.fromCharCode(...bytes.subarray(i,i+24576))));
-      stream=parts.join('')+envelope[1];
+      const parts=[];
+      let offset=0;
+      for(const part of envelope){
+        if(typeof part==='string'){parts.push(part);continue;}
+        const end=offset+part;
+        // Split on three-byte boundaries so only the tile's last block is padded.
+        for(let i=offset;i<end;i+=24576)parts.push(btoa(String.fromCharCode(...bytes.subarray(i,Math.min(i+24576,end)))));
+        offset=end;
+      }
+      stream=parts.join('');
     }
     if(planes&&request.method==='GET'){
       const [prefix,sizes,suffix]=planes;

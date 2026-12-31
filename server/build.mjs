@@ -17,7 +17,20 @@ for(const filename of fs.readdirSync('dist',{recursive:true})){
   if(name==='optical-geometry.json'){
     const src=bytes.toString(),{data}=JSON.parse(src),raw=Buffer.from(data,'base64'),i=src.indexOf(data);
     if(i<0||raw.toString('base64')!==data)throw Error('Unexpected optical encoding');
-    assets['/'+name]=[types.json,gzipSync(raw,{level:9}).toString('base64'),false,null,[src.slice(0,i),src.slice(i+data.length)]];
+    assets['/'+name]=[types.json,gzipSync(raw,{level:9}).toString('base64'),false,null,[src.slice(0,i),raw.length,src.slice(i+data.length)]];
+    continue;
+  }
+  // Store lunar terrain tiles in binary, retaining the original separators and padding.
+  if(name==='afs-dem128.js'||name==='afs-terrain-data.js'){
+    const src=bytes.toString(),parts=src.split(/([A-Za-z0-9+/]{2048,}={0,2})/),tiles=[];
+    for(let i=1;i<parts.length;i+=2){
+      const tile=Buffer.from(parts[i],'base64');
+      if(tile.toString('base64')!==parts[i])throw Error('Unexpected terrain encoding');
+      tiles.push(tile);
+      parts[i]=tile.length;
+    }
+    if(!tiles.length)throw Error('Missing terrain tiles');
+    assets['/'+name]=[types.js,gzipSync(Buffer.concat(tiles),{level:9}).toString('base64'),false,null,parts];
     continue;
   }
   // Transpose the signed 40-bit ephemeris samples into byte planes so gzip
@@ -33,6 +46,24 @@ for(const filename of fs.readdirSync('dist',{recursive:true})){
     const planes=buf.map((_,k)=>buf[5*(k%values.length)+Math.floor(k/values.length)]);
     assets['/'+name]=[types.js,gzipSync(planes,{level:9}).toString('base64'),false,
       [src.slice(0,i),rows.map(([key,v])=>[key,v.length]),src.slice(j)]];
+    continue;
+  }
+  // Store integer planetary coefficients by Chebyshev degree and byte plane.
+  // The Worker restores the original script byte-for-byte, including its wrapper.
+  if(name==='mission-data.js'){
+    const src=bytes.toString(),start=src.indexOf('{'),end=src.lastIndexOf('}')+1;
+    const data=JSON.parse(src.slice(start,end)),buffers=[];
+    if(JSON.stringify(data)!==src.slice(start,end))throw Error('Unexpected mission data format');
+    for(const row of Object.values(data.planets)){
+      const [,degree,,values]=row,n=values.length,count=n/degree;
+      if(!Number.isInteger(count)||!values.every(Number.isSafeInteger))throw Error('Invalid ephemeris');
+      const buf=Buffer.alloc(5*n);
+      values.forEach((v,i)=>buf.writeIntLE(v,5*((i%degree)*count+Math.floor(i/degree)),5));
+      buffers.push(buf.map((_,i)=>buf[5*(i%n)+Math.floor(i/n)]));
+      row[3]=n;
+    }
+    const header=Buffer.from(JSON.stringify([src.slice(0,start),data,src.slice(end)]));
+    assets['/'+name]=[types.js,gzipSync(Buffer.concat([header,...buffers]),{level:9}).toString('base64'),false,null,null,header.length];
     continue;
   }
   // Already encoded spectra and SPICE vectors compress better directly in the Worker archive.

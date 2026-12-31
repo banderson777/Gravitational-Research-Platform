@@ -27,6 +27,8 @@ This is a comparative design study. Named missions and their status come from th
 
 ## Enceladus · slow down before collecting ice
 
+Try the [connected 2038–2039 optimizer](enceladus.md) to screen both launch windows and follow the model from Earth departure through the moon tour and touchdown.
+
 **Published opportunity.** The [Enceladus Orbilander study, exhibits 3-11 onward](https://ntrs.nasa.gov/api/citations/20205008712/downloads/enceladusorbilander_2020pmcs.pdf) considered departure 20 October–9 November 2038, a Jupiter encounter on 11 October 2040 and Saturn arrival on 21 August 2045. A backup 2039 case reached Saturn in November 2046 with a higher arrival excess speed, 4.0 versus 3.3 km/s. These are historical design opportunities with their own upper-stage and injection assumptions. A contemporary launch study must recompute the departure and capture budgets independently of the Uranus no-kick case.
 
 **Recommended sequence**

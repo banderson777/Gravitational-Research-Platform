@@ -1,7 +1,7 @@
 'use strict';
 const SolarMissionView=(()=>{
  const M=MissionDesign,$=key=>document.getElementById('md-'+key),fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d}):'—';
- const sections=['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle','recovery','guidance','resilience','evidence','replan','longcase','hardware'];
+ const sections=['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle','recovery','guidance','resilience','evidence','replan','longcase','hardware','enceladus'];
  let currentPanel=0,pick=null,flightPick=null;
  const routeKeys=['origin','via','via2','target'],caseTime=[1512,2256,6054.041566501488];
  let p=structuredClone(M.defaults),tab='trajectory',selected,trace,compare,shortlist=[],stats,study,output,frame,job,dirty=false;
@@ -139,7 +139,19 @@ const SolarMissionView=(()=>{
   ['planGuard','Availability · %'],['restartSuccess','Restart · %'],
   ['lossYear','Loss / year · %'],['mapTarget','Target · %']
  ];
+ controls.enceladus=[
+  ['encWindow','Launch window',[['both','Compare both years'],['2038','20 Oct – 9 Nov 2038'],['2039','15 Nov – 6 Dec 2039']],true],
+  ['encC3','Max C3 · km²/s²'],['encYears','Max years'],['encTime','Time cost · m/s/yr'],['encBudget','Δv after injection · m/s'],
+  ['encAlt','Ice flyby floor · km'],['encMoon','Fault at',M.choices.encMoon],['encOut','Outage · days'],['encReserve','Reserve · m/s'],
+  ['encAuto','Backup controller',[['on','Retarget and coast'],['off','Disabled']],true],
+  ['encHeight','Polar orbit · km',[['auto','Optimize'],...M.choices.encHeight.slice(1)]],
+  ['encImpact','Max impact · m/s'],['encJet','Jet · m/s'],['encDensity','Grains/m³ at 50 km'],['encGoal','Grain goal'],['encArea','Collector · m²'],
+  ['encThrust','Deceleration · m/s²'],['encLag','Ignition lag · s'],
+  ['encHop','Hop speed · m/s'],['encAngle','Elevation · °'],['encHops','Hops']
+ ];
+ let encPick=0;
  const help={
+  enceladus:['Enceladus optimizer','Compare 2038 and 2039 departures. The backup can retarget before losing primary guidance. Set outage to zero for nominal operations. The ice flyby floor applies after Titan.'],
   hardware:['Technology comparison','Compare matched recovery policies after 21–28 days offline. Availability applies once per mission. Restart adds a separate chance of failing to return to service.'],
   longcase:['Long interruptions','Force one 21–28 day outage on every flight. Test reference arrays and 60%, 80% and 100% of the scaled maximum. Set aim shift to zero to keep fixed flyby targets. Protection applies only to critical chemical commands.'],
   replan:['Autonomous recovery','Recalculate the thrust vector daily. Protection is assumed availability for critical chemical commands during fleet safings. Set it to zero to remove that benefit. Outage day and length control only the replay.'],
@@ -188,16 +200,16 @@ const SolarMissionView=(()=>{
  function clean(){dirty=false;status('');$('save').disabled=false;$('json').disabled=$('csv').disabled=$('windows').disabled=false;}
  function remember(){ $('lab').dispatchEvent(new Event('change',{bubbles:true})); }
  function options(){
-  $('route-title').textContent=tab==='hardware'?'Hardware fit · Uranus':tab==='longcase'?'Long outages · no kick':tab==='replan'?'Autonomous replanning · no kick':tab==='evidence'?'Flight evidence · no kick':tab==='resilience'?'Subsystems · no kick':tab==='guidance'?'N-body recovery · no kick':tab==='recovery'?'Fault recovery · no kick':tab==='throttle'?'Throttle maps · 6,000 kg in orbit':tab==='sep'?'Solar electric · 6,000 kg in orbit':tab==='delivery'?'Deliver 6,000 kg to Uranus':tab==='launch'?'Uranus launch and payload':tab==='optimize'?'Uranus transfer optimizer':tab==='dynamics'?'Earth · Jupiter · Uranus':tab==='moons'?Solar.bodies[p.moon].parent+' · '+p.moon:tab==='solar'?'Solar perihelion maneuver':tab==='tracking'?'Voyager 2 & LRO':p.route.join(' · ');
+  $('route-title').textContent=tab==='enceladus'?'Earth · Jupiter · Saturn · Enceladus':tab==='hardware'?'Hardware fit · Uranus':tab==='longcase'?'Long outages · no kick':tab==='replan'?'Autonomous replanning · no kick':tab==='evidence'?'Flight evidence · no kick':tab==='resilience'?'Subsystems · no kick':tab==='guidance'?'N-body recovery · no kick':tab==='recovery'?'Fault recovery · no kick':tab==='throttle'?'Throttle maps · 6,000 kg in orbit':tab==='sep'?'Solar electric · 6,000 kg in orbit':tab==='delivery'?'Deliver 6,000 kg to Uranus':tab==='launch'?'Uranus launch and payload':tab==='optimize'?'Uranus transfer optimizer':tab==='dynamics'?'Earth · Jupiter · Uranus':tab==='moons'?Solar.bodies[p.moon].parent+' · '+p.moon:tab==='solar'?'Solar perihelion maneuver':tab==='tracking'?'Voyager 2 & LRO':p.route.join(' · ');
   for(const k of sections)$(k).setAttribute('aria-pressed',String(k===tab));
   $('route').hidden=tab!=='trajectory';$('options').hidden=tab==='trajectory';
   $('space').hidden=!['trajectory','navigation'].includes(tab);$('shortlist').hidden=tab!=='trajectory';
   if(tab!=='trajectory'){
    $('option-title').textContent=help[tab][0];$('help').textContent=help[tab][1];fieldSet('extra',controls[tab]);
-   if(tab==='launch'||tab==='delivery'||tab==='sep'||tab==='throttle'||tab==='recovery'||tab==='guidance'||tab==='resilience'||tab==='evidence'||tab==='replan'||tab==='longcase'){
-    const details=add($('extra'),'details');add(details,'summary',tab==='longcase'?'Flight, power and fault settings':tab==='replan'?'Fuel, faults and propulsion':tab==='evidence'?'Autonomy, navigation and launch':tab==='resilience'?'Guidance, propulsion and launch':tab==='guidance'?'Faults, propulsion and launch':tab==='recovery'?'Thruster, power and launch settings':tab==='throttle'?'Power, stage and launch settings':tab==='sep'?'Stage, launcher and target array':tab==='launch'?'Orbit and propulsion settings':'Stage and capture assumptions');
+   if(tab==='launch'||tab==='delivery'||tab==='sep'||tab==='throttle'||tab==='recovery'||tab==='guidance'||tab==='resilience'||tab==='evidence'||tab==='replan'||tab==='longcase'||tab==='enceladus'){
+    const details=add($('extra'),'details');add(details,'summary',tab==='enceladus'?'Sampling, landing and hopper':tab==='longcase'?'Flight, power and fault settings':tab==='replan'?'Fuel, faults and propulsion':tab==='evidence'?'Autonomy, navigation and launch':tab==='resilience'?'Guidance, propulsion and launch':tab==='guidance'?'Faults, propulsion and launch':tab==='recovery'?'Thruster, power and launch settings':tab==='throttle'?'Power, stage and launch settings':tab==='sep'?'Stage, launcher and target array':tab==='launch'?'Orbit and propulsion settings':'Stage and capture assumptions');
     const box=add(details,'div',undefined,'md-form');
-    for(const [key] of controls[tab].slice(tab==='longcase'?12:tab==='replan'?14:tab==='evidence'?12:tab==='resilience'?13:tab==='guidance'?12:tab==='recovery'?14:['sep','throttle'].includes(tab)?10:tab==='launch'?8:9))box.append($(key).parentNode);
+    for(const [key] of controls[tab].slice(tab==='enceladus'?10:tab==='longcase'?12:tab==='replan'?14:tab==='evidence'?12:tab==='resilience'?13:tab==='guidance'?12:tab==='recovery'?14:['sep','throttle'].includes(tab)?10:tab==='launch'?8:9))box.append($(key).parentNode);
    }
   }
  }
@@ -246,7 +258,7 @@ const SolarMissionView=(()=>{
   }catch(e){status(e.message);}
  };
  $('apply').onclick=()=>{
-  try{p=getValues([tab]);if(tab==='optimize'||tab==='launch'){pick=null;flightPick=null;}clean();render();remember();}catch(e){status(e.message);}
+  try{p=getValues([tab]);if(tab==='enceladus')encPick=0;if(tab==='optimize'||tab==='launch'){pick=null;flightPick=null;}clean();render();remember();}catch(e){status(e.message);}
  };
  function trajectory(){
   const a=selected,t=trace;
@@ -770,6 +782,172 @@ const SolarMissionView=(()=>{
   table(['Incident','Lost hours','Extra days used','Outcome'],e.replays.map(x=>[x.label,fmt(x.recordHours,1),x.extraDays??'—',x.reason||'Pass']),cases);
   add(analysis,'a','Methods, both validation samples and assumptions').href='https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/mission-design.md#autonomous-replanning';
  }
+ function enceladus(){
+  const token=guidanceToken,work=Enceladus.solve(p);
+  study=null;output=[];
+  $('save').disabled=$('json').disabled=$('csv').disabled=$('windows').disabled=true;
+  const msg=heading('Searching Earth → Jupiter → Saturn → Enceladus');
+  msg.setAttribute('role','status');
+  function advance(){
+   if(token!==guidanceToken)return;
+   try{
+    const r=work.next();
+    if(!r.done){msg.textContent=r.value;setTimeout(advance,0);return;}
+    encResults(r.value);clean();remember();
+   }catch(e){status('Enceladus study stopped. '+e.message);note('Review the settings and recalculate.',true);}
+  }
+  setTimeout(advance,0);
+ }
+ function tourView(x){
+  const host=add(analysis,'div',undefined,'md-guided md-tour');
+  const top=add(host,'div',undefined,'md-row'),label=add(top,'strong'),nav=add(top,'div',undefined,'md-recover');
+  const prev=add(nav,'button','Previous'),next=add(nav,'button','Next');
+  const graph=add(host,'canvas'),range=add(host,'input'),info=add(host,'small');
+  const n=x.route.steps.length;
+  range.type='range';range.min=0;range.max=n;range.value=0;range.setAttribute('aria-label','Explore encounter legs');
+  const actions=add(host,'div',undefined,'md-recover');
+  let view;
+  function draw(){
+   if(!graph.isConnected)return;
+   const {width:w,height:h}=graph.getBoundingClientRect(),d=devicePixelRatio||1;
+   if(!w||!view)return;
+   graph.width=w*d;graph.height=h*d;
+   const ctx=graph.getContext('2d');ctx.scale(d,d);ctx.font='13px system-ui';
+   const {rows,pins,rings,center}=view;
+   const xs=rows.map(r=>r.x_km).concat(0),ys=rows.map(r=>r.y_km).concat(0);
+   const left=Math.min(...xs),right=Math.max(...xs),bottom=Math.min(...ys),up=Math.max(...ys);
+   const k=Math.min((w-90)/(right-left||1),(h-60)/(up-bottom||1));
+   const X=v=>w/2+(v-(left+right)/2)*k,Y=v=>h/2-(v-(up+bottom)/2)*k;
+   const circle=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);};
+   for(const r of rings.length?rings:pins.map(b=>Math.hypot(...b.pos))){
+    ctx.strokeStyle='#243b50';circle(X(0),Y(0),k*r);ctx.stroke();
+   }
+   ctx.strokeStyle='#6ce7d4';ctx.lineWidth=2;ctx.beginPath();
+   rows.forEach((s,i)=>ctx[i?'lineTo':'moveTo'](X(s.x_km),Y(s.y_km)));ctx.stroke();
+   const names=[{label:center,pos:[0,0]},...pins];
+   for(const [i,b] of names.entries()){
+    if(i===2&&b.label===pins[0].label)continue;
+    const x=X(b.pos[0]),y=Y(b.pos[1]);
+    ctx.fillStyle=i?'#9dbbff':'#ffcd77';circle(x,y,i?4:6);ctx.fill();
+    const width=ctx.measureText(b.label).width;
+    const rightLabel=!rings.length&&i===1||x<=w/2;
+    const tx=Math.max(1,Math.min(w-width-2,rightLabel?x+8:x-width-8)),ty=i===1?y+18:y-9;
+    ctx.fillStyle='#081422';ctx.fillRect(tx-2,ty-12,width+4,16);
+    ctx.fillStyle='#dcecff';ctx.fillText(b.label,tx,ty);
+   }
+  }
+  function show(i){
+   view=Enceladus.path(x,i);label.textContent=view.label;
+   graph.setAttribute('aria-label',view.label);
+   range.value=i;prev.disabled=!i;next.disabled=i===n;
+   const err=Math.max(...view.pins.map(b=>b.residual||0));
+   info.textContent=(i?'Saturn plane · gray circles mark moon orbits':'Sun-centered · circles mark encounter distances')+
+    ' · '+view.rows[0].utc.slice(0,10)+' to '+view.rows.at(-1).utc.slice(0,10)+' · numerical closure '+fmt(err*1000,3)+' m. This tests the conic calculation only.';
+   draw();
+  }
+  range.oninput=()=>show(Number(range.value));
+  prev.onclick=()=>show(+range.value-1);next.onclick=()=>show(+range.value+1);
+  add(actions,'button','Cruise').onclick=()=>show(0);
+  for(const m of Enceladus.moons.slice(0,4)){
+   const i=x.route.steps.findIndex(s=>s.moon===m.name&&s.to!==s.moon);
+   add(actions,'button',m.name+' exit').onclick=()=>show(i+1);
+  }
+  add(actions,'button','Export arc CSV').onclick=()=>{if(!dirty)csv(view.rows,'enceladus-arc-'+range.value);};
+  show(0);
+  const observer=new ResizeObserver(()=>{if(graph.isConnected)draw();else observer.disconnect();});
+  observer.observe(graph);
+ }
+ function encResults(data){
+  const {counts,ranked}=data,iso=M.iso;
+  const link='https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/enceladus.md';
+  analysis.replaceChildren();
+  const rows=ranked.map(({r,route,dv,days,recovery,lab,reason,score},i)=>({
+   rank:i+1,launch:iso(r.launch),jupiter:iso(r.jupiter),saturn:iso(r.saturn),enceladus:iso(r.saturn+route.time),
+   touchdown_target:iso(r.launch+days),years:days/365.25,c3_km2_s2:r.c3,earth_injection_m_s:1000*r.injection,jupiter_clearance_km:r.clearance,
+   arrival_km_s:route.u,encounters:route.steps.length,post_injection_m_s:dv,reserve_m_s:recovery?.reserve,
+   passes:lab.passes,landing_m_s:lab.landing.speed,score_m_s:score,outcome:reason||'Screen passed'}));
+  if(!ranked[encPick])encPick=0;
+  const x=ranked[encPick];
+  study={counts,candidates:rows,selected:x??null,method:link};
+  output=rows.length?rows:counts;
+  const title=add(analysis,'h3','Earth → Jupiter → Saturn → Enceladus','md-enceladus');
+  if(!x){
+   title.textContent='No complete tour in the search';
+   note('Check the C3 and time limits. The search uses a finite grid and a short list of transfers.',true);
+   table(['Year','Matched','Eligible','Tested','Linked'],counts.map(c=>[c.year,c.matched,c.eligible,c.tested,c.linked]));
+   return;
+  }
+  const {r,first,route,lab,reason,days,dv,nominal,recovery,hopper}=x;
+  const row=rows[encPick],land=lab.landing;
+  metrics([['Launch',row.launch],['Flight time',fmt(days/365.25)+' yr'],['After injection',fmt(dv,0)+' m/s'],['Flybys at Saturn',route.steps.length]]);
+  note((reason?'Rejected · '+reason:'Passes selected limits')+' · Candidate '+(encPick+1)+' of '+rows.length+'. Patched conics and circular coplanar moons. No flight qualification, full ring screening or landing-site verification.',!!reason);
+  const select=i=>{
+   if(dirty)return status('Recalculate before selecting a route.');
+   encPick=i;encResults(data);remember();
+  };
+  const pickButton=(i,label)=>{
+   const b=document.createElement('button');b.textContent=label;
+   b.disabled=i===encPick;b.onclick=()=>select(i);return b;
+  };
+  table(['Window','Matched','Tested','Pass','Best launch','Years','Δv · m/s'],counts.map(c=>{
+   const i=rows.findIndex(y=>y.launch.startsWith(c.year)),y=rows[i];
+   return [c.year,c.matched,c.tested,c.pass,y?pickButton(i,y.launch):'No link',y?fmt(y.years):'—',y?fmt(y.post_injection_m_s,0):'—'];
+  }));
+  note('Rank includes injection from a 300 km Earth orbit, mission maneuvers and the time cost. Pass counts are designs in the shortlist, not reliability estimates.');
+  tourView(x);
+  const list=add(analysis,'details');add(list,'summary','Inspect all '+rows.length+' candidate routes');
+  table(['Rank','Launch','Jupiter','Saturn','C3','Years','Δv · m/s','Status'],rows.map((v,i)=>[v.rank,pickButton(i,v.launch),v.jupiter,v.saturn,fmt(v.c3_km2_s2),fmt(v.years),fmt(v.post_injection_m_s,0),v.outcome]),list);
+  heading('Encounter and maneuver budget');
+  table(['Event','UTC day','Δv · m/s','Geometry'],[
+   ['Earth injection',row.launch,fmt(r.injection*1000,1),'C3 '+fmt(r.c3)+' km²/s²'],
+   ['Jupiter',row.jupiter,'0',fmt(r.clearance,0)+' km clearance · '+fmt(r.turn,1)+'°'],
+   ['Saturn capture',row.saturn,fmt(first.soi*1000,1),fmt(r.vinf,3)+' km/s incoming'],
+   ['Raise periapsis',iso(r.saturn+first.P/2),fmt(first.raise*1000,1),fmt(first.tilt,1)+'° plane change'],
+   ['Moon tour',iso(r.saturn+first.time),fmt((route.dv-first.soi-first.raise)*1000,1),fmt(route.time-first.time,1)+' days'],
+   ['Enceladus capture',row.enceladus,fmt(lab.capture,1),fmt(route.u,3)+' km/s incoming'],
+   ['Descent target',row.touchdown_target,fmt(land.dv,1),fmt(land.speed,2)+' m/s contact']
+  ]);
+  note('Day labels are rounded down to UTC dates. A 2,400 km Saturn entry altitude and the assumed ring gap need independent verification.');
+  heading('Autonomous recovery');
+  if(!p.encOut)note('No outage. Enter a duration in days to test a loss of primary guidance.');
+  else if(!recovery)note('No timed return covered this interruption. The displayed path is the original plan.',true);
+  else{
+   const b=recovery;
+   note(p.encMoon+' handoff to '+b.original+' · '+fmt(b.lead,2)+' days of warning. A backup targets a '+b.ratio+' resonance, then coasts '+fmt(b.hold,2)+' days through the '+p.encOut+'-day outage. The original departure geometry must change before the fault.',p.encAuto==='off');
+   table(['Plan','To touchdown · yr','Post-injection · m/s','Flybys'],[
+    ['Nominal',fmt(nominal.days/365.25,3),fmt(nominal.dv,1),nominal.steps.length],
+    ['Contingency',fmt(days/365.25,3),fmt(dv,1),route.steps.length]
+   ]);
+   note('Aim correction '+fmt(b.adjust,2)+' m/s · reserve needed '+fmt(b.reserve,2)+' of '+fmt(p.encReserve,1)+' m/s. Later maneuvers are reoptimized, so total Δv can fall even as flight time grows. Disabled or over-budget contingencies are shown for comparison.');
+  }
+  heading('Saturn moon tour');
+  const tour=route.steps.map((s,i)=>({encounter:i+1,utc:M.date(r.saturn+s.t).toISOString(),moon:s.moon,next:s.to,
+   resonance:s.ratio,flight_days:s.days,full_revolutions:s.cycles,altitude_km:s.height,turn_deg:s.turn,v_in_km_s:s.u,v_out_km_s:s.out,
+   trim_m_s:s.dv*1000,next_v_inf_km_s:s.next,phase_residual_km:s.miss}));
+  const group=Enceladus.moons.slice(0,4).map(m=>route.steps.filter(s=>s.moon===m.name));
+  table(['Moon','Flybys','Entry v∞ · km/s','Minimum km','Trim · m/s'],group.map(g=>[g[0].moon,g.length,fmt(g[0].u,3),fmt(Math.min(...g.map(s=>s.height)),1),fmt(1000*g.reduce((v,s)=>v+s.dv,0),1)]));
+  const series=route.steps.map(s=>s.u).concat(route.u);
+  plot([series],['Incoming moon-relative speed'],'km/s','Encounter number · 1 to '+series.length);
+  const legs=add(analysis,'details');add(legs,'summary','Inspect flybys and resonant returns');
+  add(legs,'p','A 3:4 return takes three moon periods and four spacecraft revolutions. Trim pays for motion outside the available gravity turn.');
+  table(['#','Moon','UTC','Return','Next','Turn','Height km','Trim m/s'],tour.map(s=>[s.encounter,s.moon,s.utc.slice(0,10),s.resonance,s.next,fmt(s.turn_deg,2)+'°',fmt(s.altitude_km,1),fmt(s.trim_m_s,2)]),legs);
+  add(analysis,'button','Export moon tour CSV').onclick=()=>{if(!dirty)csv(tour,'enceladus-tour');};
+  heading('South polar plume sampling');
+  note('At '+lab.height+' km, '+fmt(lab.speed,1)+' m/s relative impact speed gives '+fmt(lab.energy/1000,2)+' kJ/kg. Expect '+fmt(lab.grains,2)+' grains per pass under the assumed Gaussian jet, 50% collection efficiency and one crossing per orbit. These are hypothetical yields.');
+  table(['Altitude km','Speed m/s','Passes','Capture + descent m/s','Screen'],lab.options.map(v=>[v.height,fmt(v.speed,1),fmt(v.passes,0),fmt(v.dv,1),v.reason||'Pass']));
+  heading('Powered landing');
+  note('Brake horizontally at 1 km, then fall vertically. Command ignition at '+fmt(land.ignition,1)+' m. With '+fmt(p.encLag,2)+' s delay, contact is '+fmt(land.speed,2)+' m/s against a 1 m/s limit.',!land.safe);
+  plot([land.history.map(z=>z.down_m_s)],['Vertical descent speed'],'m/s','Elapsed seconds · 0 to '+fmt(land.history.at(-1).seconds,1),land.history.map(z=>z.seconds));
+  add(analysis,'button','Export descent CSV').onclick=()=>{if(!dirty)csv(land.history,'enceladus-descent');};
+  heading('Ballistic hopper');
+  if(hopper.reason)note(hopper.reason+' · local escape speed '+fmt(hopper.escape,1)+' m/s. No reliable return in this model.',true);
+  else{
+   table(['Range · m','Peak · m','Time · s','Impact · m/s','Total path · m'],[[fmt(hopper.range),fmt(hopper.peak),fmt(hopper.seconds),fmt(hopper.impact),fmt(hopper.total)]]);
+   note(p.encHops+' ideal hops. Full launch and braking impulses add '+fmt(hopper.impulse,1)+' m/s for the separate hopper. Surface slopes, bounce, rotation and Saturn tides are omitted.');
+  }
+  note('CSV covers the ranked designs. JSON adds the selected tour, reference route, recovery and surface results. No launcher or vehicle mass is assumed.');
+  add(analysis,'a','Model, assumptions and NASA references').href=link;
+ }
  function hardware(){
   const a=HardwareStudy.evaluate(p,HardwareRecord),pct=x=>fmt(x*100,3)+'%';
   const minimum=x=>x==null?'Unreachable':fmt(Math.ceil(x*1e5)/1000,3)+'%';
@@ -1196,11 +1374,12 @@ const SolarMissionView=(()=>{
  function render(){
   guidanceToken++;
   options();analysis.replaceChildren();$('metrics').replaceChildren();
-  ({trajectory,navigation,moons,hardware,solar,tracking,dynamics,optimize,launch,delivery,sep,throttle,recovery,guidance,resilience:()=>guidance(true),evidence:()=>guidance(true),longcase:()=>guidance(true),replan:()=>guidance(true)})[tab]();
+  ({trajectory,navigation,moons,enceladus,hardware,solar,tracking,dynamics,optimize,launch,delivery,sep,throttle,recovery,guidance,resilience:()=>guidance(true),evidence:()=>guidance(true),longcase:()=>guidance(true),replan:()=>guidance(true)})[tab]();
   if(!$('space').hidden)draw();
  }
  function summary(s){
   const a=M.evaluate(s.p,s.times),q=s.p;
+  if(s.tab==='enceladus')return 'Enceladus · '+q.encWindow+' · '+q.encOut+' d outage · '+(s.encStart||'no route');
   if(s.tab==='hardware')return 'Hardware · '+q.guardScope+' · '+fmt(q.planGuard,2)+'% sequence · '+fmt(q.restartSuccess,3)+'% restart';
   if(s.tab==='longcase')return '21–28 day outages · '+q.systemTrials+' flights'+(Number.isFinite(s.systemLow)?' · '+fmt(100*s.systemLow,3)+'% pooled lower bound':'');
   if(s.tab==='replan')return 'Replanning · up to '+q.planDays+' days · '+fmt(q.planGuard,1)+'% protection'+(Number.isFinite(s.systemLow)?' · '+fmt(100*s.systemLow,3)+'% lower bound':'');
@@ -1244,10 +1423,10 @@ const SolarMissionView=(()=>{
  function snapshot(){
   if(!selected)reset();
   if(dirty)throw Error('Apply mission changes or reset before saving.');
-  return {version:1,p:structuredClone(p),tab,...(['resilience','evidence','replan','longcase'].includes(tab)?{systemLow:study?.low}:{}),...(tab==='guidance'?{guideHits:study?.hits}:{}),...(tab==='launch'?{flightPick}:{}),...(tab==='optimize'?{pick}:{}),...(tab==='dynamics'?{panel:currentPanel}:{}),times:[...selected.times]};
+  return {version:1,p:structuredClone(p),tab,...(tab==='enceladus'?{encPick,encStart:study?.selected?.r?M.iso(study.selected.r.launch):null}:{}),...(['resilience','evidence','replan','longcase'].includes(tab)?{systemLow:study?.low}:{}),...(tab==='guidance'?{guideHits:study?.hits}:{}),...(tab==='launch'?{flightPick}:{}),...(tab==='optimize'?{pick}:{}),...(tab==='dynamics'?{panel:currentPanel}:{}),times:[...selected.times]};
  }
  function restore(s){
-  M.validate(s);stop();pause();clean();p=M.check(structuredClone(s.p));tab=s.tab;flightPick=s.flightPick??null;pick=s.pick??null;currentPanel=[1,2].includes(s.panel)?s.panel:0;formRoute();
+  M.validate(s);stop();pause();clean();p=M.check(structuredClone(s.p));tab=s.tab;encPick=s.encPick??0;flightPick=s.flightPick??null;pick=s.pick??null;currentPanel=[1,2].includes(s.panel)?s.panel:0;formRoute();
   shortlist=[s.times];stats=null;select(s.times);render();
  }
  function csv(rows,name){

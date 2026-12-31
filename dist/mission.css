@@ -47,6 +47,9 @@
 #md-lab tr.md-chosen{background:#123740}
 #md-lab #md-analysis h3:not(:first-child){margin-top:18px}
 #md-lab .md-alert{color:var(--gold)}
+#md-lab .md-tour canvas{display:block;width:100%;height:275px}
+#md-lab .md-tour input[type=range]{display:block;width:100%;accent-color:var(--mint)}
+#md-lab .md-tour .md-recover{margin:6px 0}
 #md-lab .md-graph{height:185px;display:block;width:100%;margin:14px 0}
 #md-lab .md-frontier{width:100%;height:254px;display:block;cursor:crosshair;touch-action:pan-y;margin-top:10px}
 #md-lab .md-trades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0}
@@ -62,7 +65,7 @@
 #md-lab .md-sep>div>div>div{height:7px}
 #md-lab .md-tabs button{padding-inline:6px}
 #md-lab .md-tabs{column-gap:1px}
-@media(min-width:1000px){#md-lab .md-tabs{display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}}
+@media(min-width:1000px){#md-lab .md-tabs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr))}}
 #md-lab .md-guided{margin:14px 0;padding:14px;border:1px solid var(--edge);border-radius:10px;background:#081422}
 #md-lab .md-guided strong{color:var(--mint)}
 @media(min-width:1050px){#md-lab .md-tabs button{font-size:.8rem;padding-inline:4px}}
