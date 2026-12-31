@@ -67,7 +67,8 @@
  #md-lab .md-launch-events tr{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:9px 0;border-bottom:1px solid var(--edge)}
  #md-lab .md-launch-events td{padding:0;border:0;white-space:normal}
  #md-lab .md-launch-events td:nth-child(3){text-align:left;color:var(--muted)}
- #md-lab .md-launch-events td:nth-child(3)::after{content:" km/s"}
+ #md-lab .md-delivery-events td:nth-child(3){grid-column:1/-1}
+ #md-lab .md-launch-events:not(.md-delivery-events) td:nth-child(3)::after{content:" km/s"}
 }
 @media(max-width:600px){#md-lab .md-trades{grid-template-columns:1fr}#md-lab .md-trades button{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap}#md-lab .md-trades small{margin:0}}
 @media(max-width:880px){.md-layout{grid-template-columns:minmax(0,1fr)}#md-lab .md-form{grid-template-columns:repeat(4,minmax(0,1fr))}#md-lab #md-extra label{grid-column:auto}#md-lab aside details{margin-top:10px}}

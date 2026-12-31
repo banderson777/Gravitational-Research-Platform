@@ -48,7 +48,7 @@ function derivatives(y,d,pn,mass,local){
 // Fifth order Dormand–Prince. Step follows the encounter timescale, with a hard cruise cap.
 const stages=[[1/5],[3/40,9/40],[44/45,-56/15,32/9],[19372/6561,-25360/2187,64448/6561,-212/729],
  [9017/3168,-355/33,46732/5247,49/176,-5103/18656],[35/384,0,500/1113,125/192,-2187/6784,11/84]];
-function integration(system,body,relative,pn,scale=1,initial=0,local=null,monitor=null){
+function integration(system,body,relative,pn,scale=1,initial=0,local=null,monitor=null,drive=null){
  const mass=gm.slice(),states=system.slice();
  if(local){
   mass[body]=local.parent;
@@ -56,16 +56,17 @@ function integration(system,body,relative,pn,scale=1,initial=0,local=null,monito
   states[body]=plus(system[body],local.states[0]);
   for(const moon of local.states.slice(1))states.push(plus(system[body],moon));
  }
- const probe=mass.length,N=6*probe+7;
- const y=Float64Array.from([...states.flat(),...plus(system[body],relative),0]);
+ const probe=mass.length,N=6*probe+(drive?8:7);
+ const y=Float64Array.from([...states.flat(),...plus(system[body],relative),0,...(drive?[0]:[])]);
  const tmp=new Float64Array(N),k=stages.map(()=>new Float64Array(N));
  let t=initial;
  function at(time){
   while(Math.abs(time-t)>1e-7){
    const limit=monitor?monitor(y,t):Infinity;
-   const h=Math.sign(time-t)*Math.min(Math.abs(time-t),scale*Math.min(local?900:86400,limit,.025*(2600+Math.abs(t))));
+   const h=Math.sign(time-t)*Math.min(Math.abs(time-t),scale*Math.min(local?(local.step||900):86400,limit,.025*(2600+Math.abs(t))));
    for(let i=0;i<6;i++){
     derivatives(i?tmp:y,k[i],pn,mass,local);
+    if(drive)drive(i?tmp:y,k[i],6*probe);
     const weights=stages[i];
     for(let j=0;j<N;j++){
      let s=0;for(let n=0;n<=i;n++)s+=weights[n]*k[n][j];
@@ -80,8 +81,9 @@ function integration(system,body,relative,pn,scale=1,initial=0,local=null,monito
     const origin=center;
     for(let i=10;i<probe;i++)center=plus(center,mul(minus(state(i),origin),mass[i]/gm[body]));
    }
-   return {state,relative:minus(state(probe),center),clock:y[N-1]};
+   return {state,relative:minus(state(probe),center),clock:y[6*probe+6],impulse:drive?y[N-1]:0};
  }
+ at.impulse=dv=>{for(let k=0;k<3;k++)y[probe*6+3+k]+=dv[k];};
  return at;
 }
 const offsets=[(epochs[0]+15-epochs[1])*day,(epochs[2]-30-epochs[1])*day];

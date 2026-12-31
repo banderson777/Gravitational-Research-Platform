@@ -89,6 +89,27 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
   await page.waitForSelector('#md-analysis .md-stack');assert.equal(await page.inputValue('#md-launcher'),'vc6');
   assert.match(await read('analysis'),/Selected flight/);
+  await click('trajectory');await click('case');await click('delivery');
+  assert.match(await read('analysis'),/2029-04-16/);assert.match(await read('metrics'),/3,847\.3/);
+  await page.click('#md-analysis button:has-text("after capture")');
+  assert.equal(await page.inputValue('#md-goalMass'),'orbit');
+  assert.match(await read('analysis'),/2028-03-06/);
+  for(const type of ['json','csv']){
+   const [file]=await Promise.all([page.waitForEvent('download'),click(type)]);
+   const data=fs.readFileSync(await file.path(),'utf8');
+   if(type==='json'){
+    const doc=JSON.parse(data);assert(doc.results.selected.boost);assert.equal(doc.run.tab,'delivery');
+    assert.equal(doc.results.verification.length,2);assert.equal(doc.results.comparisons.length,594);
+   }else assert(data.includes('orbit_kg')&&data.includes('array_kw')&&data.split('\n').length===595);
+  }
+  await click('save');await page.fill('#rn-title','Full mass at Uranus');await page.click('#rn-save');
+  await page.waitForSelector('#rn-list summary:has-text("Full mass at Uranus")');await page.click('#rn-close');
+  await page.selectOption('#md-useKick','no');await click('apply');
+  assert.match(await read('analysis'),/No selected configuration/);
+  await click('trajectory');await page.click('#rn-open');await page.click('#rn-list summary:has-text("Full mass at Uranus")');
+  await page.getByRole('button',{name:'Replay & open',exact:true}).first().click();
+  await page.waitForSelector('#md-analysis .md-stack');assert.equal(await page.inputValue('#md-useKick'),'either');
+  assert.equal(await page.inputValue('#md-goalMass'),'orbit');assert.match(await read('analysis'),/2044-10-08/);
   await click('trajectory');await click('run');
   await page.waitForSelector('#md-list tr:nth-child(3)');
   assert.match(await read('count'),/legs tested/);
@@ -100,11 +121,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.waitForFunction(()=>document.getElementById('md-route-title').textContent.includes('Saturn'));
   assert.match(await read('analysis'),/Saturn/);
   await page.setViewportSize({width:390,height:840});
-  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch']){
+  for(const tab of ['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery']){
    await click(tab);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),tab+' overflow');
   }
   assert.deepEqual(errors,[]);
-  console.log('Flight search, 3D controls, eight studies including launch performance, Uranus optimization, N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
+  console.log('Flight search, 3D controls, nine studies including 6,000 kg delivery and launch performance, Uranus optimization, N-body and Voyager Doppler, multi-assist, export, guest save/replay and mobile layout passed.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

@@ -33,7 +33,7 @@ const UranusDesign=(()=>{
   const center=states.reduce((a,b,i)=>add(a,mul(b,gm[i]/sum)),Array(6).fill(0));
   return states.map(s=>sub(s,center));
  }
- function propagate(times,state,scale=.5,pn=true,save=false){
+ function propagate(times,state,scale=.5,pn=true,save=false,aim=null,electric=null){
   const [start,peri,end]=times,initial=system(peri),path=[];
   let minRadius=mag(xyz(state)),radial=0;
   // Bound steps at both interfaces and check distance on every accepted step.
@@ -45,15 +45,33 @@ const UranusDesign=(()=>{
     if(!t)radial=(x*(y[63]-y[33])+b*(y[64]-y[34])+z*(y[65]-y[35]))/minRadius;
     return .08*(Math.abs(stop-t)+(i?8:4)*day);
    }
-   const at=D.integration(initial,5,state,pn,scale,0,null,monitor);
+   let thrust=false,minAU=Infinity;
+   const drive=!i&&electric?(y,d,k)=>{
+    if(!thrust)return;
+    const r2=(y[k]-y[0])**2+(y[k+1]-y[1])**2+(y[k+2]-y[2])**2;
+    const n=unit([y[k+3]-y[3],y[k+4]-y[4],y[k+5]-y[5]]);
+    const a=electric.accel*M.AU**2/r2;
+    for(let j=0;j<3;j++)d[k+3+j]+=a*n[j];
+    d[k+7]=a;minAU=Math.min(minAU,Math.sqrt(r2)/M.AU);
+   }:null;
+   const at=D.integration(initial,5,state,pn,scale,0,null,monitor,drive);
+   let boundary,impulse=0;
    function sample(t){
     const q=at(t),s=q.state(10);
+    if(drive)impulse=-q.impulse;
+    if(aim&&!i&&t===stop)boundary=gm.map((_,k)=>q.state(k));
     if(save)path.push({utc:M.date(peri+t/day).toISOString(),heliocentric:sub(s,q.state(0)),
      jupiter_km:mag(xyz(q.relative)),clock_s:q.clock});
     return sub(s,q.state(body));
    }
+   if(drive){
+    if(save||stop>=-electric.width*day)throw Error('Invalid direct thrust arc');
+    at(stop+electric.width*day);thrust=true;
+   }
    if(save)for(let j=i;j<(i?160:32);j++)sample(stop*j/(i?160:32));
    const relative=sample(stop),p=patch(mul(relative.slice(3),i?-1:1),i);
+   if(drive)Object.assign(p,{impulse,minAU});
+   if(aim&&!i){p.target=aim(relative);p.boundary=boundary;}
    return {...p,relative,error:sub(xyz(relative),p.target)};
   });
   if(save){

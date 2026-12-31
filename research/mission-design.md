@@ -29,6 +29,36 @@ Start with **Reset to 2031 case**. Drag the view, change the zoom or play the fl
 - **Moon assists and Solar Oberth.** These are independent local design tools. Moon motion comes from the platform's existing solar system model. Closest-approach impulse and plane roll determine the parent-frame outgoing conic. The solar study starts with a circular orbit, computes braking to a transfer ellipse, adds a tangential perihelion burn and solves the outbound time to a specified radius. It does not target a planet there. Radiation, impact, ring avoidance and thermal feasibility require separate validation.
 - **Flight data.** The [Voyager 2 SPICE archive](https://naif.jpl.nasa.gov/pub/naif/VOYAGER/kernels/spk/) provides hourly reconstructed states across six days near each encounter. Propagate each state over the selected horizon using point gravity, then compare position and velocity with the reconstruction. Jupiter uses system barycenter 5, Uranus uses planet center 799. These are trajectory products. For actual radio and laser observations, a separate [LRO benchmark](lro-validation.md) compares held-out residuals against spherical, degree-180 and reconstructed orbit models. Neither benchmark validates the future Uranus flight.
 
+## Delivering 6,000 kg
+
+In **6,000 kg delivery**, start with **Shortest flight** and all launchers. Switch **Mass target** to **6,000 kg after capture**, then try **No kick**. Recalculate after each change. The original spacecraft carries its capture fuel. Keeping 6,000 kg in orbit requires extra propellant. Neither number represents science payload alone.
+
+| Fastest sampled fit | Original spacecraft | Keep 6,000 kg in orbit |
+|---|---:|---:|
+| Expendable Falcon Heavy departure | 2029-04-16 | 2028-03-06 |
+| STAR 48BV at departure | None | One |
+| Launcher C3 → escape C3, km²/s² | 26.85 → 26.85 | 11.35 → 25.89 |
+| Injected stack / unused lift, kg | 7,170 / 704 | 10,425 / 369 |
+| Electric burn / propellant | 300 days / 470 kg | 200 days / 336 kg |
+| Propulsion power at 1 AU | 20.56 kW | 33.49 kW |
+| Earth return / clearance | 2031-02-21 / 1,371 km | 2030-01-09 / 2,338 km |
+| Jupiter assist / clearance | 2034-03-12 / 310,324 km | 2033-01-20 / 740,824 km |
+| Uranus capture | 2042-03-29 | 2044-10-08 |
+| Before / after capture, kg | 6,000 / 3,847 | 7,125 / 6,000 |
+
+The Earth return lets the spacecraft depart at lower energy and gain heliocentric speed on the flyby. A kick alone on the original Jupiter-only survey reduces minimum launcher C3 from 77.28 to 55.34. Even ignoring declination, that leaves only 4,094 kg of lift for an 8,265 kg stack. None of the ten Jupiter-only electric flights fit, even with a kick. A chemical deep-space burn with an Earth return and no kick can deliver the original spacecraft in 16.60 years with 27 kg to spare.
+
+**Sensitivity test.** The best no-kick Earth return falls 54.9 kg short for the post-capture target. Under **Stage and capture assumptions**, reduce electric dry mass from 700 to 640 kg. The same thrust profile now fits with 7.7 kg to spare because it also needs less propellant. Whether a lighter stage can supply the required power is an open engineering question.
+
+### Reproduce and interpret the comparison
+
+Run `node research/delivery-survey.cjs` and `node research/direct-electric.cjs` with the checked-in launch data, then `node mission-test.cjs`. There are 23 Earth returns across three encounter families and ten electric solutions without a return, each tested with two kick choices and nine launcher profiles. Changing hardware resizes the stages and checks fixed thrust programs. The time limit covers the whole trip. This survey has its own dates and fuel budgets. CSV includes rejected trials and marks the active filters. JSON adds the recommended trajectory, controls, motor data and numerical checks. The notebook saves the controls for replay.
+
+* **Dynamics.** A damped Newton solve adjusts the Jupiter state and time and, for return trips, the Earth departure direction following the flyby. An inner solve adjusts the transfer impulse or thrust vector to match launch position. The return loop resolves Earth, its J2 and the Moon. It joins the outer N-body and first post-Newtonian solution four days after the Earth encounter. Launch and Uranus arrival use the two-body interfaces below. Earth, Moon and Jupiter clearance floors are 500, 300 and 100,000 km respectively. Two integration step sizes must reproduce matching positions within 1 km. The residuals check numerical consistency only.
+* **Power.** With no return, thrust follows heliocentric velocity for 300 days starting four days after launch. Return trips use a fixed inertial thrust direction or one chemical impulse. Electric acceleration varies with inverse squared solar distance. We integrate its magnitude and size propellant by the rocket equation. For acceleration a at 1 AU, initial wet mass m, exhaust speed v, efficiency η and duty fraction f, electrical power is m a v / (2 η f). Using the initial mass at minimum thrust distance bounds peak power. Defaults allocate 35 kW at 1 AU for propulsion, cap engines at 20 kW and assume 55% efficiency, 90% duty, 2,000 s specific impulse and 700 kg of hardware including arrays. The [APL Uranus electric propulsion study](https://ntrs.nasa.gov/citations/20250004387) considers a different trajectory and mass goal.
+* **Staging.** The [Northrop Grumman propulsion catalog](https://cdn.northropgrumman.com/-/media/wp-content/uploads/NG-Propulsion-Products-Catalog.pdf?v=1.0.0#page=109) gives STAR 48BV loaded and burnout weights of 4,772 and 305.5 lb and effective vacuum specific impulse of 292.1 s. Add 100 kg for integration. Subtract its ideal speed increment at 300 km Earth perigee to determine pre-kick C3 and declination for the [NASA launch curves](https://github.com/nasa/EMTG/blob/5e8817f7ecd51242684359ca8e23d1e55f3895c0/HardwareModels/default.emtg_launchvehicleopt). The separate chemical transfer option assumes 300 kg dry and 320 s. Discard spent stages before Uranus. Total propellant includes expended motor mass, transfer and capture propellant and excludes launch vehicle fuel. Capture uses 450 s and the same eccentric orbit as the baseline.
+* **Limits.** Both targets assume adequate tanks with no extra structural mass. The model omits correction reserves, power degradation, eclipse scheduling, finite kick duration, radiation analysis and integration constraints. The 10% launcher margin and 50 kg adapter are separate from the kick kit. These samples establish neither a global optimum nor flight readiness. Provider verification, operations planning and Earth flyby safety review remain essential.
+
 ## Launch vehicle selection
 
 Open **Launch vehicles** to re-rank the accepted Earth–Jupiter–Uranus transfers using launch capability. **Optimize Uranus** still compares fuel and duration for the original 6,000 kg case and flags direct-launch limitations. Both views share the launch window, time, C3 and onboard fuel limits. In the launch study the fuel limit includes a maneuver reserve.

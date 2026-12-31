@@ -171,4 +171,31 @@ const matches=scan(p);assert(matches.times.some(v=>v[0]===1512));
 const q={...p,arrival:'flyby',route:['Earth','Jupiter','Saturn','Uranus']};
 const multi=scan(q);assert(multi.times.length>0);
 for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2);
+{
+ const D=require('./dist/delivery'),arrival=D.rank(p),x=arrival.best;
+ assert.equal(arrival.rows.length,33*9*2);
+ assert.equal(x.mode,'solar');assert(!x.boost);assert.equal(m.iso(x.start),'2029-04-16');
+ near(x.stack,7170.07,.1);near(x.margin,703.74,.1);near(x.arrival,6000,1e-6);near(x.orbit,3847.26,.1);
+ near(x.kw,20.56,.01);near(x.peak,18.2,.01);
+ assert(arrival.kickOnly.limit<arrival.kickOnly.required&&arrival.kickOnly.pre<arrival.kickOnly.minC3);
+ assert(!D.rank({...p,assistMode:'outer'}).best);
+ assert(D.rank({...p,assistMode:'chemical',useKick:'no'}).best);
+ assert(!D.rank({...p,assistMode:'solar',arrayKW:0}).best);
+ assert(!D.rank({...p,assistMode:'solar',thrusterKW:0}).best);
+ const orbit={...p,goalMass:'orbit'},y=D.rank(orbit).best;
+ assert(y.boost&&y.c3<y.r.c3&&y.arrival>6000);near(y.orbit,6000,1e-6);
+ near(y.stack,10425.21,.1);near(y.margin,369.01,.1);
+ assert(!D.rank({...orbit,useKick:'no'}).best);
+ assert(!D.rank({...orbit,launcher:'vc6'}).best);
+ assert.throws(()=>D.rank({...p,ionEff:0}));
+ assert.throws(()=>m.validate({version:1,tab:'delivery',p:{...p,goalMass:'flyby'},times:t}));
+ for(const item of [x,y]){
+  assert(D.verify(item).every(v=>v.errorKm<1&&v.earthKm>500&&v.jupiterKm>=1e5));
+  near(item.stack,item.arrival+item.dry+item.propellant+(item.boost?D.motor.loaded+p.kickDry:0),1e-6);
+  near(item.totalPropellant,item.arrival-item.orbit+item.propellant+(item.boost?D.motor.loaded-D.motor.burnout:0),1e-6);
+ }
+ const direct=arrival.rows.find(z=>z.mode==='outer');
+ assert(D.verify(direct).every(v=>v.errorKm<1&&v.dv>0));
+ console.log('Uranus staging, power limits, Earth returns and capture mass passed.');
+}
 console.log('Mission design, unpowered and powered turns, capture, environment, clock convergence, Monte Carlo, lunar and solar mechanics, and Voyager reconstruction passed.');
