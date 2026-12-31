@@ -1,0 +1,85 @@
+{
+  "week": "2026-12-28",
+  "published": "2026-12-31",
+  "models": [
+    {
+      "lab": "eht",
+      "title": "Can uneven emission imitate a sharp bend?",
+      "gap": "The earlier test assumed circular rings. It could not test a change in the outline.",
+      "mode": "harmonic3",
+      "pLabel": "Bend strength (µas)",
+      "qLabel": "Ripple (µas)",
+      "p": [
+        0,
+        1,
+        2,
+        4
+      ],
+      "q": [
+        0,
+        0.05,
+        0.1
+      ],
+      "metric": "Third harmonic (µas)",
+      "formula": "21 p x 2 / sin abs 2 pi / - * + q 3 x * cos * +",
+      "expected": 0,
+      "control": "A circle of radius 21 µas has zero third harmonic.",
+      "method": "At each angle θ, add a sharp bend proportional to |sin(θ/2)| minus its mean, and an independent threefold ripple in the apparent rim. Keep the mean diameter at 42 µas. Measure the amplitude of the third Fourier harmonic around the rim. A ripple can mask or reproduce this signal.",
+      "limit": "This geometric model uses a prescribed apparent outline. A matching harmonic does not identify dark matter. A full test still needs ray tracing through a specified halo, an emission model and telescope sampling.",
+      "hypothesis": "Among simulated shadows with the same diameter, a sharp bend accompanied by a second ring could help distinguish a compact dark matter concentration from a more distant one."
+    },
+    {
+      "lab": "pc",
+      "title": "Can timing bias survive a balanced observing schedule?",
+      "gap": "The original fit balanced the two directions at every minute. A full session can be balanced while individual minutes favor different directions.",
+      "mode": "clock",
+      "pLabel": "Peak imbalance",
+      "qLabel": "Delay phase (rad)",
+      "p": [
+        0,
+        0.25,
+        0.5,
+        1
+      ],
+      "q": [
+        0,
+        1.57079632679,
+        3.14159265359
+      ],
+      "metric": "Gravity bias (%)",
+      "formula": "5 p * 2 pi * x * 20 / cos * x 6 / q + sin *",
+      "expected": 0,
+      "control": "With zero imbalance, forward and reverse delays cancel at every epoch and the fitted bias is zero.",
+      "method": "Over 120 minutes, vary the forward minus reverse fraction as a cosine with a 20-minute period. Its session average is zero. Multiply that imbalance by a 5 fs sinusoidal delay at the gravity frequency. Project the resulting delays through the original clock estimator, which fits velocity and quadratic drift.",
+      "limit": "The schedule and delay are synthetic. A real error estimate would require time-stamped optical measurements and measured directional delays.",
+      "hypothesis": "A residual error that reverses with the direction of motion could bias a redshift estimate when the experiment samples one direction more often."
+    },
+    {
+      "lab": "mf",
+      "title": "How quickly does a grid error fade as the spacing shrinks?",
+      "gap": "The earlier injection assumed a fixed phase error. This extension derives one from a simple discretized wave equation.",
+      "mode": "wave",
+      "pLabel": "Grid light time (ms)",
+      "qLabel": "Signal-to-noise ratio",
+      "p": [
+        0,
+        0.125,
+        0.25,
+        0.5,
+        1
+      ],
+      "q": [
+        8,
+        16,
+        30
+      ],
+      "metric": "Residual (σ)",
+      "formula": "2 pi * x * 0.02 * pi x * p * 0.001 * sinc 1 - *",
+      "expected": 0,
+      "control": "In the continuum limit the phase error is zero, so the waveform fits exactly.",
+      "method": "For each frequency f, a centered second spatial difference changes the angular frequency by the factor sin(πfτ)/(πfτ), with τ the light travel time across one cell. Accumulate phase for 20 ms. Use the original lab’s whitened SXS binary black hole spectrum and fit phase and amplitude at fixed arrival time.",
+      "limit": "This isolates dispersion in a linear wave equation with continuous time. It cannot reproduce a numerical relativity grid or a black hole–neutron star merger. The residual is a prediction in noise units.",
+      "hypothesis": "For a fixed error in a waveform template, increasing signal strength could make a phase mismatch easier to distinguish from random detector noise."
+    }
+  ]
+}
