@@ -1,0 +1,64 @@
+{
+  "week": "2026-12-28",
+  "published": "2026-12-31",
+  "coverage": "This year-end review compares the ten research areas and the dark matter briefing. The three proposals below need independent testing.",
+  "connections": [
+    {
+      "title": "Can a black hole’s shadow reveal where dark matter sits?",
+      "refs": [
+        {
+          "area": "dark-matter",
+          "week": "2026-12-28",
+          "url": "https://arxiv.org/abs/2612.47976"
+        },
+        {
+          "area": "holes",
+          "week": "2026-12-28",
+          "url": "https://arxiv.org/abs/2612.01387"
+        }
+      ],
+      "evidence": "Several gravity models fit the same M87* shadow size. In a separate calculation, a dense dark matter concentration reaching a spinning black hole’s photon orbits can produce a sharp bend in the shadow and a second light ring. Both studies model light paths. They assume different black holes.",
+      "hypothesis": "Among simulated shadows with the same diameter, a sharp bend accompanied by a second ring could help distinguish a compact dark matter concentration from a more distant one.",
+      "experiment": "Start in EHT observations by comparing ring and Gaussian fits on the same baselines over both days. For the full test, ray-trace matched images with the mass concentration inside or outside the photon region. Keep spin and viewing angle fixed, vary the emitting gas and apply identical telescope sampling. Blindly score how often both features are recovered.",
+      "challenge": "If smooth controls produce the same pair of features as often, or realistic sampling erases them, this test cannot locate the mass. A successful simulation alone would not establish a dark matter detection."
+    },
+    {
+      "title": "Could motion in a light link imitate a clock’s gravity signal?",
+      "refs": [
+        {
+          "area": "clocks",
+          "week": "2026-12-28",
+          "url": "https://arxiv.org/abs/2611.27588"
+        },
+        {
+          "area": "links",
+          "week": "2026-12-28",
+          "url": "https://arxiv.org/abs/2611.19263"
+        }
+      ],
+      "evidence": "A comparison of ground clocks used latitude to separate gravitational and rotational effects. A different team tested optical timing with simulated motion. A changing delay in the link can shift the frequency inferred from a clock comparison.",
+      "hypothesis": "A residual error that reverses with the direction of motion could bias a redshift estimate when the experiment samples one direction more often.",
+      "experiment": "In the clock optimizer, note how the fitted gravity signal changes when clock drift is fitted. Then extend the model with a recorded or simulated optical delay. Replay the same potential difference with opposite Doppler shifts and a zero-motion control. Compare the fitted redshift for balanced and uneven sampling.",
+      "challenge": "If reversing the motion leaves the fitted shift unchanged within its uncertainty, the proposed directional bias is unsupported at that precision. The optical study simulated motion on Earth. A space link would need its own calibration."
+    },
+    {
+      "title": "When does a louder merger expose a flaw in the waveform model?",
+      "refs": [
+        {
+          "area": "waves",
+          "week": "2026-12-28",
+          "url": "https://arxiv.org/abs/2612.23563"
+        },
+        {
+          "area": "methods",
+          "week": "2026-12-28",
+          "url": "https://arxiv.org/abs/2612.26964"
+        }
+      ],
+      "evidence": "The latest wave catalog includes several strong signals. Separate simulations of black hole–neutron star mergers estimate how numerical resolution affects the wave phase. They offer a way to test a search method. Those simulations describe a different population from the new high-confidence binary black hole candidates.",
+      "hypothesis": "For a fixed error in a waveform template, increasing signal strength could make a phase mismatch easier to distinguish from random detector noise.",
+      "experiment": "In Matched filtering, compare templates with the same injection and noise. For a controlled extension, inject high-resolution black hole–neutron star waveforms at several amplitudes. Fit each with coarse and refined templates, repeating over noise samples. Measure the residual power near merger against an identical-template control.",
+      "challenge": "If refinement gives no repeatable reduction in excess residual power as the signal grows, numerical resolution is a weak explanation. Check waveform assumptions and detector noise before interpreting any residual as new gravity."
+    }
+  ]
+}
