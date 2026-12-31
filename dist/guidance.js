@@ -47,13 +47,14 @@ const Guidance=(()=>{
    for(let j=i;j<end;j++)step(s,nodes[j],nodes[j+1],true);
    for(let j=0;j<3;j++)m[j][col]=s[j];
   }
+  const B=m.map(row=>row.slice(0,3));
   for(let j=0;j<3;j++){
    for(let k=j+1;k<3;k++)if(Math.abs(m[k][j])>Math.abs(m[j][j]))[m[j],m[k]]=[m[k],m[j]];
    const d=m[j][j];if(Math.abs(d)<1e-10)throw Error('Singular targeting arc');
    m[j]=m[j].map(v=>v/d);
    for(let k=0;k<3;k++)if(k!==j)m[k]=m[k].map((v,l)=>v-m[k][j]*m[j][l]);
   }
-  return m.map(row=>row.slice(3));
+  return Object.assign(m.map(row=>row.slice(3)),{B});
  }
  function reference(d,path,refine=1){
   const {base,r}=path,[e,j,u]=base.times,{burn,days}=d.track,end=burn+days.length,arrival=u-8;
@@ -128,18 +129,20 @@ const Guidance=(()=>{
   let fuel=p.navFuel,total=0,count=0,pending=false,wait=0,peak=0,earth=Infinity,jupiter=Infinity,
    jMiss=null,uMiss=null,rpError=null,finalKg=null,reason=null;
   const delta=()=>Math.hypot(s[0],s[1],s[2]);
-  let skipped=0;
+  let skipped=0,aims=0,peakAimKm=0;
   function command(k,label,K,mass){
    if(model.blackout?.(k.t)){skipped++;return 0;}
    if(policy==='off')return 0;
    const pos=s.slice(0,3).map(v=>v+p.navPos*random());
    const dv=pos.map((_,i)=>-(s[i+3]+K[i].reduce((sum,v,l)=>sum+pos[l]*v,0))/scale-p.navVel*.001*random());
+   const aim=model.retarget?.(ref,k,pos,dv)||0;
    const sigma=norm(dv)*p.navExec/100/Math.sqrt(3);
    for(let i=0;i<3;i++)dv[i]+=sigma*random();
    const speed=norm(dv),kg=-mass*Math.expm1(-speed/(p.navIsp*9.80665));
-   if(inspect)burns.push({date:M.iso(k.t),target:label,miss_km:delta(),delta_v_m_s:speed,fuel_kg:kg,executed:kg<=fuel});
+   if(inspect)burns.push({date:M.iso(k.t),target:label,...(model.retarget?{aim_shift_km:aim}:{}),miss_km:delta(),delta_v_m_s:speed,fuel_kg:kg,executed:kg<=fuel});
    if(!(kg<=fuel))return NaN;
    for(let i=0;i<3;i++)s[i+3]+=dv[i]*scale;
+   if(aim){aims++;peakAimKm=Math.max(peakAimKm,aim);}
    total+=speed;fuel-=kg;count++;return kg;
   }
   const planner=model.planner?.(model,ref,s,gaussian(draw.key^0x7638ad62),inspect);
@@ -205,7 +208,7 @@ const Guidance=(()=>{
   return {reason,skipped,surgeHours:fault.surgeHours,unitLosses:fault.failures,lostHours:fault.lostHours,retries:fault.retries,interruptions:fault.interrupted,spare:fault.spares,xenonLeft:fault.remaining,
    count,trimMS:total,usedKg:p.navFuel-fuel,peakKm:peak,earthKm:Number.isFinite(earth)?earth:null,
    jupiterKm:Number.isFinite(jupiter)?jupiter:null,jMiss,uMiss,rpError,finalKg,
-   ...planResult,...(inspect?{log,burns}:null)};
+   ...planResult,...(model.retarget?{aims,peakAimKm}:{}),...(inspect?{log,burns}:null)};
  }
  // Yield between search batches so edits can cancel a run in the browser.
  function* solve(params){

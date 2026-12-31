@@ -29,6 +29,45 @@ Start with **Reset to 2031 case**. Drag the view, change the zoom or play the fl
 - **Moon assists and Solar Oberth.** These are independent local design tools. Moon motion comes from the platform's existing solar system model. Closest-approach impulse and plane roll determine the parent-frame outgoing conic. The solar study starts with a circular orbit, computes braking to a transfer ellipse, adds a tangential perihelion burn and solves the outbound time to a specified radius. It does not target a planet there. Radiation, impact, ring avoidance and thermal feasibility require separate validation.
 - **Flight data.** The [Voyager 2 SPICE archive](https://naif.jpl.nasa.gov/pub/naif/VOYAGER/kernels/spk/) provides hourly reconstructed states across six days near each encounter. Propagate each state over the selected horizon using point gravity, then compare position and velocity with the reconstruction. Jupiter uses system barycenter 5, Uranus uses planet center 799. These are trajectory products. For actual radio and laser observations, a separate [LRO benchmark](lro-validation.md) compares held-out residuals against spherical, degree-180 and reconstructed orbit models. Neither benchmark validates the future Uranus flight.
 
+## Long interruptions
+
+**The selected no-kick design just clears the 95% delivery threshold in this model.** The independent confirmation covered 524,288 simulated flights with one forced electric propulsion outage each. Modeled delivery averaged **95.062%**. The lowest simultaneous lower bound was **95.007%** for a 28-day outage. Removing the assumed protection for critical chemical commands reduced the average to **94.157%**. These margins are much smaller than plausible modeling errors.
+
+### Repeat the study
+
+1. In [Solar System Mission Design](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/?v=108#lab/mission) select **21–28 days**. Start with defaults and compare the duration rows with the pooled estimate. The smaller interactive samples can be inconclusive for individual durations.
+2. Choose **32,768** validation flights and recalculate. Compare **Reference only** with **Reference + scaled grid**, then try a fixed horizon or set **Aim shift** to zero. Setting **Protection** to zero removes the independent chemical sequence. Controls carry over from other mission studies.
+3. Inspect a 28-day flight. Export daily thrust commands, correction maneuvers or the interruption timeline. The main CSV has one row per flight. JSON adds the configurations, inspected flight and adverse grid. Save a configuration in the research notebook to replay or share it.
+4. Open **Independent benchmark** to see the fixed confirmation and download its results. Reproduce [the archived rows](../dist/outage-confirmation.json) from the repository root with `node research/confirm-outages.cjs`. This runs eight workers and writes JSON to standard output. The benchmark is independent of interactive controls.
+
+### What the optimizer changed
+
+- Search published array cases and hypothetical arrays at 60%, 80% and 100% of a 75 kW limit. Charge array mass at the specified W/kg plus stage growth, tankage, xenon and retained hardware. The default scaled design assumes constant specific power, with no qualification for deployment, structural dynamics or radiation. Compare half and full trim loads. Auto standby uses all five channels in this study.
+- Retain up to four distinct burn-to-encounter intervals per power group and trim load from the nominal throttle survey. Compare a fixed 24-day look-ahead with twice that horizon capped at one third of remaining days, rounded up with a three-day floor. Both shorten near cutoff. The controller commands only the next day using the measured state. The original throttle, power, wear, pointing, start, propellant and launch limits still apply.
+- Score 128 matched flights per candidate by default. Stress-test candidates within two hits of each group leader across eight durations and five start positions using the adverse environment below. For each group leader compare fixed and adaptive aim points on 512 fresh flights. Rank survival-weighted retests rounded to the nearest pass, then adverse passes, lower array capacity and lower average trim among successes. This is a discrete search with pruning. A better solution may exist outside the shortlist.
+- At each approach correction compare the nominal encounter solution with a solution targeting the outbound reference at Earth +90 or Jupiter +120 days. Use the linear position response to limit the command change to a predicted displacement of at most 2 km at Earth and 20 km at Jupiter by default, always within 60% of Jupiter aim tolerance. Propagate the executed correction with noise through the nonlinear model. Enforce the same 100,000 km Jupiter clearance, encounter tolerances, capture burn and 6,000 kg net mass floor.
+
+The winner used expendable Falcon Heavy, departure 1 March 2028, Earth return and Jupiter assists, Uranus capture 8 October 2044, **60 kW at 1 AU at 164 W/kg**, three NEXT-C strings plus a cold spare, 390.5 kg xenon, 18 kg trim and 14 kg retained electronics. Only **1.11 kg** of lift remained after modeled allowances. The tapering schedule allowed 120 extra days with 98% surge duty and passed 40/40 adverse cases. The published-array finalist passed 14/40. In a matched 1,024-flight subset of the 32,768 validation, both aim policies passed every conditional flight. Adaptive targeting reduced mean trim use from 0.954 to 0.916 kg.
+
+### Independent duration results
+
+Each forced outage starts on a uniformly sampled whole burn day that keeps the entire outage within the original electric arc. Background fleet safings, wear, start faults and subsystem events still occur. Merge overlaps. The study does not estimate how often a long outage occurs or cover every possible sequence of repeated long outages. The interactive 32,768-flight run had 32,741 conditional successes, a 95.054% delivery estimate and 95.019% pooled Wilson lower bound. Only the 24-day group individually cleared the lower-bound test in that run.
+
+The separate confirmation fixed the design and sample size before testing, with 65,536 fresh draws per duration. Conditional passes exclude independent permanent loss. Multiply both the pass fraction and its [exact one-sided binomial lower limit](https://itl.nist.gov/div898/software/dataplot/refman2/auxillar/exacbino.htm) by annual survival of 0.997 raised to the flight time in years. The [Bonferroni adjustment](https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm) uses 0.05 / 8 for each lower tail to give at least 95% simultaneous coverage under the sampling assumptions.
+
+| Days offline | Conditional passes | Delivery | Simultaneous lower bound |
+|---:|---:|---:|---:|
+| 21 | 65,493 | 95.070% | 95.042% |
+| 22 | 65,487 | 95.062% | 95.032% |
+| 23 | 65,496 | 95.075% | 95.048% |
+| 24 | 65,492 | 95.069% | 95.041% |
+| 25 | 65,480 | 95.051% | 95.020% |
+| 26 | 65,488 | 95.063% | 95.034% |
+| 27 | 65,488 | 95.063% | 95.034% |
+| 28 | 65,472 | 95.040% | 95.007% |
+
+The survival ceiling is 95.133%. The assumed 99.5% independent sequence availability, 0.3% annual permanent loss and additional 0.3% annual subsystem risk dominate the conclusion. The limits quantify simulation sampling uncertainty only. The hardware, launcher extrapolations, fault distributions, autonomous operations, correction authority and mission trajectory need independent validation. See the following replanning and flight-record sections for the underlying assumptions and sources.
+
 ## Autonomous replanning
 
 **Electric replanning alone fell short of the 95% target.** In the larger sample it reached 94.091%. Adding a hypothetical protected sequence for chemical corrections and capture raised the estimate to 95.054%. The two samples fell on different sides of the lower-bound test. The model cannot establish flight reliability, particularly for rare long interruptions.

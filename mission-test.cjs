@@ -445,4 +445,42 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
  assert.throws(()=>m.check({...p,planGuard:101}));
  console.log('Autonomous electric replanning, downtime, attitude, propellant and matched protection checks passed.');
 }
+{
+ const reference=require('./dist/outage-confirmation.json');
+ assert.equal(reference.length,8);
+ for(const [i,row] of reference.entries()){
+  assert.equal(row.days,21+i);assert.equal(row.n,65536);
+  assert.equal(row.n-row.hits,Object.values(row.failures).reduce((s,x)=>s+x,0));
+  assert(row.simultaneousLower>.95&&row.simultaneousLower<row.rate&&row.rate<.952);
+  assert(row.bare<row.hits&&row.minNet>=6000&&row.minClearance>=100000);
+ }
+ const L=require('./dist/long-outage');
+ const a=L.run({...p,systemTrials:'1024'}),d=a.design;
+ assert.equal(d.kw,60);assert.equal(d.index,60);assert.equal(d.days,120);assert(d.adaptive);
+ assert.equal(d.horizon,'taper');assert.equal(d.stress,40);
+ assert.equal(a.durations.length,8);assert(a.durations.every(x=>x.n===128));
+ assert.equal(a.durations.reduce((n,x)=>n+x.hits,0),a.hits);
+ assert(!a.everyDuration&&!a.passed&&a.seedOffset===178000000);
+ assert(a.comparison.paired>900&&a.comparison.shifted>900);
+ assert(a.candidates.some(x=>x.kw===38)&&a.candidates.some(x=>x.kw===75));
+ near(a.d.stack+a.d.margin,a.d.usable,1e-6);
+ for(const [i,x] of a.results.entries()){
+  assert(x.forcedDays===21+i%8&&x.forcedDay>=1&&x.forcedDay+x.forcedDays<=a.d.track.cut+1);
+  assert(x.recordHours>=24*x.forcedDays-1e-6);
+  if(!x.reason)assert(x.finalKg>=6000+a.kit.kg-1e-6&&x.jupiterKm>=100000&&x.xenonLeft>=-1e-6&&x.usedKg<=a.kg);
+ }
+ const r=a.example(7);assert.equal(r.reason,a.results[7].reason);
+ assert.equal(r.forcedDays,28);
+ const off=r.log.slice(r.forcedDay-1,r.forcedDay+27);
+ assert(off.length===28&&off.every(x=>x.delivered_m_s===0&&x.offline_h===24));
+ assert(r.burns.some(x=>x.aim_shift_km>0));
+ for(const b of r.burns)assert(b.aim_shift_km<=(b.target==='Earth return'?2:20)+1e-8);
+ const prior={...p};delete prior.longCap;
+ m.validate({version:1,tab:'replan',p:prior,times:t});
+ assert.throws(()=>m.validate({version:1,tab:'longcase',p:prior,times:t}));
+ assert.throws(()=>m.check({...p,longDays:3.25}));
+ assert.throws(()=>m.check({...p,longAim:-1}));
+ assert(!L.run({...p,launcher:'f9r',longPower:'fixed',longAim:0}).d);
+ console.log('Long-outage sampling, power sizing, thrust limits and flyby targeting passed.');
+}
 console.log('Mission design, unpowered and powered turns, capture, environment, clock convergence, Monte Carlo, lunar and solar mechanics, and Voyager reconstruction passed.');

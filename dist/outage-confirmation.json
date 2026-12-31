@@ -1,0 +1,159 @@
+[
+  {
+    "days": 21,
+    "seed": 300002031,
+    "n": 65536,
+    "hits": 65493,
+    "failures": {
+      "Common cause": 16,
+      "No isolation": 14,
+      "Safing at capture": 1,
+      "Switch failed": 8,
+      "Capture offline": 1,
+      "Spare exhausted": 3
+    },
+    "rate": 0.9507036084572587,
+    "simultaneousLower": 0.9504235462949877,
+    "bare": 64867,
+    "minNet": 6012.244610412299,
+    "minClearance": 740812.2949868711
+  },
+  {
+    "days": 22,
+    "seed": 310002031,
+    "n": 65536,
+    "hits": 65487,
+    "failures": {
+      "No isolation": 17,
+      "Common cause": 16,
+      "Switch failed": 6,
+      "Spare exhausted": 4,
+      "Safing at capture": 5,
+      "Correction fuel": 1
+    },
+    "rate": 0.950616511795772,
+    "simultaneousLower": 0.9503205857963285,
+    "bare": 64861,
+    "minNet": 6011.467858724022,
+    "minClearance": 740818.4259851753
+  },
+  {
+    "days": 23,
+    "seed": 320002031,
+    "n": 65536,
+    "hits": 65496,
+    "failures": {
+      "Common cause": 15,
+      "Switch failed": 4,
+      "No isolation": 15,
+      "Safing at capture": 2,
+      "Spare exhausted": 3,
+      "Divergence": 1
+    },
+    "rate": 0.950747156788002,
+    "simultaneousLower": 0.9504754348613015,
+    "bare": 64884,
+    "minNet": 6009.493894900865,
+    "minClearance": 740813.3836373131
+  },
+  {
+    "days": 24,
+    "seed": 330002031,
+    "n": 65536,
+    "hits": 65492,
+    "failures": {
+      "No isolation": 16,
+      "Common cause": 17,
+      "Switch failed": 5,
+      "Spare exhausted": 1,
+      "Safing at capture": 3,
+      "Correction fuel": 2
+    },
+    "rate": 0.9506890923470109,
+    "simultaneousLower": 0.9504063139686716,
+    "bare": 64846,
+    "minNet": 6012.433607378378,
+    "minClearance": 740807.8506513295
+  },
+  {
+    "days": 25,
+    "seed": 340002031,
+    "n": 65536,
+    "hits": 65480,
+    "failures": {
+      "Spare exhausted": 7,
+      "No isolation": 18,
+      "Correction fuel": 3,
+      "Common cause": 21,
+      "Switch failed": 5,
+      "Divergence": 1,
+      "Capture offline": 1
+    },
+    "rate": 0.9505148990240376,
+    "simultaneousLower": 0.9502016306147582,
+    "bare": 64879,
+    "minNet": 6012.407266804357,
+    "minClearance": 740816.9352206693
+  },
+  {
+    "days": 26,
+    "seed": 350002031,
+    "n": 65536,
+    "hits": 65488,
+    "failures": {
+      "Switch failed": 4,
+      "Common cause": 19,
+      "Correction fuel": 2,
+      "No isolation": 19,
+      "Safing at capture": 2,
+      "Spare exhausted": 1,
+      "Divergence": 1
+    },
+    "rate": 0.9506310279060198,
+    "simultaneousLower": 0.950337676653409,
+    "bare": 64884,
+    "minNet": 6008.537999930639,
+    "minClearance": 740813.8416696446
+  },
+  {
+    "days": 27,
+    "seed": 360002031,
+    "n": 65536,
+    "hits": 65488,
+    "failures": {
+      "Common cause": 20,
+      "Safing at capture": 3,
+      "Divergence": 5,
+      "Switch failed": 6,
+      "Spare exhausted": 2,
+      "No isolation": 11,
+      "Correction fuel": 1
+    },
+    "rate": 0.9506310279060198,
+    "simultaneousLower": 0.950337676653409,
+    "bare": 64839,
+    "minNet": 6009.042690953175,
+    "minClearance": 740805.9195049003
+  },
+  {
+    "days": 28,
+    "seed": 370002031,
+    "n": 65536,
+    "hits": 65472,
+    "failures": {
+      "No isolation": 23,
+      "Switch failed": 10,
+      "Common cause": 19,
+      "Correction fuel": 4,
+      "Safing at capture": 1,
+      "Uranus aim": 2,
+      "Spare exhausted": 3,
+      "Divergence": 2
+    },
+    "rate": 0.9503987701420555,
+    "simultaneousLower": 0.9500669458318239,
+    "bare": 64853,
+    "minNet": 6004.395375517713,
+    "minClearance": 740814.9263181051
+  }
+]

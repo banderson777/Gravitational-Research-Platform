@@ -34,14 +34,15 @@ const Replan=(()=>{
    // SEP is unavailable during the coast handover. Emergency chemical
    // navigation remains separate after electric-stage separation.
    if(i>=cut&&i<cut+p.planDelay)return need=0;
-   const span=Math.min(p.planHorizon,Math.max(3,days.length-i));
+   const span=Math.min(model.horizon?.(i,days.length,cut)??p.planHorizon,Math.max(3,days.length-i));
    const horizon=Math.min(k.t+span,(ref.direct?ref.j:ref.e)-3);
-   if(!k.aim||k.aim.goal!==horizon){
+   k.aims??=new Map();
+   if(!k.aims.has(horizon)){
     const j=nodes.findIndex(x=>x.t>=horizon);
-    k.aim={goal:horizon,K:G.gain(nodes,daily[i],j)};
+    k.aims.set(horizon,G.gain(nodes,daily[i],j));
    }
    const pos=[s[0]+p.navPos*random(),s[1]+p.navPos*random(),s[2]+p.navPos*random()];
-   const dv=k.aim.K.map((r,j)=>-(s[3+j]+r[0]*pos[0]+r[1]*pos[1]+r[2]*pos[2])/86.4-p.navVel*.001*random());
+   const dv=k.aims.get(horizon).map((r,j)=>-(s[3+j]+r[0]*pos[0]+r[1]*pos[1]+r[2]*pos[2])/86.4-p.navVel*.001*random());
    const speed=norm(dv);
    if(speed<.004)return need=nom;
    solves++;
@@ -192,6 +193,6 @@ const Replan=(()=>{
    hoursPerLoss:p.recordWear==='hayabusa'?F.hoursPerLoss:0});
  }
  function run(p){const g=solve(p);let r;do{r=g.next();}while(!r.done);return r.value;}
- return {extend,planner,solve,run};
+ return {extend,planner,solve,run,prepare,equip};
 })();
 if(typeof module==='object')module.exports=Replan;
