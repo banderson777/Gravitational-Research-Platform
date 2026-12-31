@@ -378,4 +378,38 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
  assert.throws(()=>m.check({...p,retryPct:101}));
  console.log('Subsystem fault isolation, reserve mass, repeated faults, independent loss and autonomous recovery passed.');
 }
+{
+ const F=require('./dist/flight-risk'),a=F.run(p),e=a.evidence;
+ assert.equal(a.d.index,58);assert.equal(a.kg,36);assert.equal(a.kit.kit,'full');
+ assert.equal(a.hits,7453);assert(!a.passed&&a.low<.86);assert.equal(a.failures['Correction fuel'],652);
+ near(a.rate,.997**a.d.track.years*a.hits/8192,1e-11);
+ assert.equal(a.candidates.filter(x=>x.finalistHits!=null).length,9);
+ assert.equal(a.candidates[0].finalistHits,471);
+ assert.equal(e.sources.length,12);assert(e.sources.every(x=>x.url.startsWith('https://')));
+ assert.equal(e.paired.length,6);
+ for(const r of e.paired)assert.equal(r.hits,e.paired[0].hits+r.recovered-r.lost);
+ assert.equal(e.paired[0].hits,932);assert.equal(e.paired[2].hits,1014);
+ assert.equal(e.paired[3].hits,996);assert.equal(e.paired[4].hits,867);
+ assert.equal(F.hoursPerLoss,19817.5);assert(F.dawnBounds[0]<2/66000&&F.dawnBounds[1]>2/66000);
+ for(const [i,h] of [0,29,96,336,10798].entries())near(e.replays[i].recordHours,h,1e-6);
+ assert(!e.replays[1].reason&&!e.replays[2].reason);
+ assert.equal(e.replays[3].reason,'Correction fuel');assert(e.replays[4].reason);
+ const t0={start:0,burn:1,days:Array(5),end:10};
+ const h=F.history(t0,[[0,3],[2,4],[5,7],[9,12]],true);
+ near(h.details.recordHours,96,1e-10);assert(h.capture);
+ for(const model of Object.keys(F.models)){
+  const w=F.schedule(a.d.track,435,model,100);
+  assert.deepEqual(w,F.schedule(a.d.track,435,model,100));
+  for(const [start,end] of w)assert(end>start&&start>=a.d.track.start&&start<a.d.track.end);
+ }
+ const incident=a.example(30);
+ assert.equal(incident.outages.length,a.results[30].recordStops);
+ near(incident.recordHours,a.results[30].recordHours,1e-9);
+ const prior={...p};delete prior.recordWear;
+ m.validate({version:1,tab:'resilience',p:prior,times:t});
+ assert.throws(()=>m.validate({version:1,tab:'evidence',p:prior,times:t}));
+ assert.throws(()=>m.check({...p,replayDay:1.5}));
+ assert.throws(()=>m.check({...p,delayScale:0}));
+ console.log('Flight evidence, matched scenarios, source records, outage overlap and incident replays passed.');
+}
 console.log('Mission design, unpowered and powered turns, capture, environment, clock convergence, Monte Carlo, lunar and solar mechanics, and Voyager reconstruction passed.');

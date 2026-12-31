@@ -1,7 +1,7 @@
 'use strict';
 const SolarMissionView=(()=>{
  const M=MissionDesign,$=key=>document.getElementById('md-'+key),fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d}):'—';
- const sections=['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle','recovery','guidance','resilience'];
+ const sections=['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle','recovery','guidance','resilience','evidence'];
  let currentPanel=0,pick=null,flightPick=null;
  const routeKeys=['origin','via','via2','target'],caseTime=[1512,2256,6054.041566501488];
  let p=structuredClone(M.defaults),tab='trajectory',selected,trace,compare,shortlist=[],stats,study,output,frame,job,dirty=false;
@@ -109,7 +109,15 @@ const SolarMissionView=(()=>{
   ['mapTarget','Reliability · %'],['systemTrials','Validation flights',['1024','8192','32768']],
   ...controls.guidance.filter(c=>!['mapTarget','busRisk','eventDay','eventHours'].includes(c[0]))
  ];
+ controls.evidence=[
+  ['recordModel','Interruption record',Object.entries(FlightRisk.models),true],
+  ['recordWear','Engine wear',[['design','Design assumption'],['hayabusa','Hayabusa stress test']],true],
+  ['delayScale','Duration · %'],['replayDay','Dawn day'],
+  ...['lossYear','faultYear','mapTarget','systemTrials','kit','retryPct','wearRisk','navFuel'].map(k=>controls.resilience.find(c=>c[0]===k)),
+  ...controls.resilience.filter(c=>!['lossYear','faultYear','mapTarget','systemTrials','kit','retryPct','wearRisk','navFuel','faultRate','faultHours','restartHours'].includes(c[0]))
+ ];
  const help={
+  evidence:['Flight records','100% uses published recovery durations. The Dawn day changes only the incident tests. Annual loss is permanent. The additional fault rate applies to the five subsystem channels.'],
   resilience:['Fault protection','Loss is permanent. Faults are additional events across five channels. Kit scale adjusts both mass and standby power. Select 32,768 flights for independent confirmation.'],
   guidance:['Closed-loop corrections','Auto tries half, three quarters and all of the fuel limit. Other plans use the full load. Test day and outage affect only the single replay.'],
   navigation:['Navigation errors','Applies to the selected flight. A tracking update resets propagation time in the one-axis sensitivity model.'],
@@ -154,23 +162,23 @@ const SolarMissionView=(()=>{
  function clean(){dirty=false;status('');$('save').disabled=false;$('json').disabled=$('csv').disabled=$('windows').disabled=false;}
  function remember(){ $('lab').dispatchEvent(new Event('change',{bubbles:true})); }
  function options(){
-  $('route-title').textContent=tab==='resilience'?'Subsystems · no kick':tab==='guidance'?'N-body recovery · no kick':tab==='recovery'?'Fault recovery · no kick':tab==='throttle'?'Throttle maps · 6,000 kg in orbit':tab==='sep'?'Solar electric · 6,000 kg in orbit':tab==='delivery'?'Deliver 6,000 kg to Uranus':tab==='launch'?'Uranus launch and payload':tab==='optimize'?'Uranus transfer optimizer':tab==='dynamics'?'Earth · Jupiter · Uranus':tab==='moons'?Solar.bodies[p.moon].parent+' · '+p.moon:tab==='solar'?'Solar perihelion maneuver':tab==='tracking'?'Voyager 2 & LRO':p.route.join(' · ');
+  $('route-title').textContent=tab==='evidence'?'Flight evidence · no kick':tab==='resilience'?'Subsystems · no kick':tab==='guidance'?'N-body recovery · no kick':tab==='recovery'?'Fault recovery · no kick':tab==='throttle'?'Throttle maps · 6,000 kg in orbit':tab==='sep'?'Solar electric · 6,000 kg in orbit':tab==='delivery'?'Deliver 6,000 kg to Uranus':tab==='launch'?'Uranus launch and payload':tab==='optimize'?'Uranus transfer optimizer':tab==='dynamics'?'Earth · Jupiter · Uranus':tab==='moons'?Solar.bodies[p.moon].parent+' · '+p.moon:tab==='solar'?'Solar perihelion maneuver':tab==='tracking'?'Voyager 2 & LRO':p.route.join(' · ');
   for(const k of sections)$(k).setAttribute('aria-pressed',String(k===tab));
   $('route').hidden=tab!=='trajectory';$('options').hidden=tab==='trajectory';
   $('space').hidden=!['trajectory','navigation'].includes(tab);$('shortlist').hidden=tab!=='trajectory';
   if(tab!=='trajectory'){
    $('option-title').textContent=help[tab][0];$('help').textContent=help[tab][1];fieldSet('extra',controls[tab]);
-   if(tab==='launch'||tab==='delivery'||tab==='sep'||tab==='throttle'||tab==='recovery'||tab==='guidance'||tab==='resilience'){
-    const details=add($('extra'),'details');add(details,'summary',tab==='resilience'?'Guidance, propulsion and launch':tab==='guidance'?'Faults, propulsion and launch':tab==='recovery'?'Thruster, power and launch settings':tab==='throttle'?'Power, stage and launch settings':tab==='sep'?'Stage, launcher and target array':tab==='launch'?'Orbit and propulsion settings':'Stage and capture assumptions');
+   if(tab==='launch'||tab==='delivery'||tab==='sep'||tab==='throttle'||tab==='recovery'||tab==='guidance'||tab==='resilience'||tab==='evidence'){
+    const details=add($('extra'),'details');add(details,'summary',tab==='evidence'?'Autonomy, navigation and launch':tab==='resilience'?'Guidance, propulsion and launch':tab==='guidance'?'Faults, propulsion and launch':tab==='recovery'?'Thruster, power and launch settings':tab==='throttle'?'Power, stage and launch settings':tab==='sep'?'Stage, launcher and target array':tab==='launch'?'Orbit and propulsion settings':'Stage and capture assumptions');
     const box=add(details,'div',undefined,'md-form');
-    for(const [key] of controls[tab].slice(tab==='resilience'?13:tab==='guidance'?12:tab==='recovery'?14:['sep','throttle'].includes(tab)?10:tab==='launch'?8:9))box.append($(key).parentNode);
+    for(const [key] of controls[tab].slice(tab==='evidence'?12:tab==='resilience'?13:tab==='guidance'?12:tab==='recovery'?14:['sep','throttle'].includes(tab)?10:tab==='launch'?8:9))box.append($(key).parentNode);
    }
   }
  }
  function section(key){
   if(job)return;
   if(dirty&&!confirm('Discard inputs that have not been applied?'))return;
-  pause();tab=key;if(['guidance','recovery','resilience'].includes(tab)&&+p.mapCount>128)p.mapCount='128';clean();formRoute();render();remember();
+  pause();tab=key;if(['guidance','recovery','resilience','evidence'].includes(tab)&&+p.mapCount>128)p.mapCount='128';clean();formRoute();render();remember();
  }
  for(const k of sections)$(k).onclick=()=>section(k);
  function select(times){
@@ -642,7 +650,7 @@ const SolarMissionView=(()=>{
   return recoveryCache;
  }
  function guidance(systems=false){
-  const token=guidanceToken,work=systems?Resilience.solve(p):Guidance.solve(p);
+  const token=guidanceToken,work=tab==='evidence'?FlightRisk.solve(p):systems?Resilience.solve(p):Guidance.solve(p);
   study=null;output=[];
   $('save').disabled=$('json').disabled=$('csv').disabled=$('windows').disabled=true;
   heading('Testing the 6,000 kg Uranus delivery');
@@ -658,6 +666,29 @@ const SolarMissionView=(()=>{
   }
   setTimeout(advance,0);
  }
+ function evidencePanel(a,pct){
+  const e=a.evidence,mean=a.results.reduce((s,r)=>s+r.recordHours,0)/a.trials;
+  const title=add(analysis,'h3','What the records support','md-evidence');
+  title.setAttribute('tabindex','-1');
+  note(FlightRisk.models[p.recordModel]+' · '+fmt(a.hits,0)+' of '+fmt(a.trials,0)+' conditional flights passed. The delivery estimate includes permanent spacecraft loss. The published records alone cannot establish '+p.mapTarget+'% reliability for this spacecraft.',true);
+  note('Mean scheduled electric downtime was '+fmt(mean,1)+' h. '+fmt(a.failures['Correction fuel']||0,0)+' flights exceeded their correction reserve. '+fmt(a.failures['Safing at capture']||0,0)+' were in safe mode at capture.');
+  heading('Same vehicle, different interruption records');
+  table(['Scenario','Passed / 1,024','Delivery','Gained','Lost'],e.paired.map(x=>[x.label,x.hits,pct(x.rate),x.recovered,x.lost]));
+  note('Gained and lost count flights that changed outcome against the selected scenario on the first 1,024 draws. These comparisons use a smaller sample than the longer validation runs.');
+  note('Fleet uses two Weibull distributions from a 21-mission study. Dawn uses two controller incidents in about 66,000 powered hours. Upper rate uses the high end of the exact 95% Poisson interval. The earlier trip model uses two trips per year and 16 h per interruption.');
+  note('The Hayabusa stress test replaces the wear input with two neutralizer-related suspensions per 39,635 engine hours. Transferring that rate across propulsion technologies is speculative. The fleet and controller records replace generic trips. Separate subsystem hazards may overlap them.');
+  heading('Replay documented interruptions');
+  table(['Case','Arc lost · h','Peak error · km','Trim used · kg','Outcome'],e.replays.map(x=>[x.label,fmt(x.recordHours,1),fmt(x.peakKm,1),fmt(x.usedKg,2),x.reason||'Pass']));
+  note('These tests suspend the entire electric stage. Dawn outages start on the chosen burn day. Deep Space 1 resumes after two weeks. The DART case stops use after two hours. A blocked maneuver consumes no fuel. These replays carry no assigned probability.');
+  const docs=add(analysis,'details');add(docs,'summary','Flight sources and limits · '+e.sources.length+' references');
+  add(docs,'p','DART recorded 21 recycles during its two-hour NEXT-C test. A recycle is distinct from a failed start. Further use stopped after a power-system anomaly. The NEXT ground endurance test cannot validate flight retry success.');
+  for(const s of e.sources){
+   const link=add(add(docs,'p'),'a',s.title+' · '+s.observation);
+   link.href=s.url;link.target='_blank';link.rel='noopener';
+  }
+  add(docs,'button','Export source table CSV').onclick=()=>{if(!dirty)csv(e.sources,'sources');};
+  add(analysis,'a','Methods and evidence limits').href='https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/mission-design.md#flight-evidence';
+ }
  function systemResult(a){
   if(!a.d){
    heading('No vehicle fits the selected hardware');
@@ -669,7 +700,7 @@ const SolarMissionView=(()=>{
   const launch=M.iso(track.start),arrival=M.iso(track.end);
   study={...report,selected,launch,arrival,kit,kg,policy,trials,hits,checks,results,totals,limit,failures,candidates,
    validationSeed:p.mapSeed+a.seedOffset,verification:UranusSEP.verify(path),trajectory:{...path.base,routes:undefined,burn:path.r}};
-  output=results.map(r=>({trial:r.trial,result:r.reason||'Pass',events:r.events,firstChannel:r.first,
+  output=results.map(r=>({trial:r.trial,result:r.reason||'Pass',...(a.evidence?{record_stops:r.recordStops,electric_interruption_h:r.recordHours,unit_losses:r.unitLosses}:{}),events:r.events,firstChannel:r.first,
    resets:r.resets,swaps:r.swaps,retries:r.retries,skipped:r.skipped,trim_kg:r.usedKg,jupiter_miss_km:r.jMiss,
    uranus_miss_km:r.uMiss,net_kg:r.finalKg==null?null:r.finalKg-kit.kg,permanentStarts:r.noRetryResult}));
   metrics([['Delivery estimate',pct(a.rate)],['95% lower bound',pct(a.low)],['Survival ceiling',pct(a.ceiling)],['Lift left',mass(d.margin)]]);
@@ -678,6 +709,8 @@ const SolarMissionView=(()=>{
    +(limit===null?'Even zero permanent loss misses the confidence target.':'This design tolerates up to '+fmt(limit,4)+'% annual loss at the selected confidence threshold.'),!a.passed);
   note(kitLabels[kit.kit]+' · '+mass(kit.kg)+' extra hardware · '+fmt(kit.watts,1)+' W standby · '+mass(kg)+' trim fuel · '+mass(d.xe)+' xenon.');
   note(d.vehicle+' · '+launch+' to '+arrival+' · '+d.engine+' × '+d.active+' + '+(d.installed-d.active)+' spare · '+d.wing+' · '+plans[policy]+'.');
+  if(a.evidence)evidencePanel(a,pct);
+  else add(analysis,'button','Test published flight records').onclick=()=>section('evidence');
   heading('Which protections matter?');
   table(['Same vehicle','Conditional passes','Delivery','95% lower bound'],checks.map(x=>[x.name,fmt(x.hits,0)+' / '+fmt(trials,0),pct(x.rate),pct(x.low)]));
   note('The flight trials condition on survival of permanent loss. We multiply their pass fraction and Wilson lower bound by that survival probability. Each comparison keeps the hardware mass and power. Only the last row disables propulsion retries alone.');
@@ -693,6 +726,12 @@ const SolarMissionView=(()=>{
    status('');input.value=i+1;box.replaceChildren();
    const r=example(i);study.incident={trial:i+1,...r};
    add(box,'strong','Trial '+(i+1)+' · '+(r.reason||'Passed'));
+   if(r.outages){
+    add(box,'p',r.recordStops+' modeled interruptions · '+fmt(r.recordHours,1)+' h across the electric arc · '+(r.unitLosses??'—')+' propulsion units lost');
+    const list=add(box,'details');add(list,'summary','Interruption timeline');
+    table(['UTC','Phase','Elapsed day','Duration · h'],r.outages.map(x=>[x.date,x.phase,fmt(x.day),fmt(x.hours)]),list);
+    if(r.outages.length)add(list,'button','Export interruptions CSV').onclick=()=>{if(!dirty)csv(r.outages,'interruptions-'+(i+1));};
+   }
    if(r.timeline.length)table(['UTC','Channel','Response','Safe mode · h'],r.timeline.map(v=>[v.date,v.channel,v.action,v.hours??'—']),box);
    else add(box,'p','No subsystem fault on this flight.');
    if(r.usedKg!=null)add(box,'p',r.retries+' deferred starts · '+r.skipped+' suppressed commands · '+mass(r.usedKg)+' trim used'+
@@ -705,9 +744,10 @@ const SolarMissionView=(()=>{
    const i=results.findIndex(pick);if(i<0)continue;
    start??=i;add(nav,'button',name).onclick=()=>inspect(i);
   }
+  if(a.evidence){const k=results.findIndex(r=>r.reason==='Correction fuel');if(k>=0)add(nav,'button','Fuel shortfall').onclick=()=>inspect(k);}
   inspect(start??0);
-  const list=add(analysis,'details');add(list,'summary','Compare '+candidates.length+' configurations · '+a.n+' search trials each');
-  table(['Package','Launch','Engine','Trim · kg','Plan','Passed','Lift · kg'],candidates.map(x=>[kitLabels[x.kit],x.launch,x.engine,fmt(x.kg),plans[x.policy],x.hits,fmt(x.margin)]),list);
+  const list=add(analysis,'details');add(list,'summary','Compare '+candidates.length+' configurations · '+a.n+' search trials each'+(a.evidence?' · 512 per finalist':''));
+  table(['Package','Launch','Engine','Trim · kg','Plan','Passed',...(a.evidence?['Retest']:[]),'Lift · kg'],candidates.map(x=>[kitLabels[x.kit],x.launch,x.engine,fmt(x.kg),plans[x.policy],x.hits,...(a.evidence?[x.finalistHits??'—']:[]),fmt(x.margin)]),list);
   note('CSV covers all conditional trials. JSON adds the inspected flight and assumptions. Annual losses, fault shares, standby resources and recovery probabilities are hypothetical. Sampling intervals exclude model uncertainty.');
   add(analysis,'a','Methods and sensitivity tests').href='https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/mission-design.md#subsystem-redundancy';
  }
@@ -977,11 +1017,12 @@ const SolarMissionView=(()=>{
  function render(){
   guidanceToken++;
   options();analysis.replaceChildren();$('metrics').replaceChildren();
-  ({trajectory,navigation,moons,solar,tracking,dynamics,optimize,launch,delivery,sep,throttle,recovery,guidance,resilience:()=>guidance(true)})[tab]();
+  ({trajectory,navigation,moons,solar,tracking,dynamics,optimize,launch,delivery,sep,throttle,recovery,guidance,resilience:()=>guidance(true),evidence:()=>guidance(true)})[tab]();
   if(!$('space').hidden)draw();
  }
  function summary(s){
   const a=M.evaluate(s.p,s.times),q=s.p;
+  if(s.tab==='evidence')return 'Flight evidence · '+FlightRisk.models[q.recordModel]+(Number.isFinite(s.systemLow)?' · '+fmt(100*s.systemLow,3)+'% lower bound':'');
   if(s.tab==='resilience')return 'No kick · '+fmt(q.lossYear,3)+'% annual loss'+(Number.isFinite(s.systemLow)?' · '+fmt(100*s.systemLow,3)+'% lower bound':' · subsystem study');
   if(s.tab==='guidance')return 'N-body recovery · no kick'+(Number.isInteger(s.guideHits)?' · '+s.guideHits+' of 1,024 · '+fmt(100*ThrottleStudy.lower(s.guideHits,1024))+'% lower bound':'');
   if(s.tab==='recovery'){
@@ -1021,7 +1062,7 @@ const SolarMissionView=(()=>{
  function snapshot(){
   if(!selected)reset();
   if(dirty)throw Error('Apply mission changes or reset before saving.');
-  return {version:1,p:structuredClone(p),tab,...(tab==='resilience'?{systemLow:study?.low}:{}),...(tab==='guidance'?{guideHits:study?.hits}:{}),...(tab==='launch'?{flightPick}:{}),...(tab==='optimize'?{pick}:{}),...(tab==='dynamics'?{panel:currentPanel}:{}),times:[...selected.times]};
+  return {version:1,p:structuredClone(p),tab,...(['resilience','evidence'].includes(tab)?{systemLow:study?.low}:{}),...(tab==='guidance'?{guideHits:study?.hits}:{}),...(tab==='launch'?{flightPick}:{}),...(tab==='optimize'?{pick}:{}),...(tab==='dynamics'?{panel:currentPanel}:{}),times:[...selected.times]};
  }
  function restore(s){
   M.validate(s);stop();pause();clean();p=M.check(structuredClone(s.p));tab=s.tab;flightPick=s.flightPick??null;pick=s.pick??null;currentPanel=[1,2].includes(s.panel)?s.panel:0;formRoute();

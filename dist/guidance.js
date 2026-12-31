@@ -193,7 +193,7 @@ const Guidance=(()=>{
    if(!(uMiss<=p.navUra&&Math.abs(rpError)<=p.navUra&&target.dv>0))reason='Uranus aim';
    else if(!(finalKg>=6000+(model.retainedKg||0)-1e-6))reason='Capture';
   }
-  return {reason,skipped,retries:fault.retries,interruptions:fault.interrupted,spare:fault.spares,xenonLeft:fault.remaining,
+  return {reason,skipped,unitLosses:fault.failures,lostHours:fault.lostHours,retries:fault.retries,interruptions:fault.interrupted,spare:fault.spares,xenonLeft:fault.remaining,
    count,trimMS:total,usedKg:p.navFuel-fuel,peakKm:peak,earthKm:Number.isFinite(earth)?earth:null,
    jupiterKm:Number.isFinite(jupiter)?jupiter:null,jMiss,uMiss,rpError,finalKg,
    ...(inspect?{log,burns}:null)};

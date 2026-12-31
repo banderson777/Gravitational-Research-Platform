@@ -29,6 +29,54 @@ Start with **Reset to 2031 case**. Drag the view, change the zoom or play the fl
 - **Moon assists and Solar Oberth.** These are independent local design tools. Moon motion comes from the platform's existing solar system model. Closest-approach impulse and plane roll determine the parent-frame outgoing conic. The solar study starts with a circular orbit, computes braking to a transfer ellipse, adds a tangential perihelion burn and solves the outbound time to a specified radius. It does not target a planet there. Radiation, impact, ring avoidance and thermal feasibility require separate validation.
 - **Flight data.** The [Voyager 2 SPICE archive](https://naif.jpl.nasa.gov/pub/naif/VOYAGER/kernels/spk/) provides hourly reconstructed states across six days near each encounter. Propagate each state over the selected horizon using point gravity, then compare position and velocity with the reconstruction. Jupiter uses system barycenter 5, Uranus uses planet center 799. These are trajectory products. For actual radio and laser observations, a separate [LRO benchmark](lro-validation.md) compares held-out residuals against spherical, degree-180 and reconstructed orbit models. Neither benchmark validates the future Uranus flight.
 
+## Flight evidence
+
+**The available flight records do not establish 95% reliability for a 6,000 kg no-kick Uranus insertion.** This study tests the consequences of transferring published fault histories to the proposed spacecraft. It uses published counts, fitted distributions and dated incidents. It does not have individual telemetry for the full fleet or a multiyear NEXT-C flight log.
+
+### Reproduce the study
+
+1. Open [Solar System Mission Design](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#lab/mission), reset under **Flight design**, then choose **Flight evidence**. The earlier **Subsystems** study keeps its original short-trip assumptions so the change in evidence is visible.
+2. Leave the fleet model, design wear, 100% recovery duration, 0.3% permanent annual loss and additional 0.3% annual subsystem fault probability selected. The default run uses 8,192 flights. Set **Validation flights** to **32,768** and recalculate for the independent confirmation. Use seed 2031.
+3. Inspect **Fuel shortfall** and expand the timeline. CSV exports conditional outcomes, including modeled outage count and downtime across the electric arc. A separate CSV exports the inspected interruption timeline. JSON includes the event data, source list, comparisons, search scores, trajectory and replay. Saving in the research notebook stores the settings for a deterministic rerun.
+4. Compare the same vehicle across scenarios on the first 1,024 matched draws. Gained and lost count changed pass outcomes against the selected model. To optimize for another scenario instead, select a different record or engine wear option and recalculate. The **Dawn day** input affects only the two single-incident replays. A duration scale of 50% halves sampled downtime without changing event start times or the historical replays.
+5. The modeled vehicle can suffer faults in addition to the fleet events. To test possible overlap, change **Fault / year** to zero. **Loss / year** stays irreversible and independent. The hardware and autonomy values in this study remain engineering assumptions unless explicitly identified below.
+
+### Results
+
+The selected expendable Falcon Heavy design launches 1 March 2028 and arrives 8 October 2044 after Earth and Jupiter assists. It uses ROSA, three active NEXT-C units, one propulsion spare, five standby electronics channels, 36 kg of trim propellant and 290.2 kg xenon. Only 2.75 kg of modeled launch margin remains. The target is 6,000 kg after capture excluding the 12 kg of backup electronics. Unused trim fuel remains on board.
+
+| Reoptimized study | Conditional passes | Estimated delivery | 95% lower bound |
+| --- | ---: | ---: | ---: |
+| Fleet, default | 7,453 / 8,192 | 86.551% | 85.942% |
+| Fleet, independent confirmation | 29,758 / 32,768 | 86.394% | 86.092% |
+| Fleet, additional fault probability zero | 30,016 / 32,768 | 87.145% | 86.854% |
+| Dawn controller only for interruptions | 32,611 / 32,768 | 94.677% | 94.600% |
+| Fleet plus Hayabusa wear stress | 27,131 / 32,768 | 78.769% | 78.376% |
+
+Each sensitivity row changes one setting from the fleet confirmation and repeats selection. The vehicles can differ. Dawn and fleet outages are alternative treatments of downtime. The high Dawn estimate covers a much narrower set of initiating events. The Hayabusa proxy is a cross-technology stress test. Each value applies only to the specified model.
+
+The fleet confirmation schedules an average 101.1 hours of electric interruption. Of 3,010 conditional failures, 2,661 required more correction fuel than available and 283 had safing across the capture epoch. The latter paths are screened before propagation. Counts represent assigned causes, so competing failures may also be possible. Even before the independent permanent-loss term, fewer than 95% passed.
+
+The two default Dawn replays at electric day 150 pass, consuming 1.60 kg and 7.60 kg of trim fuel respectively. The two-week Deep Space 1 delay exceeds the correction budget. Suspending use after a DART-length first firing results in divergence. These are hypothetical **whole-stage** interruptions with nominal environmental inputs and noisy orbit fixes. They do not imply that those missions failed, or that one engine anomaly necessarily stops every engine.
+
+### Evidence and transfer limits
+
+| Source | What drives the calculation |
+| --- | --- |
+| [JPL safing study](https://ntrs.nasa.gov/citations/20210008140) and [Rubinsztejn et al., Table 4](https://gereshes.com/wp-content/uploads/2020/06/1-s2.0-S0094576520303106-main.pdf#page=5) | The study describes nearly 240 events across 21 missions. Sample Weibull start spacings with scale 230.5 days and shape 0.87, and independent durations with scale 2.41 days and shape 1.17. Sampling starts at launch. Use the union of overlapping intervals for downtime. The electric-only option clips the same timeline to the thrust arc. |
+| [Dawn in-flight results](https://electricrocket.org/IEPC/IEPC-2015-88_ISTS-2015-b-88.pdf), [2011 valve incident](https://ntrs.nasa.gov/citations/20150006571) and [2014 recovery](https://www.jpl.nasa.gov/news/dawn-operating-normally-after-safe-mode-triggered/) | Two controller incidents over about 66,000 powered hours give 3.03 events per 100,000 h. Assume a single powered controller throughout the burn, exponential spacing and equal draws from 29 h and 96 h. The latter rounds September 11–15 to four days. The exact central Poisson 95% interval is about 0.37–10.95 events per 100,000 h. The upper scenario uses 10.95. This is a narrow controller scenario. It omits other sources of fleet safing. |
+| [Deep Space 1](https://www.jpl.nasa.gov/news/deep-space-1-ion-propulsion-system-starts-up/) and [primary mission report](https://www.jpl.nasa.gov/nmp/ds1/DS1_Primary_Mission.pdf) | Replay a stop after 4½ minutes and two weeks to resumed operation. The 34 later successful starts do not measure how often a failed start clears on the following day. Dawn's 649 starts also include diode operations. Neither series identifies the NEXT-C retry probability. |
+| [DART flight operations](https://www.nasa.gov/wp-content/uploads/2023/11/02-adams-dart-scarf-230323.pdf#page=20) and [arc measurements](https://ntrs.nasa.gov/citations/20240006356) | The NEXT-C system accumulated two hours of flight operation. Twenty-one high-voltage recycles are separate from failed starts. Subsequent operation was suspended following a spacecraft power interface anomaly. The replay assumes no further electric thrust. The [51,184-hour NEXT test](https://ntrs.nasa.gov/citations/20140016766) was on the ground. |
+| [Hayabusa anomaly report](https://www.isas.jaxa.jp/e/topics/2009/1109.shtml), [operating hours, original mission column](https://www.hayabusa2.jaxa.jp/enjoy/material/press/Hayabusa_2_Press20200220_ver6a_en2.pdf#page=9) and [cross-operation](https://www.isas.jaxa.jp/e/topics/2010/image/0514/presskit_hayabusa_e.pdf#page=8) | The optional stress case counts B and D neutralizer-related suspensions over 39,635 aggregate engine hours. It substitutes a constant exponential loss hazard of one per 19,817.5 operating hours for the assumed wear curve. This crude proxy includes mission exposure after reconfiguration, ignores age dependence and does not credit cross-operation. Hayabusa and NEXT-C are different engine families. |
+
+### Selection and uncertainty
+
+Each interruption law replaces the earlier two generic trips per year. All-arc safings can suppress corrections as well as electric thrust. An active safing at Uranus insertion fails the trial. The Dawn cases cover electric operations only. This separation avoids treating the controller events and fleet safings as independent samples from the same population. The paired earlier-model row restores 12 h outages plus 4 h restart, twice per year on average, on the current vehicle. It does not rerun the prior vehicle selection.
+
+Use the subsystem search below with seed offset 110,000,000. Retest the best entry per hardware package and trim load on 512 common draws at offset 115,000,000. Freeze the highest estimated delivery design before validation at offsets 120,000,000 or 130,000,000 for the independent 32,768-flight sample. The optimizer searches a finite library. Its result cannot rule out other designs.
+
+Multiply conditional success and the lower endpoint of the 95% Wilson interval by 0.997 raised to flight years under the default permanent loss assumption. The interval covers simulation sampling only. Neither history transfer error nor unknown hardware parameters appear in it. In particular, measured start attempts, recovery delays by failure mode, controller availability, common-cause incidents and life-test censoring on the intended integrated power and propulsion system would be needed for qualification. The assumed 90% retryability, 0.3% annual loss and nominal guidance accuracy remain unverified.
+
 ## Subsystem redundancy
 
 Open **Subsystems** in [Solar System Mission Design](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#lab/mission). This study asks whether autonomous recovery and extra electronics can protect a **6,000 kg delivery after Uranus capture without a kick stage**. It retains a separate, irreversible 0.3% annual spacecraft loss probability throughout flight. A second 0.3% annual probability governs the occurrence of at least one subsystem fault across the five channels combined. These are independent inputs. Neither is measured flight reliability.

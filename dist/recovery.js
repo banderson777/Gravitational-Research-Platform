@@ -37,7 +37,7 @@ const RecoveryStudy=(()=>{
  function simulate(model,draw,trace=null,forced=false){
   const {p,d,sets,cum,flux,life,bus}=model,{env}=draw,track=d.track,days=track.days;
   const units=[],random=rng(draw.key^0x4a67e312),events=[];
-  for(let j=0;j<d.installed;j++)units.push({id:j+1,h:0,imp:0,cap:Math.min(p.sepHours,life?1e4*Math.sqrt(draw.wear[j]/life):Infinity)});
+  for(let j=0;j<d.installed;j++)units.push({id:j+1,h:0,imp:0,cap:Math.min(p.sepHours,model.hoursPerLoss?model.hoursPerLoss*draw.wear[j]:life?1e4*Math.sqrt(draw.wear[j]/life):Infinity)});
   const live=units.slice(0,d.active);
   const duty=Math.max(0,p.dutyPct/100-env.outage),thrust=env.thrust;
   let spare=units[d.active],ready=Infinity,lossAt=bus?draw.bus/bus*365.25:Infinity;

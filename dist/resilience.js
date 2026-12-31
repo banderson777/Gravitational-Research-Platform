@@ -59,6 +59,12 @@ const Resilience=(()=>{
   const {model,ref,policy,kit}=c,{p,d}=model;
   const events=faults(p,d.track,v.key),z=respond(p,d.track,kit,events);
   const info={events:z.log.length,resets:z.resets,swaps:z.swaps,first:z.log[0]?.channel||''};
+  const history=c.records?.(model,v,inspect);
+  if(history){
+   z.windows.push(...history.windows);
+   if(!z.reason&&history.capture)z.reason='Safing at capture';
+   Object.assign(info,history.details);
+  }
   let flight={reason:z.reason};
   if(!z.reason){
    const stops=z.windows.map(([a,b])=>[Math.max(0,24*(a-d.track.burn)),24*(b-d.track.burn)]).filter(([a,b])=>b>a&&a<d.track.days.length*24);
@@ -72,9 +78,9 @@ const Resilience=(()=>{
   const ceiling=survival(annual,years),rate=ceiling*hits/n,low=ceiling*T.lower(hits,n);
   return {annual,ceiling,rate,low};
  }
- function* solve(params){
+ function* solve(params,data=null){
   const p=M.check(params),n=Math.min(128,+p.mapCount),trials=+p.systemTrials;
-  const search=R.draws(p,n,80000000),refs=new Map(),ranked=[];
+  const search=R.draws(p,n,data?110000000:80000000),refs=new Map(),ranked=[];
   const loads=p.navPlan==='auto'?[...new Set([p.navFuel*.5,p.navFuel*.75,p.navFuel])]:[p.navFuel];
   const plans=p.navPlan==='auto'?['long','coast']: [p.navPlan];
   for(const name of p.kit==='auto'?Object.keys(kits):[p.kit]){
@@ -87,12 +93,13 @@ const Resilience=(()=>{
      const path=survey.paths[d.index],sets=survey.engines.find(e=>e.id===d.id).sets;
      const model=R.prepare({...q,sepBus:q.sepBus+kit.watts/1000},d,sets);
      model.retainedKg=kit.kg;
+     if(data)model.hoursPerLoss=data.hoursPerLoss;
      model.retry=p.autonomy==='on'?p.retryPct/100:0;
      if(!refs.has(d.index))refs.set(d.index,G.reference(d,path));
      const ref=refs.get(d.index);
      for(const policy of plans){
       yield 'Testing configuration '+(ranked.length+1)+' · '+name+' backups';
-      const c={d,path,ref,model,kit,kg,policy};
+      const c={d,path,ref,model,kit,kg,policy,records:data?.records};
       let hits=0;
       for(const v of search)if(!trial(c,v).reason)hits++;
       // Penalize unprotected channels in small-sample ties.
@@ -105,8 +112,9 @@ const Resilience=(()=>{
   }
   if(!ranked.length)return {candidates:[],n};
   ranked.sort((a,b)=>b.hits-a.hits||b.protection-a.protection||b.d.margin-a.d.margin||b.kg-a.kg);
+  if(data)yield* data.refine(ranked,p);
   const c=ranked[0],{d,kit,path,kg,policy}=c,results=[],failures={};
-  const seedOffset=trials===32768?100000000:90000000;
+  const seedOffset=(trials===32768?100000000:90000000)+(data?30000000:0);
   const test=R.draws(p,trials,seedOffset);
   const noRetry={...c,model:{...c.model,retry:0}};
   let hits=0,permanentStarts=0,without=0,restartOnly=0,swaps=0,resets=0,retries=0;
@@ -136,9 +144,10 @@ const Resilience=(()=>{
    .map(([name,count])=>({name,hits:count,...stats(count,trials,years,p.lossYear)}));
   const threshold=T.lower(hits,trials);
   const limit=threshold<p.mapTarget/100?null:100*(1-(p.mapTarget/(100*threshold))**(1/years));
-  return {d,kit,kg,path,policy,n,trials,seedOffset,results,failures,hits,checks,limit,swaps,resets,retries,totals,...score,
+  const evidence=data?yield* data.compare(c,test,results):null;
+  return {evidence,d,kit,kg,path,policy,n,trials,seedOffset,results,failures,hits,checks,limit,swaps,resets,retries,totals,...score,
    passed:100*score.low>=p.mapTarget,example:i=>trial(c,test[i],true),
-   candidates:ranked.map(x=>({kit:x.kit.kit,policy:x.policy,launch:M.iso(x.d.track.start),index:x.d.index,
+   candidates:ranked.map(x=>({finalistHits:x.finalistHits,kit:x.kit.kit,policy:x.policy,launch:M.iso(x.d.track.start),index:x.d.index,
     engine:x.d.engine,wing:x.d.wing,kg:x.kg,margin:x.d.margin,hits:x.hits}))};
  }
  function run(p){
