@@ -1,7 +1,7 @@
 'use strict';
 const SolarMissionView=(()=>{
  const M=MissionDesign,$=key=>document.getElementById('md-'+key),fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d}):'—';
- const sections=['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep'];
+ const sections=['trajectory','navigation','moons','solar','tracking','dynamics','optimize','launch','delivery','sep','throttle'];
  let currentPanel=0,pick=null,flightPick=null;
  const routeKeys=['origin','via','via2','target'],caseTime=[1512,2256,6054.041566501488];
  let p=structuredClone(M.defaults),tab='trajectory',selected,trace,compare,shortlist=[],stats,study,output,frame,job,dirty=false;
@@ -37,6 +37,19 @@ const SolarMissionView=(()=>{
   navigation:[['position','Target / position σ · km'],['speed','Velocity σ · m/s'],['epochError','Encounter time σ · s'],['clock','Fractional rate σ · 10⁻¹⁵'],['cadence','Tracking interval · h'],['trials','Monte Carlo trials'],['seed','Random seed']],
   moons:[['moon','Flyby moon',M.choices.moon.map(n=>[n,Solar.bodies[n].parent+' · '+n])],['moonDay','Days since 1 Jan 2027 UTC'],['moonHeight','Flyby altitude · km'],['moonSpeed','Inbound excess · km/s'],['heading','Inbound vs motion · °'],['bank','Turn plane roll · °'],['kick','Tangential burn · km/s']],
   solar:[['apo','Starting circular radius · AU'],['dive','Perihelion · solar radii'],['burn','Prograde burn · km/s'],['targetAU','Outbound radius · AU'],['shield','Shield flux limit · W/m²']],
+  throttle:[['sepEngine','Measured map',[['all','Compare all thrusters'],...UranusSEP.engines.map(e=>[e.id,e.name])],true],
+   ['sepWing','Array at 1 AU',[['published','NASA reference designs'],['rosa','ROSA · 38 kW'],['mega','MegaFlex · 34 kW'],['stretch','Hypothetical target'],['all','Include hypothetical target']],true],
+   ['mapRange','Operating points',[['extended','Include low-power tests'],['rated','Within reference range']],true],
+   ['mapFuel','Xenon loading',[['search','Optimize reserve'],['fixed','Minimum reserve only']],true],
+   ['mapDecay','Aging · %/yr'],['mapReserve','Power margin · %'],['mapStress','Uncertainty · %'],['mapTarget','Reliability · %'],
+   ['mapCount','Search trials',M.choices.mapCount],['mapSeed','Seed'],
+   ['launcher','Launcher',[['auto','Best lift at each departure'],...LaunchModel.vehicles.map(v=>[v.id,v.label])],true],
+   ['sepGrid','Survey',[['refined','All electric paths'],['original','Original burns'],['direct','Jupiter only']],true],
+   ['sepBus','Bus · kW'],['mapHeater','Heater cap · kW'],['mapRadio','Radio · kW'],['mapPPU','PPU efficiency · %'],
+   ['mapLoss','Wiring loss · %'],['mapAngle','Off Sun · °'],['dutyPct','Duty limit · %'],['mapXe','Min Xe spare · %'],
+   ['sepSpare','Cold spare',[['one','One extra string'],['none','None']],true],['sepFixed','Support · kg'],['sepTank','Tank / Xe · %'],
+   ['sepGrowth','Dry growth · %'],['sepPpu','Hall PPU · kg/kW'],['sepHours','Hours limit'],['timeCap','Max years'],
+   ['lvMargin','Lift margin · %'],['adapterKg','Adapter · kg'],['scIsp','Capture Isp · s'],['sepDensity','Target · W/kg'],['sepCap','Target · kW']],
   sep:[['sepEngine','Thruster',[['all','Compare all'],...UranusSEP.engines.map(e=>[e.id,e.name+' · '+e.type])],true],
    ['sepWing','Array design',[['published','NASA reference designs'],['rosa','ROSA · 164 W/kg'],['mega','MegaFlex · 150 W/kg'],['stretch','Hypothetical target'],['all','Include hypothetical target']],true],
    ['sepRank','Choose by',[['lift','Largest lift margin'],['time','Shortest flight'],['power','Smallest array rating'],['xenon','Least xenon']],true],
@@ -74,6 +87,7 @@ const SolarMissionView=(()=>{
   navigation:['Navigation errors','Applies to the selected flight. A tracking update resets propagation time in the one-axis sensitivity model.'],
   moons:['Moon encounter','Independent encounter in the parent frame. Zero burn gives a ballistic turn. A positive impulse accelerates at closest approach.'],
   solar:['Powered solar dive','Independent two-burn study. First leave a circular solar orbit, then accelerate at perihelion.'],
+  throttle:['No-kick reliability','100% uncertainty applies the reference stress ranges. 0% repeats nominal conditions. Target fields control the hypothetical array only.'],
   sep:['No-kick constraints','6,000 kg after chemical capture. The two target fields apply only to the hypothetical array.'],
   delivery:['Delivery constraints','Test fixed trajectories with different stage hardware. A power shortfall rejects a burn. Changing hardware does not retarget the flight.'],
   launch:['Launch constraints','Launch window, time, C3 and fuel limits carry over from Optimize Uranus. Here the fuel limit includes the reserve. Earth stage inputs affect only the ideal propellant estimate.'],
@@ -109,16 +123,16 @@ const SolarMissionView=(()=>{
  function clean(){dirty=false;status('');$('save').disabled=false;$('json').disabled=$('csv').disabled=$('windows').disabled=false;}
  function remember(){ $('lab').dispatchEvent(new Event('change',{bubbles:true})); }
  function options(){
-  $('route-title').textContent=tab==='sep'?'Solar electric · 6,000 kg in orbit':tab==='delivery'?'Deliver 6,000 kg to Uranus':tab==='launch'?'Uranus launch and payload':tab==='optimize'?'Uranus transfer optimizer':tab==='dynamics'?'Earth · Jupiter · Uranus':tab==='moons'?Solar.bodies[p.moon].parent+' · '+p.moon:tab==='solar'?'Solar perihelion maneuver':tab==='tracking'?'Voyager 2 & LRO':p.route.join(' · ');
+  $('route-title').textContent=tab==='throttle'?'Throttle maps · 6,000 kg in orbit':tab==='sep'?'Solar electric · 6,000 kg in orbit':tab==='delivery'?'Deliver 6,000 kg to Uranus':tab==='launch'?'Uranus launch and payload':tab==='optimize'?'Uranus transfer optimizer':tab==='dynamics'?'Earth · Jupiter · Uranus':tab==='moons'?Solar.bodies[p.moon].parent+' · '+p.moon:tab==='solar'?'Solar perihelion maneuver':tab==='tracking'?'Voyager 2 & LRO':p.route.join(' · ');
   for(const k of sections)$(k).setAttribute('aria-pressed',String(k===tab));
   $('route').hidden=tab!=='trajectory';$('options').hidden=tab==='trajectory';
   $('space').hidden=!['trajectory','navigation'].includes(tab);$('shortlist').hidden=tab!=='trajectory';
   if(tab!=='trajectory'){
    $('option-title').textContent=help[tab][0];$('help').textContent=help[tab][1];fieldSet('extra',controls[tab]);
-   if(tab==='launch'||tab==='delivery'||tab==='sep'){
-    const details=add($('extra'),'details');add(details,'summary',tab==='sep'?'Stage, launcher and target array':tab==='launch'?'Orbit and propulsion settings':'Stage and capture assumptions');
+   if(tab==='launch'||tab==='delivery'||tab==='sep'||tab==='throttle'){
+    const details=add($('extra'),'details');add(details,'summary',tab==='throttle'?'Power, stage and launch settings':tab==='sep'?'Stage, launcher and target array':tab==='launch'?'Orbit and propulsion settings':'Stage and capture assumptions');
     const box=add(details,'div',undefined,'md-form');
-    for(const [key] of controls[tab].slice(tab==='sep'?10:tab==='launch'?8:9))box.append($(key).parentNode);
+    for(const [key] of controls[tab].slice(['sep','throttle'].includes(tab)?10:tab==='launch'?8:9))box.append($(key).parentNode);
    }
   }
  }
@@ -537,6 +551,7 @@ const SolarMissionView=(()=>{
   meter('Array rating at 1 AU',x.power,x.rating,'kW');
   meter('Peak thrust bound',x.peak,capacity,'mN');
   note(x.active+' active + '+(x.installed-x.active)+' spare · '+fmt(x.hours,0)+' h duty budget · '+fmt(x.impulse)+' MN·s per active thruster. The array budget includes '+p.sepBus+' kW bus load and '+p.sepRetain+'% retained output.');
+  add(analysis,'button','Test measured throttle maps and reliability').onclick=()=>section('throttle');
   heading('Thruster and array comparison');
   const seen=new Set(),summary=[];
   for(const y of rows){
@@ -588,6 +603,66 @@ const SolarMissionView=(()=>{
   });
   study={selected:best,example:x,trajectory:{...base,routes:undefined,burn:r},verification,sensitivity,
    engines:S.engines,arrays:run.designs,arraySource:S.source,launchSource:LaunchData.source,comparisons:output};
+ }
+ function throttle(){
+  const T=ThrottleStudy,a=T.run(p),{selected:x,trace,leaders,rows,sensitivity,path}=a,q=x.test;
+  const pct=n=>fmt(n*100,2)+'%',kg=n=>Number.isFinite(n)?fmt(n,1)+' kg':'—';
+  const why=v=>Object.entries(v.failures).map(([k,n])=>k+' '+n).join(' · ')||'None';
+  const result=d=>d.failure||(!p.mapStress?'Nominal only':d.meets?'Meets target':'Below target');
+  const verification=q?UranusSEP.verify(path):null;
+  metrics([['Held-out passes',q?fmt(q.hits,0)+' / 1,024':'No fit'],['95% lower bound',q&&p.mapStress?pct(q.low):'—'],
+   ['Lift left',kg(x.margin)],['Loaded xenon',kg(x.xe)]]);
+  heading((q?result(x):'No nominal fit')+' · '+x.engine+' + '+x.wing);
+  if(x.wing==='Target')note('Hypothetical array · '+p.sepDensity+' W/kg.',true);
+  if(q){
+   note(x.vehicle+' · '+M.iso(x.track.start)+' to '+M.iso(x.track.end)+' · '+x.active+' active + '+(x.installed-x.active)+' spare. The model retains 6,000 kg after capture without a kick stage.');
+   note('The '+p.mapTarget+'% target uses the lower end of a 95% Wilson interval on a separate scenario set. These trials cover modeled power, loading and thrust errors only.',!x.meets);
+  }else note('All sampled designs were rejected. This trial failed on '+x.failure+'. Mass estimates for rejected designs may be incomplete.',true);
+  heading('Hardware comparison');
+  table(['Thruster · array','Result','Test passes','Lower bound','First failures'],leaders.map(y=>[
+   y.engine+' · '+y.wing,result(y),y.test?y.test.hits+' / 1024':'—',y.test&&p.mapStress?pct(y.test.low):'—',y.test?why(y.test):'—']));
+  note(fmt(rows.filter(y=>!y.failure).length,0)+' of '+fmt(rows.length,0)+' designs complete the nominal burn. Each pair’s leader is chosen on '+p.mapCount+' search trials before validation. Filter by thruster and array to inspect a different pair.');
+  if(q){
+   heading('How much uncertainty can this stage tolerate?');
+   table(['Stress scale','Pass rate','Lower bound','First failures'],sensitivity.map(s=>[fmt(p.mapStress*s.factor,1)+'%',pct(s.hits/s.n),p.mapStress?pct(s.low):'—',why(s)]));
+   note('At 100%, each trial draws up to 3% additional array loss, 1 percentage point of extra annual aging, 3% less thrust at fixed flow, 20% more bus load and 3 percentage points of lost duty. Hardware, trajectory and xenon stay fixed.');
+  }
+  if(trace.length){
+   heading('Daily burn power · '+trace[0].date+' to '+trace.at(-1).date);
+   if(trace.length>1)plot(['generated_kw','available_kw','input_kw'].map(k=>trace.map(t=>t[k])),['After wiring','Available for propulsion','Thrusters on'],'kW','Burn day 1–'+trace.length);
+   const tight=trace.reduce((v,t)=>t.input_kw!==null&&(!v||t.available_kw-t.input_kw<v.available_kw-v.input_kw)?t:v,null);
+   const slider=add(analysis,'input');slider.type='range';slider.min=1;slider.max=trace.length;slider.value=tight?.day||1;
+   slider.style.width='100%';slider.setAttribute('aria-label','Inspect burn day');
+   const box=add(analysis,'div',undefined,'md-burn');
+   slider.oninput=()=>{
+    const t=trace[+slider.value-1];box.replaceChildren();
+    add(box,'strong',t.date+' · '+fmt(t.au,3)+' AU · '+pct(t.retained)+' retained after aging');
+    add(box,'p',fmt(t.generated_kw,3)+' kW after wiring − '+fmt(t.bus_kw,3)+' kW loads − '+fmt(t.generated_kw*p.mapReserve/100,3)+' kW margin = '+fmt(t.available_kw,3)+' kW available.');
+    add(box,'p',t.points?'Points '+t.points+' · '+fmt(t.input_kw,3)+' kW on · '+pct(t.duty)+' duty · '+fmt(t.xenon_kg,3)+' kg xenon':'No feasible throttle setting.');
+   };slider.oninput();
+   if(q)note('The slider starts at minimum power headroom ('+fmt(x.sim.minPower*1000,1)+' W). Nominal use is '+kg(x.sim.used)+' of '+kg(x.xe)+', including '+kg(x.extra)+' added by reserve optimization. Minimum xenon left among successful test cases is '+kg(q.minXe)+'.');
+  }
+  if(q){
+   heading('No-kick flight · '+kg(x.stack)+' injected');
+   const events=[['Earth departure',M.iso(x.track.start),'C3 '+fmt(path.r.c3)+' km²/s²']];
+   if(!path.r.electric)events.push(['Earth return',M.iso(path.base.times[0]),fmt(path.r.earthKm,0)+' km clearance']);
+   events.push(['Jupiter assist',M.iso(path.base.times[1]),fmt(path.r.clearance,0)+' km clearance'],['Uranus capture',M.iso(x.track.end),kg(x.arrival-6000)+' fuel']);
+   table(['Event','Date','Condition'],events).closest('table').classList.add('md-launch-events','md-delivery-events');
+   note('Two numerical replays match the trajectory boundaries within '+fmt(Math.max(...verification.map(v=>v.errorKm))*1000,1)+' m. Daily impulse matching assumes ideal steering and switching. No hardware failures or capture errors are simulated.');
+  }
+  const detail=add(analysis,'details');add(detail,'summary','Measured test points and power assumptions');
+  for(const m of Object.values(T.maps)){
+   add(detail,'a',m.ref).href=m.source;
+   table(['Point','Input¹ · kW','Thrust · mN','Isp · s','Used range'],m.points.map(([k,t,i,id])=>[id,k,t,i,k>=m.min?'Reference':p.mapRange==='extended'?'Extended':'Excluded']),detail);
+  }
+  add(detail,'p','¹ Hall discharge or NEXT-C thruster input. Each operating unit adds 40 W plus processor losses. Array power scales with solar distance, incidence and compounding annual degradation. Housekeeping and radio loads run continuously. Heater use increases with distance.');
+  add(detail,'a','NASA degradation study').href=T.agingSource;
+  add(analysis,'a','Read the methods and limitations').href='https://github.com/banderson777/Gravitational-Research-Platform/blob/main/research/mission-design.md#throttle-maps-and-reliability';
+  const compact=({track,limit,...y})=>({...y,launch:M.iso(track.start),burn:M.iso(track.burn),days:track.days.length,arrivalDate:M.iso(track.end)});
+  const comparisons=rows.map(compact);
+  output=trace.length?trace:comparisons.map(y=>({index:y.index,engine:y.engine,wing:y.wing,launch:y.launch,active:y.active,reason:y.failure,margin_kg:y.margin}));
+  study={selected:q?compact(x):null,example:compact(x),verification,sensitivity,trace,comparisons,
+   trajectory:{...path.base,routes:undefined,burn:path.r},maps:T.maps,agingSource:T.agingSource,validationSeed:p.mapSeed+10000000};
  }
  function dynamics(){
   study=MissionDynamics.experiment(p);
@@ -663,11 +738,15 @@ const SolarMissionView=(()=>{
  }
  function render(){
   options();analysis.replaceChildren();$('metrics').replaceChildren();
-  ({trajectory,navigation,moons,solar,tracking,dynamics,optimize,launch,delivery,sep})[tab]();
+  ({trajectory,navigation,moons,solar,tracking,dynamics,optimize,launch,delivery,sep,throttle})[tab]();
   if(!$('space').hidden)draw();
  }
  function summary(s){
   const a=M.evaluate(s.p,s.times),q=s.p;
+  if(s.tab==='throttle'){
+   const r=ThrottleStudy.run(q).selected;
+   return r.test?'No kick · '+r.engine+' / '+r.wing+' · '+r.test.hits+' of 1,024 test trials · '+fmt(100*r.test.low)+'% lower bound':'Throttle maps · no nominal fit';
+  }
   if(s.tab==='sep'){
    const r=UranusSEP.rank(q).best;
    return r?'6,000 kg in orbit · no kick · '+r.engine+' / '+r.wing+' · '+M.iso(r.start)+' · '+fmt(r.margin,1)+' kg lift left':'No qualifying no-kick SEP stage';

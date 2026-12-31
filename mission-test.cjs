@@ -235,4 +235,38 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
  assert.throws(()=>m.validate({version:1,tab:'sep',p:legacy,times:t}));
  console.log('No-kick SEP power, staging, mission recheck, array comparisons and rejection checks passed.');
 }
+{
+ const T=require('./dist/throttle'),S=require('./dist/sep'),study=T.run(p),x=study.selected;
+ assert.deepEqual(Object.values(T.maps).map(m=>m.points.length),[4,6,7]);
+ assert.equal(study.rows.length,2916);assert.equal(study.rows.filter(r=>!r.failure).length,32);
+ assert.equal(x.engine,'NEXT-C');assert.equal(x.wing,'ROSA');assert.equal(x.test.hits,1024);
+ assert.equal(x.active,3);assert.equal(x.installed,4);assert(x.meets);
+ near(x.test.low,.99626,.00001);near(x.xe,284,.01);near(x.margin,39.04,.02);
+ near(x.stack,x.arrival+x.xe+(x.fixed+x.xe*p.sepTank/100)*(1+p.sepGrowth/100),1e-6);
+ near(study.trace.reduce((sum,d)=>sum+d.delta_v_m_s,0),1000*study.path.r.dv,1e-7);
+ near(study.trace.reduce((sum,d)=>sum+d.xenon_kg,0),x.sim.used,1e-7);
+ assert(study.trace[0].retained>study.trace.at(-1).retained);
+ assert(study.trace.length===450&&x.test.minXe>6);
+ for(const day of study.trace){
+  const points=day.points.split(' ').map(id=>T.maps.next.points.find(s=>s[3]===id));
+  assert(points.every(Boolean)&&points.length<=x.active&&day.duty<=p.dutyPct/100);
+  assert(day.available_kw>=day.input_kw);
+  near(day.input_kw,points.reduce((sum,q)=>sum+q[0]*100/p.mapPPU+.04,0),1e-9);
+  near(day.xenon_kg,day.duty*86.4*points.reduce((sum,q)=>sum+q[1]/(9.80665*q[2]),0),1e-8);
+ }
+ for(const l of study.leaders.filter(y=>y.test)){
+  assert.equal(l.test.hits+Object.values(l.test.failures).reduce((a,b)=>a+b,0),1024);
+ }
+ const one=T.options(p,S.engines[0])[1];
+ assert.equal(T.lookup(one,6,200).ids,'14');assert.equal(T.lookup(one,6,280).ids,'11');
+ assert.equal(T.lookup(one,6,290),null);assert.equal(T.lookup(one,1,20),null);
+ assert.deepEqual(study.sensitivity.map(t=>t.hits),[1024,992,830,393]);
+ assert(!T.run({...p,mapFuel:'fixed'}).selected.meets);
+ assert(!T.run({...p,timeCap:1}).selected.test);
+ assert.throws(()=>T.run({...p,mapSeed:1.25}));
+ const legacy={...p};delete legacy.mapDecay;
+ m.validate({version:1,tab:'sep',p:legacy,times:t});
+ assert.throws(()=>m.validate({version:1,tab:'throttle',p:legacy,times:t}));
+ console.log('Measured throttle points, daily power, independent validation, sensitivity and xenon balances passed.');
+}
 console.log('Mission design, unpowered and powered turns, capture, environment, clock convergence, Monte Carlo, lunar and solar mechanics, and Voyager reconstruction passed.');

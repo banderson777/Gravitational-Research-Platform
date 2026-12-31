@@ -63,7 +63,12 @@ const UranusDelivery=(()=>{
   }
   at((-center+width/2)*day);
   if(width){
-   active=true;at((-center-width/2)*day);active=false;
+   active=true;
+   if(plan.radii)for(let i=width;i>=0;i--){
+    const q=at((i-center-width/2)*day);
+    plan.radii[i]=mag(pos(sub(q.state(11),q.state(0))))/M.AU;
+   }
+   at((-center-width/2)*day);active=false;
   }else at.impulse(mul(control,-1));
   const q=at(stop),relative=sub(q.state(11),q.state(3)),patch=U.patch(vel(relative),0);
   const peri=M.coast(patch.target,mul(vel(relative),-1),4*day,mu);

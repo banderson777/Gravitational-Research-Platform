@@ -29,6 +29,57 @@ Start with **Reset to 2031 case**. Drag the view, change the zoom or play the fl
 - **Moon assists and Solar Oberth.** These are independent local design tools. Moon motion comes from the platform's existing solar system model. Closest-approach impulse and plane roll determine the parent-frame outgoing conic. The solar study starts with a circular orbit, computes braking to a transfer ellipse, adds a tangential perihelion burn and solves the outbound time to a specified radius. It does not target a planet there. Radiation, impact, ring avoidance and thermal feasibility require separate validation.
 - **Flight data.** The [Voyager 2 SPICE archive](https://naif.jpl.nasa.gov/pub/naif/VOYAGER/kernels/spk/) provides hourly reconstructed states across six days near each encounter. Propagate each state over the selected horizon using point gravity, then compare position and velocity with the reconstruction. Jupiter uses system barycenter 5, Uranus uses planet center 799. These are trajectory products. For actual radio and laser observations, a separate [LRO benchmark](lro-validation.md) compares held-out residuals against spherical, degree-180 and reconstructed orbit models. Neither benchmark validates the future Uranus flight.
 
+## Throttle maps and reliability
+
+Open **Throttle maps** in the [mission laboratory](https://gravitational-research-platform.ben-anderson534104.chatgpt.site/#lab/mission). Start with the defaults, move the burn-day slider and inspect the test points. Change **Xenon loading** to **Minimum reserve only**. Restore **Optimize reserve**, try **Uncertainty** at 150%, and recalculate. This reruns the optimizer. The sensitivity table instead holds the selected spacecraft, fuel and trajectory fixed. Save settings in the notebook. CSV exports the burn trace, or rejection reasons if there is no trace. JSON includes the trajectory, test points, comparisons, seed and validation summaries.
+
+**Result under the default assumptions.** One promising design uses three active NEXT-C thrusters, one spare and a 38 kW ROSA reference array. With an expendable Falcon Heavy, launch on 1 March 2028 requires C3 of 25.12 km²/s². The modeled stack is 8,126 kg against 8,165 kg available after launch margin and adapter. Only 39 kg of unused lift remains. The 450-day arc begins on 1 September 2028 and contributes 1.108 km/s. Earth return is on 9 January 2030 and Jupiter passage on 20 January 2033. With no kick stage, the spacecraft reaches Uranus on 8 October 2044 with 7,125 kg before the modeled chemical burn and 6,000 kg after it.
+
+The optimizer loads 284.0 kg of xenon, including 25.9 kg beyond the minimum-reserve solution. The nominal burn consumes 251.9 kg. The smallest residual among default validation draws is 6.9 kg. Of 2,916 combinations of 81 trajectories, three thrusters, two array designs and one to six active strings, 32 complete nominal screening. The selected design passes 1,024 of 1,024 held-out scenarios. Its lower Wilson limit exceeds the chosen 95% threshold. **Actual flight reliability remains unknown.**
+
+| Fixed NEXT-C design | Successful trials | Lower 95% interval endpoint | First failures |
+|---|---:|---:|---|
+| Default uncertainty | 1,024 / 1,024 | 99.63% | None |
+| 1.25 times | 992 / 1,024 | 95.62% | 32 power |
+| 1.5 times | 830 / 1,024 | 78.54% | 188 power, 6 xenon |
+| Twice | 393 / 1,024 | 35.45% | 595 power, 36 xenon |
+
+### Measured operating points
+
+The data in `dist/throttle.js` contain paired power, thrust and specific impulse values. The controller uses discrete measured points, including different modes at the same power. It never extrapolates between settings. **Within reference range** removes the low-power Hall test conditions below the earlier laboratory's reference envelopes.
+
+* [PPS5000 coupled test, Tables 2 and 3](https://www.researchgate.net/publication/396007630_5kW_Hall_Thruster_Coupling_Test_High-Power_Operation_and_Performance_Optimization) provides four xenon points (10, 17, 14, 11) at or below 5 kW. The two 5 kW points provide different thrust and xenon flow. Krypton and over-power settings are excluded.
+* [NASA NEXT-C flight thruster acceptance tests, Table 1](https://ntrs.nasa.gov/citations/20210018563) provide TL05, TL09, TL28, TL29, TL37 and TL40. These are ground measurements on flight hardware.
+* [NASA AEPS engineering test unit 2, Table 4](https://ntrs.nasa.gov/citations/20210017084) provides seven firing conditions from 2.6 to 12 kW. The alternate 12 kW cathode flow case is excluded.
+
+These are public samples of operating envelopes. The results depend on the coverage of the published points and the assumption that they can be commanded independently on each string. A rejection cannot rule out other settings or hardware variants. The static **Solar electric** tab remains available for comparison.
+
+### Daily power and mass accounting
+
+Run `node research/burn-distance.cjs` on the checked-in SEP cases to regenerate the compact solar distances, then `node mission-test.cjs`. The generator steps through each thrust arc in the N-body model, fits a cosine polynomial and checks every daily boundary within 0.00005 AU. Daily midpoint inverse-square weights split the original integrated velocity change. Propagation checks the selected reference trajectory at two step sizes. The controller must supply each day's impulse in the original direction. It does not propagate the actual within-day switch sequence.
+
+The array starts at its reference rating at 1 AU. For elapsed years t since launch and solar distance r in AU, power before loads is `rating × cos(pointing error) × (1 − wiring loss) × (1 − initial loss) × (1 − annual aging)^t / r²`. The 1.5% per year default is an analogy to a [NASA SEP concept study](https://ntrs.nasa.gov/citations/20230013009). It is adjustable and is not measured degradation for these specific arrays. The baseline uses a 5° incidence angle, 4% distribution loss and 5% withheld power. Subtract a continuous 500 W bus, 150 W radio and up to 250 W heating scaled by max(0, 1 − 1/r²). These are adjustable study budgets. In the default case 6.23–20.03 kW remains available to propulsion over the burn.
+
+For every active set, sum thruster or Hall discharge input divided by the assumed 93% power processor efficiency, plus 40 W per operating unit. Check instantaneous input even when duty is low. For a point with thrust F and specific impulse I, mass flow is F / (9.80665 I) in SI units. Sum thrust and flow across commanded strings. Select the highest effective exhaust speed meeting instantaneous power and the conservative start-of-day force bound at the allowed duty. Use the rocket equation to calculate daily xenon, operating time and next mass. The nominal schedule has as little as 4 W left after the power margin at a selected operating point. Other feasible combinations can be selected when output falls.
+
+Launch, stage, tank and capture assumptions follow the section below. The optimizer chooses the compatible launcher with greatest usable lift on each path. It iterates injected mass and nominal consumption to meet a 3% minimum xenon reserve. It also tests extra loads of 2%, 5%, 10%, 15% or the remaining lift, accounting for extra tank mass and growth. Trials use a fixed load. Only the daily throttle selection adapts. The cold spare adds mass and contributes no thrust. Equal rotation among active units is assumed for hour and impulse limits.
+
+### What the reliability test covers
+
+Each search trial draws independent uniform penalties from zero to the following upper bounds. A draw applies to the entire burn. Every candidate uses the same draws. The uncertainty control multiplies the bounds.
+
+| Modeled uncertainty | Default upper bound |
+|---|---:|
+| Initial output loss | 3% |
+| Additional annual degradation | 1 percentage point |
+| Lost thrust at fixed flow | 3% |
+| Increased housekeeping, radio and heat | 20% |
+| Lost duty availability | 3 percentage points |
+
+Rank nominally feasible designs by completed trials out of 128 (seed 2031), then unused lift. For each hardware pair, test the selected design with 1,024 separate draws (seed plus 10,000,000). No validation draw influences sizing or ranking. Each reported lower bound is the lower endpoint of a two-sided 95% Wilson interval for a fixed design under this model. The interval quantifies finite sampling only. Repeated tuning against the same validation results calls for a fresh seed. The sensitivity rows use paired validation draws at larger scales. At zero uncertainty the result is deterministic.
+
+Flight qualification would require measured full-string power efficiency, transient startup and cycling limits, pointing and shadow histories, thermal and radiation aging, failure and recovery rates, reserve policies and closed-loop trajectory and capture simulations. Neither the stress bounds nor the capture model establish the probability of mission success.
+
 ## Solar electric propulsion without a kick stage
 
 Open **Solar electric**. The optimizer fixes the mass **after** Uranus orbit insertion at 6,000 kg. It disallows kick stages, adds the capture propellant, and sizes a separate, disposable electric stage at Earth. The electric burn occurs early in the mission. An onboard chemical engine performs Uranus capture.

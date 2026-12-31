@@ -101,6 +101,6 @@ const UranusSEP=(()=>{
   const best=selected.pass?selected:null;
   return {paths,rows,best,selected,base,r,designs};
  }
- return {rank,size,engines,wings,source,verify:run=>D.verify({base:run.base,r:run.r})};
+ return {rank,size,engines,wings,source,trajectories,verify:run=>D.verify({base:run.base,r:run.r})};
 })();
 if(typeof module==='object')module.exports=UranusSEP;

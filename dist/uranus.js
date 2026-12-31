@@ -67,6 +67,10 @@ const UranusDesign=(()=>{
    if(drive){
     if(save||stop>=-electric.width*day)throw Error('Invalid direct thrust arc');
     at(stop+electric.width*day);thrust=true;
+    if(electric.radii)for(let j=electric.width;j>=0;j--){
+     const q=at(stop+j*day);
+     electric.radii[j]=mag(xyz(sub(q.state(10),q.state(0))))/M.AU;
+    }
    }
    if(save)for(let j=i;j<(i?160:32);j++)sample(stop*j/(i?160:32));
    const relative=sample(stop),p=patch(mul(relative.slice(3),i?-1:1),i);

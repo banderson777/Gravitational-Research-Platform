@@ -13,7 +13,7 @@
  let topic=-1,quick=false,tour,index=0,marked,watch,token=0,applying=false;
  const aliases={
   crisium:'moon mass concentration mascon',notebook:'export backup share guest sign in recovery',
-  mission:'Jupiter Uranus gravity assists spacecraft orbits SPICE Lambert Voyager solar Oberth trajectory payload navigation launch vehicles Falcon Heavy Vulcan departure fuel kick stages solar electric propulsion SEP PPS5000 NEXT-C AEPS ROSA MegaFlex no kick 6000 kg',system:'planets moons l1 l2',eclipse:'eclipse gravity',strain:'GWOSC gravitational waves',
+  mission:'Jupiter Uranus gravity assists spacecraft orbits SPICE Lambert Voyager solar Oberth trajectory payload navigation launch vehicles Falcon Heavy Vulcan departure fuel kick stages solar electric propulsion SEP throttle maps solar degradation reliability PPS5000 NEXT-C AEPS ROSA MegaFlex no kick 6000 kg',system:'planets moons l1 l2',eclipse:'eclipse gravity',strain:'GWOSC gravitational waves',
   eht:'black hole telescope M87',hil:'software defined radio capture IQ',
   tx:'transmit cable playback',sync:'10 MHz 1 PPS calibration',holdover:'GPSDO atomic cesium rubidium',
   'cc-arc':'lunar reconnaissance orbiter doppler grgm1200a anomalies station bias',
