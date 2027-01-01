@@ -1,0 +1,49 @@
+{
+  "week": "2026-12-28",
+  "published": "2027-01-01",
+  "checks": [
+    {
+      "hypothesis": "Among simulated shadows with the same diameter, a sharp bend accompanied by a second ring could help distinguish a compact dark matter concentration from a more distant one.",
+      "kind": "eht",
+      "stage": "original",
+      "sourceRun": "2026-12-31T21:44:05.332Z",
+      "independence": "reused",
+      "source": "Event Horizon Telescope Collaboration · M87* calibrated data",
+      "url": "https://github.com/eventhorizontelescope/2019-D01-01/tree/27ae76aacb9067a83388395c3826012b97aac371",
+      "locator": "2019-D01-01 release · HOPS network-calibrated Stokes I, April 5, 6, 10 and 11, 2017. Both observing bands. ODC-PDDL 1.0.",
+      "method": "Apply the original ring settings to all eight recordings. The simulations already used the high-band sampling on April 5 and 11. The two bands and adjacent dates can share calibration errors.",
+      "limit": "Averaging by baseline length removes directional information. These errors cannot test a sharp bend, distinguish a dark matter halo from emitting gas or establish a detection. The comparisons are descriptive, without independent error bars.",
+      "revision": "The fixed two-ring model fits less closely in six of eight recordings. A second ring alone is a weak discriminator in these data. A more specific hypothesis is that an angular feature should recur at the same orientation across observations after accounting for emission changes.",
+      "next": "Fit orientation-sensitive visibilities with a range of gas models and reserve a separate observation for testing."
+    },
+    {
+      "hypothesis": "A residual error that reverses with the direction of motion could bias a redshift estimate when the experiment samples one direction more often.",
+      "kind": "clockBound",
+      "stage": "original",
+      "sourceRun": "2026-12-31T21:44:05.332Z",
+      "bound": 10,
+      "independence": "unknown",
+      "source": "Guan et al. · Optical time transfer experiment · preprint",
+      "url": "https://arxiv.org/html/2611.19263v1",
+      "locator": "November 2026 · Fig. 4b and the experimental validation section. Corrected time offset over a 113 km terrestrial link with simulated motion up to 1.55 km/s.",
+      "method": "Compare the magnitude of our injected directional delay with the reported envelope of the corrected, velocity-binned timing error. The experiment used simulated motion and an independent timing reference.",
+      "limit": "The reported envelope has no information about the sign and phase of the modeled delay at each switching time. It cannot verify the predicted change in gravity bias or the proposed 10-minute schedule.",
+      "revision": "Keep the switching hypothesis conditional on a residual that changes sign with direction. The experiment constrains the assumed magnitude but leaves that directional pattern untested.",
+      "next": "Obtain synchronized, direction-tagged time offsets and velocities. Replay the 10- and 20-minute schedules on the same observations with a zero-motion control."
+    },
+    {
+      "hypothesis": "For a fixed error in a waveform template, increasing signal strength could make a phase mismatch easier to distinguish from random detector noise.",
+      "kind": "gw",
+      "stage": "followup",
+      "sourceRun": "2027-01-01T12:52:49.419Z",
+      "independence": "reused",
+      "source": "GWOSC · GW150914 observed strain and reference waveform",
+      "url": "https://gwosc.org/events/GW150914/",
+      "locator": "H1 and L1 · September 14, 2015 · 32 s V2 strain files, 4096 Hz. Event excerpts and SXS:BBH:0305 from the matched filtering lab. LIGO, Virgo and SXS · CC BY 4.0.",
+      "method": "Compare the three-point reference and five-point test at a cell crossing time of 0.5 ms. Apply their phase errors to the same waveform for both Hanford (H1) and Livingston (L1). Compare signal recovery at each detector’s fitted amplitude instead of assuming a signal-to-noise ratio of 30.",
+      "limit": "Detector noise, source parameters and waveform mismatch all affect the recovery. The same event sets the lag and amplitude. This is a sensitivity check on one event, with no independent estimate of the numerical error in a merger simulation.",
+      "revision": "The five-point approximation preserves more of this recorded signal in both detectors. Narrow the claim to recovery under the imposed phase perturbation. The observation does not identify grid spacing as the cause of any physical residual.",
+      "next": "Freeze the prescription and test other events with independently selected waveforms. Compare against off-event noise and actual simulations at several resolutions."
+    }
+  ]
+}
