@@ -1,0 +1,78 @@
+{
+  "week": "2026-12-28",
+  "published": "2027-01-01",
+  "reviews": [
+    {
+      "proposal": 3,
+      "hypothesis": "For a fixed error in a waveform template, increasing signal strength could make a phase mismatch easier to distinguish from random detector noise.",
+      "kind": "injection",
+      "gap": "One event cannot show whether a fixed template mismatch becomes easier to detect as signal strength increases. A controlled sweep in recorded noise is missing.",
+      "sources": [
+        {
+          "name": "GWOSC · GW150914 strain",
+          "url": "https://gwosc.org/events/GW150914/",
+          "access": "public",
+          "finding": "The lab includes off-event noise from Hanford and Livingston and an SXS:BBH:0305 template. Use these recordings for the controlled injection test. They come from the original release."
+        },
+        {
+          "name": "GWOSC · GW170814 strain",
+          "url": "https://gwosc.org/events/GW170814/",
+          "access": "public",
+          "finding": "Strain from a different binary merger is available from three detectors. This is a candidate for a separate test after checking data quality and selecting an event-specific template."
+        }
+      ],
+      "test": "Inject a synthetic 74.6 solar mass signal into each recorded noise excerpt at three offsets. Vary the injected signal-to-noise ratio from 0 to 8, 16 and 30. At each known time compare recovered signal-to-noise ratios for 74.6 and 70 solar mass templates in the 35–400 Hz band.",
+      "control": "Use the same noise and arrival time for both filters. Zero strength measures the noise-only contrast. Only the template mass differs between filters.",
+      "criterion": "For both detectors, the median matched-minus-mismatched recovery across offsets should be higher at strength 30 than at 8. This is a directional test.",
+      "remaining": "The offsets share noise and the template mass shift is a proxy for waveform error. Repeat with independent noise segments and a fixed phase perturbation before interpreting the effect as numerical dispersion.",
+      "targetWeek": "2026-12-28",
+      "reviewWeek": "2026-12-28"
+    },
+    {
+      "proposal": 1,
+      "hypothesis": "Among simulated shadows with the same diameter, a sharp bend accompanied by a second ring could help distinguish a compact dark matter concentration from a more distant one.",
+      "kind": "design",
+      "gap": "The 2017 radial averages discard baseline direction. A later epoch with directional measurements could test whether a persistent bend survives changing emission.",
+      "sources": [
+        {
+          "name": "EHT · 2018 M87* calibrated visibilities",
+          "url": "https://github.com/eventhorizontelescope/2024-D01-01",
+          "access": "public",
+          "finding": "Release 2024-D01-01 provides Stokes I visibility files for three dates across four bands in April 2018. The lab needs a reader that preserves baseline coordinates, timestamps and calibration errors."
+        }
+      ],
+      "test": "Fit gas-only and gas-plus-bend visibility models to the 2017 data. Fix the bend orientation before testing all available 2018 dates. Compare held-out closure phase residuals on matched triangles.",
+      "control": "Use identical sampling and calibration assumptions. Include smooth asymmetric gas models and a rotated-bend control. Treat bands observed together as correlated.",
+      "criterion": "Require lower held-out closure phase error than both controls on every usable date, with consistent orientation across calibration pipelines. Otherwise retain the gas explanation as a viable alternative.",
+      "remaining": "The 2018 data are a candidate only. Import the directional records and validate the closure phase solver before drawing any inference about dark matter.",
+      "targetWeek": "2026-12-28",
+      "reviewWeek": "2026-12-28"
+    },
+    {
+      "proposal": 2,
+      "hypothesis": "A residual error that reverses with the direction of motion could bias a redshift estimate when the experiment samples one direction more often.",
+      "kind": "design",
+      "gap": "The published timing envelope lacks the signed, time-tagged offsets and velocities needed to replay the two switching schedules.",
+      "sources": [
+        {
+          "name": "Guan et al. · Data availability",
+          "url": "https://arxiv.org/html/2611.19263v1",
+          "access": "request",
+          "finding": "The preprint directs readers to the corresponding author for supporting data. No public synchronized records for this setup were located in the release."
+        },
+        {
+          "name": "NIST · Optical transfer with motion",
+          "url": "https://www.nist.gov/publications/femtosecond-optical-two-way-time-frequency-transfer-presence-motion",
+          "access": "public",
+          "finding": "The study discusses velocity-dependent calibration and motion at a different speed. The publication page does not supply the required replay series."
+        }
+      ],
+      "test": "Acquire paired time offsets, signed velocities, uncertainties and an independent timing reference. Replay 10- and 20-minute direction cycles over identical windows and estimate the gravity bias separately for each run.",
+      "control": "Match observing time and initial phase. Repeat with zero motion and randomly permuted direction labels, keeping time correlations within each block.",
+      "criterion": "A smaller absolute bias at 10 minutes should recur in separate runs and exceed the variation in the controls. Check whether reversing direction reverses the residual.",
+      "remaining": "No data request was sent. Until matching records are available, a simulation can test sensitivity only.",
+      "targetWeek": "2026-12-28",
+      "reviewWeek": "2026-12-28"
+    }
+  ]
+}
