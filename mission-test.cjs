@@ -1092,6 +1092,51 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
   assert.throws(()=>R.run(win,{...p,encRelay:'unknown'}));
   console.log('Joint relay orbit and time estimates, observation counts, held-out comparisons and 39,200 budgets passed.');
  }
+ {
+  const H=require('./dist/p15-holdover'),D=require('./dist/p15-holdover-data'),s=H.run(win,p);
+  const by=Object.fromEntries(s.rows.map(q=>[q.id,q]));
+  assert.equal(H.run(a.ranked.find(x=>m.iso(x.r.launch).startsWith('2039')),p),null);
+  assert.equal(s.picked.id,'warm');assert.equal(s.rows.length,16);
+  assert.equal(by.warm.frequency_sigma,3e-15);assert.equal(by.poor.frequency_sigma,3e-12);
+  assert.equal(s.blackout_passes,s.samples.filter(q=>q.no_path>0&&q.status==='pass').length);
+  assert.equal(by.warm.successes,2907);assert.equal(by.shared.successes,2805);
+  assert(by.warm.meets_target&&!by.shared.meets_target&&!by.all.meets_target);
+  assert(by.arrival.meets_target&&!by.early.meets_target);
+  assert(by.poor.lock_misses>by.warm.lock_misses&&!by.poor.meets_target);
+  assert(by.warm.optical_fixes>0&&by.all.optical_fixes===0);
+  assert.equal(by.ideal.trials_with_blackout,0);
+  assert.equal(by.radio.extra_kg+15,by.warm.extra_kg);
+  for(const r of s.rows){
+   assert.equal(r.n,3000);assert.equal(r.earth,0);
+   assert.equal(r.successes,D.cases[r.id].reference_passes);
+   assert.equal(r.successes+Object.keys(require('./dist/p15-technology').failures).reduce((n,k)=>n+r[k],0),r.n);
+   const sums=[0,0,0,0,0],obs=sums.slice();
+   let passed=0;
+   for(const [i,row] of D.trials[r.id].entries()){
+    const [tour,keep,eq,code,gate]=row;
+    if(r.id==='all')assert.deepEqual(row.slice(0,12),D.trials.radio[i].slice(0,12));
+    if(r.id==='heavy')assert.deepEqual(row,D.trials.warm[i]);
+    if(code)assert(D.stops[gate]);
+    const cost=eq/1000+(275-Math.min(16.4,keep/1000))*326/220+630;
+    if(!code&&tour+Math.max(0,keep-16400)<1497000&&6610*Math.exp(-cost/(326*9.80665))>2690+r.extra_kg)passed++;
+    assert.equal(row.slice(8,12).reduce((a,b)=>a+b),Math.min(gate+1,2388));
+    for(let j=0;j<5;j++)sums[j]+=row[8+j];
+   }
+   assert.equal(passed,r.successes);
+   for(const [k,[active,rf,opt,dark,late,common]] of D.history[r.id].entries()){
+    assert.equal(active,rf+opt+dark+late);assert(common<=dark);
+    if(r.center!==null&&Math.abs(D.days[k]-r.center)<15)assert.equal(active,dark);
+    for(let j=0;j<5;j++)obs[j]+=D.history[r.id][k][1+j];
+   }
+   assert.deepEqual(sums,obs);
+  }
+  const limited=H.run(win,{...p,encHoldover:'arrival',encChainExtra:'50'});
+  assert(limited.picked.successes<by.arrival.successes);
+  assert.equal(limited.history[limited.insertion].radio,0);
+  assert(limited.samples.some(q=>q.max_gap_days>=30));
+  assert.throws(()=>H.run(win,{...p,encHoldover:'bad'}));
+  console.log('Dual-link outages, time acquisition, observation accounting and 48,000 fuel gates passed.');
+ }
  const bounds=require('./research/joint-boundaries.json');
  assert.equal(bounds.links.length,84);assert.equal(Object.keys(bounds.cruises).length,7);
  for(const [k,cr] of Object.entries(bounds.cruises)){

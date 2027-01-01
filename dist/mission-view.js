@@ -860,6 +860,45 @@ const SolarMissionView=(()=>{
  function connectedTour(x){
   const B=SaturnBudget;
   if(!EnceladusCheck.matches(x))return;
+  const hPanel=add(analysis,'section',undefined,'md-validation md-holdover');
+  add(hPanel,'h3','P15 · Dual-link outages and clock holdover');
+  add(hPanel,'p','Can the spacecraft finish the Saturn tour and 30 days in orbit without Earth tracking? All four radio paths drop together. A separate optical terminal can take over. When both paths fail, the spacecraft predicts its motion using onboard dynamics, moon images, altimetry and inertial measurements where available.');
+  const hChoice=field(add(hPanel,'div',undefined,'md-test-fields'),'encHoldover','Outage experiment',Object.entries(P15Holdover.labels));
+  const hBox=add(hPanel,'div',undefined,'md-budget-body');
+  hBox.setAttribute('aria-live','polite');
+  function showHoldover(){
+   const s=study.p15Holdover=P15Holdover.run(x,p),r=s.picked,box=hBox;
+   const pct=v=>fmt(v*100,2)+'%',f=v=>v==null?'—':fmt(v,2);
+   box.replaceChildren();
+   add(box,'div',(r.meets_target?'Meets 95% target':'Below 95% target')+' · '+r.successes+' of '+r.n+' passed · '+pct(r.rate),'md-verdict');
+   const meter=add(box,'div',undefined,'md-fuel');
+   add(meter,'strong','One-sided 95% lower confidence bound · '+pct(r.lower95));
+   const bar=add(meter,'div',undefined,'md-fuel-bar'),seg=add(bar,'span');
+   seg.style.width=100*r.lower95+'%';seg.style.setProperty('--segment',r.meets_target?'#44c6be':'#f4b56f');
+   add(bar,'i').style.left='95%';
+   add(meter,'p',r.early+' losses before insertion. Median remaining margin among finishers · '+f(r.median_ms)+' m/s. Added hardware · '+r.extra_kg+' kg. Protected budget · '+r.reserve_ms+' m/s.');
+   add(box,'strong','What happened during outages');
+   add(box,'p',(r.trials_with_blackout?s.blackout_passes+' of '+r.trials_with_blackout+' trials with at least one complete loss of reception passed. This subset depends on survival to the outage. ':'No trial lost both paths. ')+'Optical links supplied '+fmt(r.optical_fixes,0)+' fixes. Clock acquisition missed '+fmt(r.lock_misses,0)+' fixes. Overall, '+pct(r.miss_fraction)+' of scheduled fixes were unavailable while spacecraft were active.');
+   table(['Longest gap · p95','Peak clock error · p95','Insertion position · p95','Insertion speed · p95'],[[f(r.gap95_days)+' days',f(r.peak95_ns)+' ns',f(r.position95_m)+' m',f(r.velocity95_mm_s)+' mm/s']],box);
+   add(box,'p','Gap and clock columns summarize the worst event per trial through its last active step. Insertion errors cover '+r.insertions+' ignitions. The clock predicts network time for reacquisition. A miss beyond ±'+r.aperture+' ns costs one contact before a wider search.');
+   const jump=q=>{const b=document.createElement('button');b.textContent=q.label;b.onclick=()=>{hChoice.value=q.id;update(false);};return b;};
+   const compare=(el,rows)=>table(['Configuration','Success','Lower bound','Missed fixes','Meets target'],rows.map(q=>[jump(q),pct(q.rate),pct(q.lower95),pct(q.miss_fraction),q.meets_target?'Yes':'No']),el);
+   add(box,'strong','How often can one fault take out both links?');
+   add(box,'p','Select a configuration to inspect its trials. Each channel independently loses about 5% of fixes in clusters averaging five updates. The shared fraction is the share of radio outage episodes that also disable optical reception. The relays continue tracking each other.');
+   compare(box,s.rows.slice(0,7));
+   const detail=add(box,'details');add(detail,'summary','Compare 30-day blackouts, hardware and clock sensitivity');
+   compare(detail,s.rows.slice(7));
+   add(detail,'p','Selected case · '+Object.entries(P15Technology.failures).map(([k,v])=>v+' '+r[k]).join(' / '));
+   add(box,'p',(r.center==null?'':('Both paths disabled for 30 days centered '+(r.center?'1,560 days before insertion. ':'on insertion. ')))+
+    (r.backup?'Optical backup · '+r.reach+' million km · '+(r.cold?'one fix to start':'ready at first loss')+' · '+r.optical_loss*100+'% independent loss. ':'Radio only. ')+
+    'Frequency calibration error · '+r.frequency_sigma.toExponential(0)+'. '+(r.imu?'Inertial updates on. ':'Inertial updates off. ')+
+    'Each row uses 3,000 paired simulations. The bound covers sampling uncertainty only. Optical ranging performance and acquisition are assumptions. Relay deployment, cruise to Saturn and landing are excluded.');
+   const buttons=add(box,'div',undefined,'md-flight-buttons');
+   for(const [label,rows,name] of [['Export outage cases',s.rows,'cases'],['Export outage trials',s.samples,r.id],['Export outage timeline',s.history,r.id+'-timeline']])
+    add(buttons,'button',label).onclick=()=>{if(!dirty)csv(rows,'p15-holdover-'+name);};
+   add(box,'a','Outage assumptions, clock model and reproduction ↗').href=B.root+'p15-holdover.md';
+   metrics([['Mission success',pct(r.rate)],['Lower bound',pct(r.lower95)],['Earth fixes','0'],['Median margin',f(r.median_ms)+' m/s']]);
+  }
   const network=add(analysis,'section',undefined,'md-validation md-relays');
   add(network,'h3','P15 · Relay orbit estimation without Earth tracking');
   add(network,'p','Four Saturn orbiters estimate their positions, velocities and clocks from mutual radio measurements and images of six moons. Their errors feed the Enceladus spacecraft navigation filter. All cases start with uncertain onboard orbits and preloaded moon ephemerides. Earth supplies no fixes.');
@@ -1491,7 +1530,7 @@ const SolarMissionView=(()=>{
   add(el,'h3','Connected Saturn tour · 3D multiple shooting');
   add(el,'p','Three precomputed optimizations join all 58 legs from the first Titan flyby to a 25 km polar orbit target. Change the fuel assumptions to compare them. Dates and flyby geometry were solved offline.');
   const inputs=add(el,'div',undefined,'md-test-fields');
-  const controls=[netChoice,aChoice,tChoice,protection,pCase,cGoal,cNoise,cExtra,mGoal,mAllowance,bGoal,bReserve,linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
+  const controls=[hChoice,netChoice,aChoice,tChoice,protection,pCase,cGoal,cNoise,cExtra,mGoal,mAllowance,bGoal,bReserve,linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
    field(inputs,'encCase','Trajectory',[['auto','Lowest Δv'],...Object.entries(B.names)]),
    field(inputs,'encScope','Budget scope',[['mission','Full mission'],['orbit','Arrival + targeting'],['arrival','Insertion only']]),
    field(inputs,'encCap','Mission cap · m/s'),field(inputs,'encIsp','Specific impulse · s'),
@@ -1517,6 +1556,7 @@ const SolarMissionView=(()=>{
    showTechnology();
    showAutonomy();
    showNetwork();
+   showHoldover();
    content.replaceChildren();
    const para=(s,c)=>add(content,'p',s,c);
    msg.textContent=(v.passed?'Within the selected budget':'Over the selected budget')+' by '+fmt(Math.abs(v.margin_ms),1)+' m/s · '+v.case_name;

@@ -135,6 +135,7 @@ def trial(folder,model,case,count,protection=None):
         reading=state+z[:,:6]*obs+bias
         estimate=reading
         if instruments:
+            if hasattr(protection,'observing'):protection.observing=active.copy()
             estimate,covariance=instruments(k,state,predicted,covariance,reading,blind=missing.random(count)<.05)
         elif filtered:
             L=np.linalg.solve(covariance+measurement,covariance.T).T

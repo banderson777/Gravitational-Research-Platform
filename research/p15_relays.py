@@ -242,7 +242,12 @@ class Network(Autonomous):
                     m_k=np.eye(6)-gain_k@hk
                     mixed+=ix.mean()*(m_k@post@m_k.T+gain_k@rk@gain_k.T)
                 updated=mixed
-            if self.link_failure:
+            if hasattr(self,'receive'):
+                received=self.receive(k,ref)
+                change[~received]=0.
+                fraction=received.mean()
+                updated=fraction*updated+(1-fraction)*post
+            elif self.link_failure:
                 self.down=self.dropout.random(self.n)<np.where(self.down,.8,.05*.2/.95)
                 change[self.down]=0
                 updated=.95*updated+.05*post
