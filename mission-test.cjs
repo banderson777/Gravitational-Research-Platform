@@ -1053,6 +1053,45 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
   assert.throws(()=>A.run(win,{...p,encAutonomy:'unknown'}));
   console.log('Autonomous navigation geometry, tracking schedules, validation and 94,000 trial budgets passed.');
  }
+ {
+  const R=require('./dist/p15-relays'),D=require('./dist/p15-relays-data'),s=R.run(win,p),r=s.picked;
+  const by=Object.fromEntries(s.rows.map(a=>[a.id,a]));
+  assert.equal(R.run(a.ranked.find(x=>m.iso(x.r.launch).startsWith('2039')),p),null);
+  assert.equal(s.rows.length,21);assert.equal(s.rows.reduce((a,x)=>a+x.n,0),39200);
+  assert.equal(r.id,'check');assert.equal(r.successes,3916);near(r.lower95,.9749344,1e-7);
+  assert.equal(by.gaps.successes,3224);assert.equal(by.separate.successes,3915);
+  assert(!by.gaps.meets_target&&by.separate.meets_target&&r.meets_target);
+  assert(by.base.relay_position95_m<by.optical.relay_position95_m&&by.base.relay_position95_m<by.radio.relay_position95_m);
+  assert(by.drift.clock95_ns>30*r.clock95_ns);near(by.drift.relative95_ns,r.relative95_ns,1e-6);
+  assert.equal(s.history.length,73);assert.equal(s.cadence.length,9417);
+  assert.equal(s.history.at(-1).pairs,56437);assert.equal(s.history.at(-1).images,209788);
+  for(const id of ['check','radio','optical','pause','daily']){
+   const a=id==='check'?s:R.run(win,{...p,encRelay:id});
+   assert.equal(a.cadence.reduce((sum,v)=>sum+v.observed_pairs,0),a.history.at(-1).pairs);
+   assert.equal(a.cadence.reduce((sum,v)=>sum+v.observed_targets,0),a.history.at(-1).images);
+  }
+  for(const x of s.rows){
+   assert.equal(x.earth,0);assert(x.covariance_discrepancy<1e-5);
+   assert.equal(x.successes,D.cases[x.id].reference_passes);
+   assert.equal(x.successes+Object.keys(require('./dist/p15-technology').failures).reduce((n,k)=>n+x[k],0),x.n);
+   let pass=0;
+   const radii=[];
+   for(const [tour,keep,eq,code,gate,index,dr,dv,radius] of D.trials[x.id]){
+    radii.push(radius/1000);
+    if(code){assert(D.stops[gate]);continue;}
+    const cost=eq/1000+(275-Math.min(16.4,keep/1000))*326/220+630;
+    if(tour+Math.max(0,keep-16400)<1497000&&6610*Math.exp(-cost/(326*9.80665))>2690+x.extra_kg)pass++;
+   }
+   assert.equal(pass,x.successes);
+   radii.sort((a,b)=>a-b);
+   const u=.95*(x.n-1),j=Math.floor(u);
+   near(radii[j]+(u-j)*(radii[j+1]-radii[j]),x.relay_position95_m,.001);
+  }
+  assert.equal(R.run(win,{...p,encChainExtra:'50'}).picked.successes,0);
+  const legacy={...p};delete legacy.encRelay;assert.equal(m.check(legacy).encRelay,'check');
+  assert.throws(()=>R.run(win,{...p,encRelay:'unknown'}));
+  console.log('Joint relay orbit and time estimates, observation counts, held-out comparisons and 39,200 budgets passed.');
+ }
  const bounds=require('./research/joint-boundaries.json');
  assert.equal(bounds.links.length,84);assert.equal(Object.keys(bounds.cruises).length,7);
  for(const [k,cr] of Object.entries(bounds.cruises)){

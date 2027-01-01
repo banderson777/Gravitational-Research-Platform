@@ -119,6 +119,8 @@ def trial(folder,model,case,count,protection=None):
     if protection and protection.aid:
         measurement=np.diag(protection.obs**2)
     covariance=measurement.copy()*1e6
+    if hasattr(protection,'initialize'):
+        state,covariance=protection.initialize()
     active=np.ones(count,bool)
     reason=np.full(count,'complete',dtype='U16')
     stopped=np.full(count,len(nominal),int)
