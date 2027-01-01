@@ -860,6 +860,64 @@ const SolarMissionView=(()=>{
  function connectedTour(x){
   const B=SaturnBudget;
   if(!EnceladusCheck.matches(x))return;
+  const month=add(analysis,'section',undefined,'md-validation md-month');
+  add(month,'h3','Enceladus · Resonances and 30-day stationkeeping');
+  add(month,'p','Start at the same first Enceladus encounter on the October 2038 mission. Compare seven, eight or nine flybys and test whether a weak capture saves fuel after a month in orbit.');
+  const mf=add(month,'div',undefined,'md-test-fields');
+  const goals=[['fuel','Lowest mission cost'],['alternative','Different return sequence'],['eight','Eight flybys'],['nine','Nine flybys'],['weak','Weak ballistic capture'],['science','Most southern visits']];
+  const mGoal=field(mf,'encMonthGoal','Compare 30-day strategies',goals);
+  const mAllowance=field(mf,'encMonthAllowance','Stationkeeping covered this month',[['0','Charge every burn'],['10','10 m/s'],['16.4','16.4 m/s · study estimate'],['25','25 m/s']]);
+  const mBody=add(month,'div',undefined,'md-budget-body');
+  mBody.setAttribute('aria-live','polite');
+  function showMonth(){
+   const s=study.resonance=B.resonanceStudy(x,p),q=s.picked,box=mBody,f=v=>fmt(v,1);
+   box.replaceChildren();
+   add(box,'div',(q.within_budget?'Remaining ':'Shortfall ')+f(Math.abs(q.margin_ms))+' m/s · '+f(q.required_ms)+' of '+f(q.available_ms)+' m/s','md-verdict');
+   add(box,'strong',q.id+' · '+q.flybys+' flybys · '+f(q.low_km)+'–'+f(q.high_km)+' km altitude · '+q.visits+' southern visits in 30 days');
+   add(box,'p','The previous F21b orbit crossed an altitude limit after '+f(s.reference.hours)+' hours without corrections. Its '+f(s.reference.required_ms)+' m/s budget covers a shorter stay.');
+   const chart=add(box,'div',undefined,'md-fuel');
+   add(chart,'strong','Cumulative stationkeeping · '+fmt(q.keep_ms,2)+' m/s over '+q.burns+' scheduled maneuvers including settling');
+   const max=Math.max(.01,q.keep_ms,q.allowance_ms);
+   const graph=add(chart,'div');
+   graph.style.cssText='display:flex;gap:2px;align-items:flex-end;height:84px;position:relative;background:#11283c';
+   for(const d of s.days.slice(1)){
+    const bar=add(graph,'span');
+    bar.style.cssText='flex:1;background:#5dd4ce;height:'+100*d.keep_ms/max+'%';
+    bar.title='Day '+d.day+' · '+fmt(d.keep_ms,3)+' m/s';
+   }
+   const line=add(graph,'i');
+   line.style.cssText='position:absolute;left:0;right:0;border-top:2px dashed white;bottom:'+100*q.allowance_ms/max+'%';
+   add(chart,'p','Day 1 to 30 · The dashed line marks '+f(q.allowance_ms)+' m/s covered by the stationkeeping allocation. Settling is charged separately.');
+   add(box,'p','The budget protects 905 m/s, including 275 for stationkeeping across the science mission. This month adds '+fmt(q.charged_keep_ms,2)+' m/s above the selected allowance. The 16.4 m/s estimate scales a different Orbilander orbit to 30 days.');
+   if(q.weak)add(box,'p','A '+f(q.match_ms)+' m/s approach maneuver is included in the returns. During the next '+q.coast_h+' unpowered hours, local specific energy changes from '+f(q.entry_jkg)+' to '+f(q.polar_jkg)+' J/kg. Temporary capture still needs a '+f(q.priced_settle_ms)+' m/s settling burn.');
+   table(['Strategy','Returns','Insertion','Settling','Upkeep¹','Total','Margin'],goals.map(([key,label])=>{
+    const r=s.leaders[key];
+    return [(key===p.encMonthGoal?'● ':'')+label+' · '+r.route,f(r.returns_ms),f(r.insertion_ms),f(r.priced_settle_ms),fmt(r.priced_keep_ms,2),f(r.required_ms),f(r.margin_ms)];
+   }),box);
+   add(box,'p','All costs in m/s. ¹ Upkeep shows the full month. Only the excess enters the total, along with '+f(q.prefix_ms)+' m/s before the first flyby, returns, insertion, settling and the protected allocation. Earth injection is separate.');
+   const stress=add(box,'details');add(stress,'summary','How much does navigation error cost on R01-plan?');
+   add(stress,'p','These 36 trials start after ideal insertion on the seven-flyby reference. Each correction uses a noisy position and velocity estimate and includes burn errors. All runs stayed in the altitude envelope. The main comparison above assumes perfect guidance.');
+   table(['Position σ','Velocity σ','Median upkeep','Range · m/s','Median margin'],[1,10,100].map(scale=>{
+    const a=s.stress.filter(v=>v.position_m===scale).sort((a,b)=>a.keep_ms-b.keep_ms);
+    return [scale+' m',scale+' mm/s',fmt((a[5].keep_ms+a[6].keep_ms)/2,2),f(a[0].keep_ms)+'–'+f(a[11].keep_ms),f((a[5].margin_ms+a[6].margin_ms)/2)];
+   }),stress);
+   add(stress,'button','Export navigation trials').onclick=()=>{if(!dirty)csv(s.stress,'R01-navigation');};
+   const orbit=add(box,'details');add(orbit,'summary','Inspect the resonance sequence and daily orbit');
+   add(orbit,'p','Arrival '+q.arrival_utc.slice(0,19).replace('T',' ')+' UTC. Ratios are starting guesses in moon periods per spacecraft revolution. The fit adjusts encounter times. Each leg includes all trims up to the next encounter.');
+   table(['Flyby','UTC','Seed ratio','Moon periods','Altitude · km','Leg · m/s'],s.legs.map(r=>[r.pass_number,r.utc.slice(0,10),r.seed+':'+(r.seed-1),fmt(r.periods,3),f(r.altitude_km),f(r.transfer_ms)]),orbit);
+   add(orbit,'p','Nominal replay with ideal impulses and perfect state estimates. Southern visits count entries south of 75° using the Saturn pole as a proxy. Altitude extrema accumulate from arrival.'+(q.repeat_hours===720?' The finer replay used '+fmt(q.repeat_keep_ms,3)+' m/s for maintenance. The budget uses the more expensive replay.':''));
+   table(['Day','Altitude · km','Low','High','Visits','Upkeep · m/s'],s.days.map(d=>[d.day,f(d.alt_km),f(d.low_km),f(d.high_km),d.visits,fmt(d.keep_ms,3)]),orbit);
+   const fits=add(box,'details');add(fits,'summary',s.valid+' of '+s.rows.length+' cases passed the trajectory and 30-day checks');
+   add(fits,'p','Required altitude is 10–1,250 km for 720 hours with at least two southern visits in the first 48 hours. Failed runs stop at the first altitude violation. The plan mode targets two-hour waypoints. Lead modes forecast 12 or 24 hours ahead. Free runs use no stationkeeping.');
+   table(['Case','Return periods','Hours tested','Upkeep · m/s','Total · m/s','Check'],s.rows.map(r=>[r.id,r.sequence,f(r.hours),fmt(r.keep_ms,2),r.passed?f(r.required_ms):'—',r.reason||'Passed']),fits);
+   const buttons=add(box,'div',undefined,'md-flight-buttons');
+   for(const [label,rows,name] of [['Export 30-day comparison',s.rows,'enceladus-month'],['Export daily orbit',s.days,q.id+'-days'],['Export resonance legs',s.legs,q.id+'-legs']])
+    add(buttons,'button',label).onclick=()=>{if(!dirty)csv(rows,name);};
+   add(box,'a','Return trajectories ↗').href=s.arcs;
+   add(box,'a','Stationkeeping burns ↗').href=s.burns;
+   add(box,'a','Methods, reserves and limitations ↗').href=s.method;
+   metrics([['Flybys',String(q.flybys)],['30-day upkeep',fmt(q.priced_keep_ms,2)+' m/s'],['Full mission',f(q.required_ms)+' m/s'],['Full margin',f(q.margin_ms)+' m/s']]);
+  }
   const boundary=add(analysis,'section',undefined,'md-validation md-boundary');
   add(boundary,'h3','Rhea to Enceladus · Transfer and capture');
   add(boundary,'p','28 October 2038 launch · Compare the last three Rhea passes, 16 Dione encounters, 12 Tethys encounters and seven leveraged Enceladus flybys in one trajectory. The previous route is J27.');
@@ -1147,7 +1205,7 @@ const SolarMissionView=(()=>{
   add(el,'h3','Connected Saturn tour · 3D multiple shooting');
   add(el,'p','Three precomputed optimizations join all 58 legs from the first Titan flyby to a 25 km polar orbit target. Change the fuel assumptions to compare them. Dates and flyby geometry were solved offline.');
   const inputs=add(el,'div',undefined,'md-test-fields');
-  const controls=[bGoal,bReserve,linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
+  const controls=[mGoal,mAllowance,bGoal,bReserve,linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
    field(inputs,'encCase','Trajectory',[['auto','Lowest Δv'],...Object.entries(B.names)]),
    field(inputs,'encScope','Budget scope',[['mission','Full mission'],['orbit','Arrival + targeting'],['arrival','Insertion only']]),
    field(inputs,'encCap','Mission cap · m/s'),field(inputs,'encIsp','Specific impulse · s'),
@@ -1166,6 +1224,7 @@ const SolarMissionView=(()=>{
    showReturns();
    showCoupled();
    showBoundary();
+   showMonth();
    content.replaceChildren();
    const para=(s,c)=>add(content,'p',s,c);
    msg.textContent=(v.passed?'Within the selected budget':'Over the selected budget')+' by '+fmt(Math.abs(v.margin_ms),1)+' m/s · '+v.case_name;

@@ -233,6 +233,36 @@ const SaturnBudget=(()=>{
   return {reference,rows,valid:valid.length,leaders,picked,legs:boundary.legs.filter(r=>r.case===picked.id),
     history:boundary.legs,arcs:root+'boundary-arcs.csv',method:root+'boundary.md'};
  }
- return {boundaryStudy,coupledStudy,flybyStudy,innerStudy,rheaStudy,run,names,phases,root,alternatives,sequences,arrivalStudy,cruiseNames,jointStudy};
+ const resonance=node?require('./resonance-data'):ResonanceData;
+ function resonanceStudy(x,p){
+  const budget=run(x,p);
+  if(!budget)return null;
+  const limit=budget.picked.available_ms,allowance=Number(p.encMonthAllowance??16.4);
+  if(![0,10,16.4,25].includes(allowance))throw Error('Invalid monthly stationkeeping allowance.');
+  const rows=resonance.rows.map(r=>{
+   // Charge one complete replay. The protected 275 m/s already includes this month.
+   const price=(settle,keep)=>settle+Math.max(0,keep-allowance);
+   const useFine=r.repeat_hours===720&&price(r.repeat_settle_ms,r.repeat_keep_ms)>price(r.settle_ms,r.keep_ms);
+   const settle=useFine?r.repeat_settle_ms:r.settle_ms,keep=useFine?r.repeat_keep_ms:r.keep_ms;
+   const extra=Math.max(0,keep-allowance);
+   const total=r.prefix_ms+r.returns_ms+r.insertion_ms+settle+extra+phases.mission;
+   return {...r,available_ms:limit,reserve_ms:phases.mission,allowance_ms:allowance,charged_keep_ms:extra,
+    priced_keep_ms:keep,priced_settle_ms:settle,finer_price:useFine,required_ms:total,
+    margin_ms:limit-total,within_budget:r.passed&&total<=limit};
+  });
+  const reference=rows.find(r=>r.id==='R01-free');
+  const valid=rows.filter(r=>r.passed).sort((a,b)=>a.required_ms-b.required_ms);
+  const leaders={fuel:valid[0],alternative:valid.find(r=>r.sequence!==reference.sequence),eight:valid.find(r=>r.flybys===8),
+   nine:valid.find(r=>r.flybys===9),weak:valid.find(r=>r.weak),science:valid.reduce((a,b)=>a.visits>=b.visits?a:b)};
+  const picked=Object.hasOwn(leaders,p.encMonthGoal)?leaders[p.encMonthGoal]:leaders.fuel;
+  const plan=rows.find(r=>r.id==='R01-plan');
+  const stress=resonance.stress.map(r=>{
+   const total=plan.required_ms-plan.charged_keep_ms+Math.max(0,r.keep_ms-allowance);
+   return {...r,id:plan.id,allowance_ms:allowance,required_ms:r.completed?total:null,margin_ms:r.completed?limit-total:null};
+  });
+  return {reference,rows,stress,valid:valid.length,leaders,picked,legs:resonance.legs.filter(r=>r.case===picked.route),
+   days:resonance.days[picked.id],arcs:root+'resonance-arcs.csv',burns:root+'resonance-burns.csv',method:root+'resonance.md'};
+ }
+ return {resonanceStudy,boundaryStudy,coupledStudy,flybyStudy,innerStudy,rheaStudy,run,names,phases,root,alternatives,sequences,arrivalStudy,cruiseNames,jointStudy};
 })();
 if(typeof module==='object')module.exports=SaturnBudget;

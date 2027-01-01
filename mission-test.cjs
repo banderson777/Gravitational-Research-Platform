@@ -794,6 +794,63 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
   assert.throws(()=>m.check({...p,encBoundaryGoal:'bad'}));
   console.log('Rhea transition, linked 38-encounter histories, capture options and reserve accounting passed.');
  }
+ {
+  const s=B.resonanceStudy(win,p),q=s.picked,data=require('./dist/resonance-data');
+  assert.equal(B.resonanceStudy(a.ranked.find(x=>m.iso(x.r.launch).startsWith('2039')),p),null);
+  assert.equal(s.stress.length,36);
+  for(const r of s.stress){
+   assert.equal(r.completed,1);assert.equal(r.hours,720);
+   near(r.margin_ms,q.margin_ms-Math.max(0,r.keep_ms-16.4),1e-6);
+  }
+  assert.equal(s.rows.length,166);assert.equal(s.valid,95);
+  near(s.reference.required_ms,B.boundaryStudy(win,p).picked.required_ms,1e-6);
+  assert(!s.reference.passed&&s.reference.hours<51&&s.reference.hours>=48);
+  near(q.margin_ms,-142.272,.002);assert.equal(q.id,'R01-plan');
+  assert.equal(q.repeat_hours,720);near(q.keep_ms,q.repeat_keep_ms,.01);
+  assert.equal(s.leaders.eight.flybys,8);assert.equal(s.leaders.nine.flybys,9);
+  assert.notEqual(s.leaders.alternative.sequence,s.reference.sequence);
+  const csv=file=>require('fs').readFileSync(require('path').join(__dirname,'research',file+'.csv'),'utf8')
+   .trim().split(/\r?\n/).slice(1).map(x=>x.split(','));
+  const arcs=csv('resonance-arcs'),burns=csv('resonance-burns'),base=csv('boundary-arcs').filter(x=>x[0]==='F21b');
+  const sum=lines=>lines.reduce((n,x)=>n+Math.hypot(...x.slice(10,13).map(Number)),0);
+  const first=base.findIndex(x=>x[2]==='Enceladus');
+  for(const id of new Set(s.rows.map(r=>r.route))){
+   const trace=arcs.filter(x=>x[0]===id),legs=data.legs.filter(x=>x.case===id);
+   assert(trace.slice(1).every((x,i)=>+x[3]>+trace[i][3]));
+   for(let k=3;k<7;k++)near(+trace[0][k],+base[first][k],1e-7);
+   for(let k=7;k<10;k++)near(trace[0][k]-trace[0][k+3]/1000,base[first][k]-base[first][k+3]/1000,1e-8);
+   const cost=sum(trace.slice(0,-1));
+   near(cost,legs.reduce((v,x)=>v+x.transfer_ms,0),1e-6);
+   for(const r of s.rows.filter(x=>x.route===id)){
+    assert.equal(legs.length,r.flybys);
+    near(cost,r.returns_ms,1e-6);near(sum(base.slice(0,first)),r.prefix_ms,1e-6);
+    near(Math.hypot(r.insert_x_ms,r.insert_y_ms,r.insert_z_ms),r.insertion_ms,1e-7);
+    const ops=burns.filter(x=>x[0]===r.id);
+    assert.equal(ops.length,r.burns);
+    for(const kind of ['keep','settle'])near(ops.filter(x=>x[2]===kind).reduce((n,x)=>n+Math.hypot(...x.slice(4,7)),0),r[kind+'_ms'],1e-6);
+    if(r.weak){
+     assert(r.entry_jkg>0&&r.polar_jkg<0&&r.coast_h>=29&&r.insertion_ms<1e-8);
+     assert(ops.every(x=>+x[1]>=12));near(+trace.at(-2)[13],r.match_ms,1e-7);
+    }
+    if(!r.passed){assert(r.reason&&!r.within_budget);continue;}
+    assert(r.low_km>=10&&r.high_km<=1250&&r.hours===720&&r.first48>=2);
+    assert(r.gap_m<1&&r.vel_ms<.001&&r.min_flyby_km>=100);
+    assert.equal(data.days[r.id].length,31);near(data.days[r.id].at(-1).keep_ms,r.keep_ms,1e-6);
+    near(r.required_ms,905+r.prefix_ms+cost+r.insertion_ms+r.priced_settle_ms+Math.max(0,r.priced_keep_ms-16.4),1e-6);
+    assert(!r.within_budget&&r.required_ms>=q.required_ms);
+   }
+  }
+  for(const key of Object.keys(s.leaders)){
+   const v=B.resonanceStudy(win,{...p,encMonthGoal:key,encScope:'arrival'});
+   assert(v.picked.passed&&v.picked.reserve_ms===905&&v.picked.id===s.leaders[key].id);
+  }
+  const strict=B.resonanceStudy(win,{...p,encMonthAllowance:'0'});
+  near(strict.picked.required_ms,q.required_ms+q.priced_keep_ms,1e-6);
+  assert.throws(()=>B.resonanceStudy(win,{...p,encMonthAllowance:'275'}));
+  assert(B.resonanceStudy(win,{...p,encCap:4000,encWet:12000}).picked.within_budget);
+  const legacy={...p};delete legacy.encMonthGoal;delete legacy.encMonthAllowance;
+  assert.equal(m.check(legacy).encMonthGoal,'fuel');
+ }
  const bounds=require('./research/joint-boundaries.json');
  assert.equal(bounds.links.length,84);assert.equal(Object.keys(bounds.cruises).length,7);
  for(const [k,cr] of Object.entries(bounds.cruises)){
