@@ -38,9 +38,13 @@ const P15Technology=(()=>{
  const failures={...reasons,propulsion:'Engine loss'};
  const quantile=(a,p)=>a.length?a.sort((a,b)=>a-b)[Math.ceil(p*a.length)-1]:null;
  function run(x,p){
+  return evaluate(x,p,p.encTech??'pair',D,labels);
+ }
+ // Both studies share the same burn bins, reserve model and failure gates.
+ function evaluate(x,p,selected,D,labels){
   const check=node?require('./enceladus-check'):EnceladusCheck;
   if(!check.matches(x))return null;
-  const selected=p.encTech??'pair',cap=Number(p.encCap),reserve=905+Number(p.encChainExtra??0);
+  const cap=Number(p.encCap),reserve=905+Number(p.encChainExtra??0);
   const allowance=Number(p.encMonthAllowance??16.4);
   if(!Object.hasOwn(labels,selected)||!Number.isFinite(cap)||cap<0||![905,915,925,930,955].includes(reserve)||![0,10,16.4,25].includes(allowance))
    throw Error('Check flight technology settings.');
@@ -87,6 +91,6 @@ const P15Technology=(()=>{
   }
   return {picked,rows,samples,buckets,burns:D.burns,seed:picked.seed};
  }
- return {labels,failures,run};
+ return {labels,failures,run,evaluate};
 })();
 if(typeof module==='object')module.exports=P15Technology;

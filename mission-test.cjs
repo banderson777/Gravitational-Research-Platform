@@ -1019,6 +1019,40 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
   assert.throws(()=>T.run(win,{...p,encTech:'unknown'}));
   console.log('P15 measured geometry, partial thrust response, budgets and held-out tracking cases passed.');
  }
+ {
+  const A=require('./dist/p15-autonomy'),D=require('./dist/p15-autonomy-data');
+  const s=A.run(win,p),by=Object.fromEntries(s.rows.map(r=>[r.id,r]));
+  assert.equal(s.rows.length,38);assert.equal(s.rows.reduce((a,r)=>a+r.n,0),94000);
+  assert.equal(A.run(a.ranked.find(t=>m.iso(t.r.launch).startsWith('2039')),p),null);
+  assert.equal(s.picked.id,'test_zero');assert.equal(s.picked.successes,4874);
+  assert.equal(s.picked.earth,0);assert(s.geometry.slice(1).every(g=>g.earth_opportunities===0));
+  assert.equal(s.geometry.length,2388);assert.equal(s.relays.length,4);
+  near(s.picked.lower95,.97088931,1e-7);near(s.picked.median_ms,31.076,.001);
+  assert(by.test_backup.meets_target&&by.test_near.meets_target&&!by.test_loss.meets_target);
+  assert.equal(by.test_backup.successes,4787);assert.equal(by.test_loss.successes,3602);
+  assert.equal(by.test_two.successes,4786);assert.notEqual(s.seed,by.auto.seed);
+  assert(by.solo.longest_days>350&&by.auto.longest_days<4&&by.solo.rate<by.auto.rate);
+  assert(!by.shared.meets_target&&!by.unbounded.meets_target&&!by.no_relays.meets_target);
+  for(const r of s.rows){
+   assert.equal(r.successes,D.cases[r.id].reference_passes);
+   assert.equal(r.successes+Object.keys(require('./dist/p15-technology').failures).reduce((n,k)=>n+r[k],0),r.n);
+   let passes=0;
+   for(const [tour,keep,eq,code,gate] of D.trials[r.id]){
+    if(code){assert(D.stops[gate]);continue;}
+    const required=eq/1000+(275-Math.min(16.4,keep/1000))*326/220+630;
+    if(tour+Math.max(keep-16400,0)<1497000&&6610*Math.exp(-required/(326*9.80665))>2690+r.extra_kg)passes++;
+   }
+   assert.equal(passes,r.successes);
+  }
+  const limited=A.run(win,{...p,encAutonomy:'test_near'});
+  assert.equal(limited.geometry.filter(g=>g.scheduled_links>0).length,limited.picked.usable);
+  assert(limited.geometry.some(g=>g.earth_opportunities===1&&g.scheduled_links===0));
+  assert(limited.geometry.filter(g=>Math.abs(g.days_from_insertion)<29.99).every(g=>!g.earth_opportunities));
+  assert.equal(A.run(win,{...p,encChainExtra:'50'}).picked.successes,0);
+  const legacy={...p};delete legacy.encAutonomy;assert.equal(m.check(legacy).encAutonomy,'test_zero');
+  assert.throws(()=>A.run(win,{...p,encAutonomy:'unknown'}));
+  console.log('Autonomous navigation geometry, tracking schedules, validation and 94,000 trial budgets passed.');
+ }
  const bounds=require('./research/joint-boundaries.json');
  assert.equal(bounds.links.length,84);assert.equal(Object.keys(bounds.cruises).length,7);
  for(const [k,cr] of Object.entries(bounds.cruises)){

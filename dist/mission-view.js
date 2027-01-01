@@ -860,6 +860,63 @@ const SolarMissionView=(()=>{
  function connectedTour(x){
   const B=SaturnBudget;
   if(!EnceladusCheck.matches(x))return;
+  const autonomy=add(analysis,'section',undefined,'md-validation md-autonomy');
+  add(autonomy,'h3','P15 · Autonomous navigation at Saturn');
+  add(autonomy,'p','Can the spacecraft complete the moon tour without redundant Earth tracking? Compare the same partial engine failures and 30 days in science orbit. All cases start with a ground fix. The relay spacecraft are hypothetical and must know their own orbits.');
+  const aChoice=field(add(autonomy,'div',undefined,'md-test-fields'),'encAutonomy','Navigation configuration',Object.entries(P15Autonomy.labels));
+  const aBox=add(autonomy,'div',undefined,'md-budget-body');
+  aBox.setAttribute('aria-live','polite');
+  function showAutonomy(){
+   const s=study.p15Autonomy=P15Autonomy.run(x,p),r=s.picked,box=aBox;
+   const pct=v=>fmt(v*100,2)+'%',f=v=>v==null?'—':fmt(v,2);
+   box.replaceChildren();
+   add(box,'div',(r.meets_target?'Meets 95% target':'Below 95% target')+' · '+r.successes+' of '+r.n+' passed · '+pct(r.rate),'md-verdict');
+   const meter=add(box,'div',undefined,'md-fuel');
+   add(meter,'strong','One-sided 95% lower confidence bound · '+pct(r.lower95));
+   const bar=add(meter,'div',undefined,'md-fuel-bar'),seg=add(bar,'span');
+   seg.style.width=100*r.lower95+'%';seg.style.setProperty('--segment',r.meets_target?'#44c6be':'#f4b56f');
+   add(bar,'i').style.left='95%';
+   add(meter,'p',r.completions?'Remaining margin on completed flights · median '+f(r.median_ms)+' m/s · fifth percentile '+f(r.p05_ms)+' m/s.':'No trajectory completed the checks. No final margin is available.');
+   add(box,'strong',(r.earth?r.earth+' Earth '+(r.earth===1?'opportunity':'opportunities')+' per update outside a '+r.days+'-day blackout':'No Earth updates after initialization')+' · '+r.links+' relays');
+   add(box,'p',(r.camera?'Optical bearings':'Camera off')+' · laser altimetry · '+(r.imu?'inertial measurements on burns and coasts':'no added inertial measurements')+' · '+r.response+' s engine switch. '+r.early+' trials stopped before insertion. '+(r.insertions?'Pre-burn 95th percentile errors were '+f(r.position95_m)+' m and '+f(r.velocity95_mm_s)+' mm/s.':''));
+   if(r.links){
+    add(box,'p','Link limit · '+r.max_mkm+' million km. '+r.usable+' of '+s.geometry.length+' scheduled updates have a usable line of sight. Longest interval between opportunities · '+f(r.longest_days)+' days. '+(r.loss?'Additional clustered losses affect about 5% of eligible updates.':''));
+    const chart=add(box,'div'),ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox','0 0 720 116');svg.style.width='100%';svg.setAttribute('role','img');
+    svg.setAttribute('aria-label','Distance to the nearest visible relay against elapsed days. The dashed line marks the selected link limit.');
+    const path=(d,color,dash)=>{
+     const line=document.createElementNS(ns,'path');line.setAttribute('d',d);line.setAttribute('stroke',color);line.setAttribute('fill','none');line.setAttribute('stroke-width','2');
+     if(dash)line.setAttribute('stroke-dasharray','6 4');svg.append(line);
+    };
+    const xday=v=>4+712*v/s.geometry.at(-1).elapsed_days,y=v=>110-4*v;
+    let points='',pen='M';
+    for(const g of s.geometry){
+     if(g.nearest_visible_km==null){pen='M';continue;}
+     points+=pen+xday(g.elapsed_days).toFixed(2)+' '+y(g.nearest_visible_km/1e6).toFixed(2);pen='L';
+    }
+    path('M4 110H716','#73879a');path(points,'#44c6be');path('M4 '+y(r.max_mkm)+'H716','#f4b56f',true);chart.append(svg);
+    const peak=Math.max(...s.geometry.map(g=>g.nearest_visible_km||0))/1e6;
+    add(chart,'p','Saturn arrival → end of science orbit · '+fmt(s.geometry.at(-1).elapsed_days,0)+' days. Teal shows nearest visible distance, peaking at '+f(peak)+' million km. Dashed amber marks the range limit. Geometry excludes random outages.');
+    add(box,'p','Assumed errors · '+r.range_m+' m range · '+(r.doppler_mm?r.doppler_mm+' mm/s range rate':'range only')+' · '+r.orbit_m+' m per relay · '+r.common_m+' m shared frame · '+r.drift_mm+' mm/s drift. The link budget, reference orbits and network deployment need independent validation.');
+   }
+   add(box,'strong','Validation · 5,000 fresh trials per configuration');
+   add(box,'p','The two-opportunity benchmark uses the original sensors without relays. The single-opportunity gap tests include 60 days without Earth contact. All other Earth-assisted cases assume 30 days offline.');
+   const jump=q=>{const b=document.createElement('button');b.textContent=q.label;b.onclick=()=>{aChoice.value=q.id;update(false);};return b;};
+   const compare=(el,rows)=>table(['Scenario','Earth chances','Relays','Pass rate','Lower bound','Median m/s'],rows.map(q=>[jump(q),q.earth,q.links,pct(q.rate),pct(q.lower95),f(q.median_ms)]),el);
+   compare(box,s.rows.filter(q=>q.id.startsWith('test_')));
+   const details=add(box,'details');add(details,'summary','Compare 32 screening cases and review failure counts');
+   add(details,'p','The autonomous reference uses four relays, a 25-million-km limit and no Earth updates after initialization. Each screen uses 2,000 matched trials.');
+   compare(details,s.rows.filter(q=>!q.id.startsWith('test_')));
+   add(details,'p','Selected case · '+Object.entries(P15Technology.failures).map(([k,v])=>v+' '+r[k]).join(' / '));
+   if(r.links)table(['Relay','Initial radius · km','Inclination','Node','Argument of latitude'],s.relays.map(a=>[a.relay,fmt(a.radius_km,0),a.inclination_deg+'°',a.node_deg+'°',a.latitude_argument_deg+'°']),details);
+   add(box,'p','Shared budget · '+r.cap_ms+' m/s cap · '+r.reserve_ms+' m/s protected · '+r.extra_kg+' kg added to the main spacecraft. Companion launches and operations are outside the budget. The bound covers sampling uncertainty within this simulation.');
+   const buttons=add(box,'div',undefined,'md-flight-buttons');
+   for(const [label,rows,name] of [['Export autonomy cases',s.rows,'cases'],['Export autonomy trials',s.samples,r.id],['Export link geometry',s.geometry,'geometry'],['Export relay orbits',s.relays,'orbits']])
+    if(rows.length)add(buttons,'button',label).onclick=()=>{if(!dirty)csv(rows,'p15-autonomy-'+name);};
+   add(box,'a','Navigation assumptions, flight references and reproduction ↗').href=B.root+'p15-autonomy.md';
+   metrics([['Mission success',pct(r.rate)],['Lower bound',pct(r.lower95)],['Earth chances',String(r.earth)],['Median margin',f(r.median_ms)+' m/s']]);
+  }
   const tech=add(analysis,'section',undefined,'md-validation md-technology');
   add(tech,'h3','P15 · Flight technology during communications outages');
   add(tech,'p','Can a spacecraft navigate on its own and finish a partially failed insertion burn? Follow the Saturn tour through 30 days in Enceladus orbit. The camera measures direction and the altimeter measures height. Velocity must be estimated from motion during a blackout.');
@@ -1374,7 +1431,7 @@ const SolarMissionView=(()=>{
   add(el,'h3','Connected Saturn tour · 3D multiple shooting');
   add(el,'p','Three precomputed optimizations join all 58 legs from the first Titan flyby to a 25 km polar orbit target. Change the fuel assumptions to compare them. Dates and flyby geometry were solved offline.');
   const inputs=add(el,'div',undefined,'md-test-fields');
-  const controls=[tChoice,protection,pCase,cGoal,cNoise,cExtra,mGoal,mAllowance,bGoal,bReserve,linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
+  const controls=[aChoice,tChoice,protection,pCase,cGoal,cNoise,cExtra,mGoal,mAllowance,bGoal,bReserve,linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
    field(inputs,'encCase','Trajectory',[['auto','Lowest Δv'],...Object.entries(B.names)]),
    field(inputs,'encScope','Budget scope',[['mission','Full mission'],['orbit','Arrival + targeting'],['arrival','Insertion only']]),
    field(inputs,'encCap','Mission cap · m/s'),field(inputs,'encIsp','Specific impulse · s'),
@@ -1398,6 +1455,7 @@ const SolarMissionView=(()=>{
    showFlight();
    showProtection();
    showTechnology();
+   showAutonomy();
    content.replaceChildren();
    const para=(s,c)=>add(content,'p',s,c);
    msg.textContent=(v.passed?'Within the selected budget':'Over the selected budget')+' by '+fmt(Math.abs(v.margin_ms),1)+' m/s · '+v.case_name;

@@ -100,6 +100,7 @@ def lengths(a):
 def trial(folder,model,case,count,protection=None):
     force,sigma,delay,p,precomp,filtered=CASES[case]
     instruments=getattr(protection,'measure',None)
+    inertial=getattr(protection,'coast',None)
     seed=SEED
     if protection:
         assert case=='compound'
@@ -199,12 +200,13 @@ def trial(folder,model,case,count,protection=None):
             covariance=phi@(covariance+np.diag([0.]*3+[q*q]*3))@phi.T
             if protection and protection.aid:
                 g=np.vstack([np.eye(3)*(.5*dt*dt),np.eye(3)*dt])
-                covariance+=1.e-16*(g@g.T)
+                covariance+=(protection.coast_variance if inertial else 1.e-16)*(g@g.T)
             covariance=.5*(covariance+covariance.T)
         halfway=shifted@mid[:3].T
         end=shifted@phi.T+model['drift'][k]
         # Unmodeled acceleration for this leg, independent between guidance fixes.
         acc=perturb.standard_normal((count,3))*(1.e-8 if case in ('disturbed','compound','combined_fast') else 1.e-9)
+        if inertial:predicted+=inertial(k,acc,dt)@g.T
         halfway+=acc*(dt*dt/8)
         end[:,:3]+=acc*(dt*dt/2)
         end[:,3:]+=acc*dt

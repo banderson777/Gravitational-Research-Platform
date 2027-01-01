@@ -107,8 +107,8 @@ class Instruments(Protection):
         self.index[applied]=ids[applied]
         return self.b['diff'][ids]*applied[:,None],self.b['extension'][ids]*applied
 
-def run(f,m,n,params):
-    p=Instruments(f,m,n,**params)
+def run(f,m,n,params,instrument_class=Instruments):
+    p=instrument_class(f,m,n,**params)
     r=trial(f,m,'compound',n,p)
     rows=np.column_stack([np.rint(1000*r[k]) for k in ('tour','keep','eq')]+[
         [REASONS.index(x) for x in r['reason']],r['gate'],p.index,
