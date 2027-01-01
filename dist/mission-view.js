@@ -860,6 +860,47 @@ const SolarMissionView=(()=>{
  function connectedTour(x){
   const B=SaturnBudget;
   if(!EnceladusCheck.matches(x))return;
+  const flight=add(analysis,'section',undefined,'md-validation md-p15');
+  add(flight,'h3','P15 · Can the tour keep its fuel margin?');
+  add(flight,'p','Test finite burns, navigation errors and missed ignitions from Saturn capture through 30 days at Enceladus. Each scenario uses the same 2,000 random draws. Success requires a positive margin and completion of the trajectory checks.');
+  const pf=add(flight,'div',undefined,'md-test-fields');
+  const pCase=field(pf,'encFlightCase','Flight scenario',Object.entries(P15Reliability.labels));
+  const pBox=add(flight,'div',undefined,'md-budget-body');
+  pBox.setAttribute('aria-live','polite');
+  function showFlight(){
+   const s=study.p15=P15Reliability.run(x,p),r=s.picked,box=pBox;
+   const pct=x=>fmt(x*100,2)+'%',f=x=>x==null?'—':fmt(x,2);
+   box.replaceChildren();
+   add(box,'div',(r.meets_target?'Meets 95% target':'Below 95% target')+' · '+r.successes+' of '+r.trials+' passed · '+pct(r.rate),'md-verdict');
+   const meter=add(box,'div',undefined,'md-fuel');
+   add(meter,'strong','One-sided 95% lower confidence bound · '+pct(r.lower95));
+   const bar=add(meter,'div',undefined,'md-fuel-bar'),seg=add(bar,'span');
+   seg.style.width=100*r.lower95+'%';seg.style.setProperty('--segment',r.meets_target?'#44c6be':'#f4b56f');
+   add(bar,'i').style.left='95%';
+   add(meter,'p','The white line marks the 95% target. The bound accounts for sampling error within this scenario. Model errors and untested failures could change the outcome.');
+   add(box,'strong',r.thrust_n+' N main thrust · '+r.sigma_m+' m and '+r.sigma_mm_s+' mm/s per axis · '+(r.filtered?'filtered navigation':'raw navigation')+' · '+(r.retry_s?r.retry_s+' s retry':'no immediate retry'));
+   add(box,'p',r.label+' · '+pct(r.miss_probability)+' miss probability per firing'+(r.id.startsWith('capture_')?' plus a forced insertion miss.':r.id==='saturn_miss'?' plus a forced Saturn miss.':'.')+' Of '+r.affected+' trials with missed commands, '+r.recovered+' completed with fuel remaining.');
+   add(box,'p',r.completions?r.completions+' trajectories finished. Their median margin was '+f(r.median_margin_ms)+' m/s and the fifth percentile was '+f(r.p05_margin_ms)+' m/s.':'No trajectory completed the checks. Partial costs cannot establish a final margin.');
+   const comparison=add(box,'details');add(comparison,'summary','Compare all '+s.rows.length+' scenarios and failure counts');
+   add(comparison,'p','Combined errors include larger burn errors, persistent tracking bias, missed fixes and tenfold acceleration uncertainty. The forced misses test a specific ignition failure. Rates across scenarios cannot be averaged into a mission probability.');
+   table(['Scenario','Passed','Lower bound','Median margin · m/s','Target'],s.rows.map(q=>[(q.id===r.id?'● ':'')+q.label,pct(q.rate),pct(q.lower95),f(q.median_margin_ms),q.meets_target?'Met':'Missed']),comparison);
+   const failures=Object.entries(P15Reliability.reasons).filter(([k])=>r[k]);
+   if(failures.length)table(['First failure in selected scenario','Trials'],failures.map(([k,v])=>[v,r[k]]),comparison);
+   if(s.stops.length)table(['Phase at stop','Trajectories'],s.stops.map(q=>[q.phase,q.count]),comparison);
+   const timing=add(box,'details');add(timing,'summary','Inspect engine burns and delayed insertion');
+   add(timing,'p','The table compares planned impulses with finite-duration commands. Even a corrected burn can leave a position offset. Duration and offset use the corrected command before feedback.');
+   table(['Burn','Planned · m/s','Corrected · m/s','Duration · s','Offset · m'],s.burns.filter(q=>q.planned_ms>30).map(q=>[q.event+' '+q.node,f(q.planned_ms),f(q.corrected_ms),f(q.duration_s),f(q.position_offset_m)]),timing);
+   add(timing,'strong','Separate nonlinear replay · two 445 N engines');
+   add(timing,'p','Starting from an ideal approach, delay ignition and propagate the resulting orbit. A correction above 5 m/s stops the replay. The five-second case completes the month. The 30-second case stops at eight hours.');
+   table(['Delay · s','Hours','Low · km','High · km','Upkeep spent · m/s'],s.replay.map(q=>[q.delay_s,f(q.hours),f(q.low_km),f(q.high_km),f(q.upkeep_ms)]),timing);
+   add(box,'p','Fixed P15 spacecraft · 6,610 kg wet, 2,690 kg dry, 326 s main and 220 s steering specific impulse. Shared controls below set the '+r.cap_ms+' m/s cap, '+r.reserve_ms+' m/s protected budget and '+r.allowance_ms+' m/s monthly allowance. Other trajectory and mass settings apply to the separate studies.');
+   add(box,'p','This simulation uses N-body burn calculations and a linear approximation for deviations along the tour. Miss rates and navigation performance are assumptions. No flight reliability is established.');
+   const buttons=add(box,'div',undefined,'md-flight-buttons');
+   for(const [label,rows,name] of [['Export reliability comparison',s.rows,'scenarios'],['Export individual trials',s.samples,r.id],['Export main burns',s.burns,'burns'],['Export insertion delays',s.replay,'delays']])
+    add(buttons,'button',label).onclick=()=>{if(!dirty)csv(rows,'p15-'+name);};
+   add(box,'a','Reliability assumptions and reproduction ↗').href=B.root+'p15-reliability.md';
+   metrics([['Trial success',pct(r.rate)],['Lower bound',pct(r.lower95)],['Completed',String(r.completions)],['Median margin',r.completions?f(r.median_margin_ms)+' m/s':'—']]);
+  }
   const link=add(analysis,'section',undefined,'md-validation md-chain');
   add(link,'h3','Saturn arrival to Enceladus · Full tour and 30 days in orbit');
   add(link,'p','Compare the May and June 2045 Saturn arrivals for the October 2038 launch. Follow three Titan flybys through Rhea, Dione, Tethys and seven Enceladus encounters to the same 30-day science orbit.');
@@ -1246,7 +1287,7 @@ const SolarMissionView=(()=>{
   add(el,'h3','Connected Saturn tour · 3D multiple shooting');
   add(el,'p','Three precomputed optimizations join all 58 legs from the first Titan flyby to a 25 km polar orbit target. Change the fuel assumptions to compare them. Dates and flyby geometry were solved offline.');
   const inputs=add(el,'div',undefined,'md-test-fields');
-  const controls=[cGoal,cNoise,cExtra,mGoal,mAllowance,bGoal,bReserve,linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
+  const controls=[pCase,cGoal,cNoise,cExtra,mGoal,mAllowance,bGoal,bReserve,linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
    field(inputs,'encCase','Trajectory',[['auto','Lowest Δv'],...Object.entries(B.names)]),
    field(inputs,'encScope','Budget scope',[['mission','Full mission'],['orbit','Arrival + targeting'],['arrival','Insertion only']]),
    field(inputs,'encCap','Mission cap · m/s'),field(inputs,'encIsp','Specific impulse · s'),
@@ -1267,6 +1308,7 @@ const SolarMissionView=(()=>{
    showBoundary();
    showMonth();
    showChain();
+   showFlight();
    content.replaceChildren();
    const para=(s,c)=>add(content,'p',s,c);
    msg.textContent=(v.passed?'Within the selected budget':'Over the selected budget')+' by '+fmt(Math.abs(v.margin_ms),1)+' m/s · '+v.case_name;
