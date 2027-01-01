@@ -8,8 +8,8 @@ from saturn_tour import nb
 from saturn_capture import screen
 from types import SimpleNamespace
 
-def replay(m,key,path):
-    with (path/('arrival-'+key+'.csv')).open() as f:
+def replay(m,key,path,prefix='arrival'):
+    with (path/(prefix+'-'+key+'.csv')).open() as f:
         rows=list(csv.DictReader(f))
     z=np.array([[float(r[k]) for k in 'tdb_s x_km y_km z_km vx_kms vy_kms vz_kms dx_ms dy_ms dz_ms'.split()] for r in rows])
     def arc(t,y,end):
@@ -32,8 +32,9 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('--kernels',type=Path,required=True)
     p.add_argument('--folder',type=Path,default=nb.ROOT/'research')
+    p.add_argument('--prefix',choices=['arrival','joint'],default='arrival')
     p.add_argument('ids',nargs='+')
     args=p.parse_args()
     args.input,args.grid=None,1800
     m=nb.setup(args)[-1]
-    for key in args.ids:replay(m,key,args.folder)
+    for key in args.ids:replay(m,key,args.folder,args.prefix)

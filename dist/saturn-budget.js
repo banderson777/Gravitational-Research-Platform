@@ -87,6 +87,30 @@ const SaturnBudget=(()=>{
   return {picked:rows[0],rows,baseline_ms:baseline.required_ms,method:root+'saturn-arrival.md',
    trials:root+'arrival-trials.csv',epochs:root+'arrival-epochs.csv'};
  }
- return {run,names,phases,root,alternatives,sequences,arrivalStudy};
+ const links=node?require('./joint-data'):JointData;
+ const cruiseNames={early:'−30 d · 0°',late:'+30 d · 0°',long:'+60 d · 0°',extended:'+90 d · 0°',
+  north:'+30 d · +1.5°',south:'+30 d · −1.5°',tilted:'0 d · −1.5°'};
+ function jointStudy(x,p){
+  const prev=arrivalStudy(x,{...p,encArrival:'fuel'});
+  if(!prev)return null;
+  const {available_ms:limit,required_ms:baseline}=prev.picked;
+  const rows=links.map(r=>{
+   const total=r.through_ms+phases.mission;
+   const tag=r.id.replace(/[sp]$/,''),family=arrivals.find(q=>q.id===tag);
+   return {...r,titan_returns:family.titan,titan_periods:family.delay,
+    schedule:r.id.endsWith('p')?'Minimal':r.id.endsWith('s')?'Reduced':'Standard',
+    reserve_ms:phases.mission,required_ms:total,available_ms:limit,margin_ms:limit-total,
+    saving_ms:baseline-total,within_budget:total<=limit};
+  });
+  const compare=(a,b)=>(p.encJoint==='burns'?a.burns-b.burns:p.encJoint==='large'?a.large-b.large:0)||a.required_ms-b.required_ms;
+  const ranked=rows.filter(q=>p.encCruise==='all'||p.encCruise===q.key).sort(compare);
+  const picked=ranked[0],summary=ranked.filter((q,i)=>ranked.findIndex(z=>z.id===q.id)===i);
+  const stages=Object.keys(cruiseNames).map(key=>rows.filter(r=>r.key===key).sort(compare)[0]);
+  const trace=rows.filter(q=>q.id===picked.id).sort((a,b)=>a.required_ms-b.required_ms)[0]===picked?
+   root+'joint-'+picked.id+'.csv':null;
+  return {picked,summary,stages,rows,baseline_ms:baseline,trace,
+    boundaries:root+'joint-boundaries.json',method:root+'joint-tour.md'};
+ }
+ return {run,names,phases,root,alternatives,sequences,arrivalStudy,cruiseNames,jointStudy};
 })();
 if(typeof module==='object')module.exports=SaturnBudget;

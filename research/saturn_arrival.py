@@ -9,12 +9,15 @@ from scipy.optimize import brentq
 import saturn_options as so
 from saturn_tour import nb, Tour, init, unit, D
 
-def approach(ref,ts,plan,lead,step=.18):
+def approach(ref,ts,plan,lead,step=.18,target=None):
     # Keep the incoming 3D cruise state and optimize only paid impulses.
     batch = ref.batch
     y = np.array(ref.ref['cruise']['saturnState'])
     tangent = unit(y[3:])
-    end,_,aim,_ = nb.encounter(plan,ts,0)
+    if target is None:
+        end,_,aim,_ = nb.encounter(plan,ts,0)
+    else:
+        end,aim = target
     apo = ts+(.5*plan['period']+lead)*D
     def arc(t,x,stop):
         return batch(np.array([t,stop]),np.array([x,x]),step)[0]

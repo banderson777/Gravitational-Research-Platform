@@ -860,6 +860,39 @@ const SolarMissionView=(()=>{
  function connectedTour(x){
   const B=SaturnBudget;
   if(!EnceladusCheck.matches(x))return;
+  const joint=add(analysis,'section',undefined,'md-validation md-joint');
+  add(joint,'h3','Joint cruise and moon tour');
+  add(joint,'p','28 October 2038 launch · Compare unpowered Jupiter passes, Saturn approaches and moon flybys. Each precomputed route includes all corrections and protects 905 m/s for operations, landing and margin. The mass and mission cap settings below apply here.');
+  const settings=add(joint,'div',undefined,'md-test-fields');
+  const goal=field(settings,'encJoint','Minimize',[['fuel','Full mission Δv'],['burns','All tour burns'],['large','Tour burns ≥ 0.1 m/s']]);
+  const cruise=field(settings,'encCruise','Saturn date shift and roll',[['all','Search all approaches'],...Object.entries(B.cruiseNames)]);
+  const outputJoint=add(joint,'div',undefined,'md-budget-body');
+  outputJoint.setAttribute('aria-live','polite');
+  function showJoint(){
+   const s=study.jointTour=B.jointStudy(x,p),q=s.picked,box=outputJoint;
+   const f=v=>fmt(v,1),date=t=>t.slice(0,10);
+   box.replaceChildren();
+   add(box,'div',(q.within_budget?'Remaining ':'Shortfall ')+f(Math.abs(q.margin_ms))+' m/s · '+f(q.required_ms)+' m/s required','md-verdict');
+   add(box,'strong','Jupiter '+date(q.jupiter_utc)+' → Saturn '+date(q.saturn_utc)+' → Enceladus '+date(q.insertion_utc));
+   add(box,'p',f(Math.abs(q.saving_ms))+' m/s '+(q.saving_ms>=0?'less':'more')+' than the previous minimum of '+f(s.baseline_ms)+' m/s. This route uses '+q.burns+' tour burns, including '+q.large+' of at least 0.1 m/s. Earth injection is separate.');
+   add(box,'p','Saturn capture '+f(q.saturn_ms)+' + orbit raise '+f(q.raise_ms)+' + moon tour '+f(q.tour_ms)+' + insertion '+f(q.insertion_ms)+' + protected allocation 905 m/s.');
+   add(box,'p','At the selected budget, '+f(q.available_ms-q.reserve_ms-q.saturn_ms-q.raise_ms)+' m/s remains for the tour and insertion. Those phases need '+f(q.tour_ms+q.insertion_ms)+' m/s.');
+   table(['Titan delay¹','Schedule','Shift · roll','Tour burns','≥ 0.1 m/s','Full · m/s','Margin · m/s'],s.summary.map(r=>[
+    (r===q?'● ':'')+r.titan_periods,r.schedule,B.cruiseNames[r.key],r.burns,r.large,f(r.required_ms),f(r.margin_ms)]),box);
+   add(box,'p','¹ Extra Titan periods before the first encounter. Each row shows the best match for one schedule. Reduced and minimal schedules remove progressively more small corrections, then refit the remaining burns. Ties favor lower fuel use.');
+   const detail=add(box,'details');add(detail,'summary','Inspect flybys and compare all seven approaches');
+   add(detail,'p','Launch C3 '+fmt(q.c3,2)+' km²/s² · Jupiter clearance '+fmt(q.jupiter_clearance_km,0)+' km · first Titan encounter '+date(q.titan_utc)+' · returns '+q.titan_returns+'. Minimum sampled clearance was '+f(q.min_titan_km)+' km at Titan and '+f(q.min_ice_km)+' km across Rhea, Dione and Tethys.');
+   table(['Tour segment','Charged Δv · m/s'],[['Titan',f(q.titan_ms)],['Rhea',f(q.rhea_ms)],['Dione',f(q.dione_ms)],['Tethys to capture',f(q.tethys_ms)]],detail);
+   add(detail,'p','Roll rotates the targeting plane about the trial incoming direction. Dates are relative to 9 June 2045. The table below ranks each approach across all schedules.');
+   table(['Shift · roll','Jupiter UTC','Capture · m/s','Raise · m/s','Full · m/s'],s.stages.map(r=>[B.cruiseNames[r.key],date(r.jupiter_utc),f(r.saturn_ms),f(r.raise_ms),f(r.required_ms)]),detail);
+   add(detail,'p','Entry and tour step checks differ by up to '+fmt(q.entry_m,2)+' m and '+fmt(q.join_m,2)+' m. These are local numerical checks. Finite burns, ring hazards and extended capture stability remain unverified.');
+   const buttons=add(box,'div',undefined,'md-flight-buttons');
+   add(buttons,'button','Export joint search CSV').onclick=()=>{if(!dirty)csv(s.rows,'joint-search');};
+   if(s.trace)add(box,'a','Selected burn vectors ↗').href=s.trace;
+   add(box,'a','Cruise and Saturn boundary states ↗').href=s.boundaries;
+   add(box,'a','Method and trajectory reconstruction ↗').href=s.method;
+   metrics([['Launch',M.iso(x.r.launch)],['Tour burns',q.burns],['Full mission',f(q.required_ms)+' m/s'],['Full margin',f(q.margin_ms)+' m/s']]);
+  }
   const arrival=add(analysis,'section',undefined,'md-validation md-arrival');
   add(arrival,'h3','Saturn arrival and resonant transfers');
   add(arrival,'p','28 October 2038 departure · Same incoming Saturn state, different capture burns and Titan returns. Rank the lowest-cost screened solution for each route. All totals protect 905 m/s for operations, landing and margin.');
@@ -921,7 +954,7 @@ const SolarMissionView=(()=>{
   add(el,'h3','Connected Saturn tour · 3D multiple shooting');
   add(el,'p','Three precomputed optimizations join all 58 legs from the first Titan flyby to a 25 km polar orbit target. Change the fuel assumptions to compare them. Dates and flyby geometry were solved offline.');
   const inputs=add(el,'div',undefined,'md-test-fields');
-  const controls=[order,sequence,apo,
+  const controls=[goal,cruise,order,sequence,apo,
    field(inputs,'encCase','Trajectory',[['auto','Lowest Δv'],...Object.entries(B.names)]),
    field(inputs,'encScope','Budget scope',[['mission','Full mission'],['orbit','Arrival + targeting'],['arrival','Insertion only']]),
    field(inputs,'encCap','Mission cap · m/s'),field(inputs,'encIsp','Specific impulse · s'),
@@ -934,6 +967,7 @@ const SolarMissionView=(()=>{
    const b=study.connectedTour=B.run(x,p),v=b.picked;
    showOptions();
    showArrival();
+   showJoint();
    content.replaceChildren();
    const para=(s,c)=>add(content,'p',s,c);
    msg.textContent=(v.passed?'Within the selected budget':'Over the selected budget')+' by '+fmt(Math.abs(v.margin_ms),1)+' m/s · '+v.case_name;

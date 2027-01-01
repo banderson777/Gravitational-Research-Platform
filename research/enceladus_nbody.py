@@ -160,7 +160,7 @@ def options():
     return p.parse_args()
 
 
-def cruise(plan,times,m,tol=3e-11):
+def cruise(plan,times,m,tol=3e-11,roll_deg=0.):
     """Four legs and twelve unknowns. Solve two six-state continuity conditions."""
     te,tj,ts = times
     ta,tb = .5*(te+tj),.5*(tj+ts)
@@ -182,7 +182,7 @@ def cruise(plan,times,m,tol=3e-11):
         j = tj+w[8]*D
         speed = norm(vi)+w[7]
         jupiter = np.r_[r*rot.apply(jrad),rot.apply(jtan)*np.sqrt(speed**2+2*GM[599]/r)]
-        # Force the Saturn periapsis to lie on Titan's orbital plane.
+        # Start at the Titan node, optionally roll about the trial approach.
         s = np.array(plan['r']['incoming'])+w[9:]
         u = unit(s)
         base = unit(u-z*(u@z))
@@ -191,6 +191,8 @@ def cruise(plan,times,m,tol=3e-11):
         if abs(q)>=1:
             raise ValueError('No Saturn node at this approach angle '+str(w))
         sr = q*base-np.sqrt(1-q*q)*np.cross(z,base)
+        if roll_deg:
+            sr = Rotation.from_rotvec(np.radians(roll_deg)*u).apply(sr)
         st = unit(u-c*sr)
         saturn = np.r_[sr*rs,st*np.sqrt(s@s+2*GM[699]/rs)]
         return earth,jupiter,saturn,j

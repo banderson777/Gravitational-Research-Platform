@@ -88,10 +88,10 @@ def columns(v):
     return ss.csr_matrix((v.ravel(),(np.arange(n*3),np.repeat(np.arange(n),3))),shape=(3*n,n))
 
 class Tour:
-    def __init__(self,plan,ts,batch,reference):
+    def __init__(self,plan,ts,batch,reference,mesh=None):
         self.ref = reference
         self.batch = batch
-        t,y,j,b = orbit(plan,ts)
+        t,y,j,b = orbit(plan,ts) if mesh is None else mesh
         self.t0,self.t,self.y,self.j,self.b = t.copy(),t,y,j,b
         self.arrival = np.array(reference['entry']['arrivalVelocity'])
         self.base = self.ephem(t)
@@ -181,6 +181,7 @@ class Tour:
         lo = np.r_[-.5*self.h0-self.Z,self.low+self.safety-self.H,-bound-(t[j]-self.t0[j])]
         hi = np.r_[.5*self.h0-self.Z,self.h0*1.5-self.H,bound-(t[j]-self.t0[j])]
         lo[[0,l-1,l,2*l-1,2*l]]=hi[[0,l-1,l,2*l-1,2*l]]=0
+        if getattr(self,'lock_end',False):lo[-1]=hi[-1]=0
         if self.fixed:
             lo[:] = hi[:] = 0.
         elif self.freeze:
