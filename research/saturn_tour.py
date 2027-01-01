@@ -180,7 +180,7 @@ class Tour:
         mat = A.T@A+ss.diags(reg**2)
         sol = spsolve(mat.tocsc(),rhs) if not self.freeze else np.r_[spsolve(mat.tocsc()[:-3*l,:-3*l],rhs[:-3*l]),np.zeros(3*l)]
         # Fix active altitude and time bounds before applying a trial step.
-        bound = np.minimum(self.hours*3600, np.array([21600. if i==606 else 7200. for i in self.b]))
+        bound = np.minimum(self.hours*3600, np.array([21600. if i==606 else getattr(self,'return_bound',7200.) if i==602 else 7200. for i in self.b]))
         lo = np.r_[-.5*self.h0-self.Z,self.low+self.safety-self.H,-bound-(t[j]-self.t0[j])]
         hi = np.r_[.5*self.h0-self.Z,self.h0*1.5-self.H,bound-(t[j]-self.t0[j])]
         lo[[0,l-1,l,2*l-1,2*l]]=hi[[0,l-1,l,2*l-1,2*l]]=0
@@ -209,7 +209,10 @@ class Tour:
         dtime = L@sol[-l:]
         dx0 = (space@sol[:-l]).reshape(n,3)
         dvel = (a@sol).reshape(-1,3)+out[:,42:45]*dtime[:-1,None]
-        fraction = min(1.,600/max(1.,abs(dtime).max()),.1/max(1e-5,norm(dvel,axis=1).max())) if norm(defect,axis=1).max()<50000 else .8
+        fraction = min(1.,getattr(self,'step_seconds',600)/max(1.,abs(dtime).max()),.1/max(1e-5,norm(dvel,axis=1).max())) if norm(defect,axis=1).max()<50000 else .8
+        if hasattr(self,'max_offset'):
+            fraction=min(fraction,self.max_offset/max(1.,abs(sol[-3*l:-l]).max()),
+                         .003/max(.003,norm(dvel,axis=1).max()))
         sol *= fraction
         dtime *= fraction
         dvel *= fraction

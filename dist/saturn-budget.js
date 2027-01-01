@@ -164,6 +164,32 @@ const SaturnBudget=(()=>{
     samples:inner.samples,shortlist:inner.shortlist,joint:rows.filter(r=>r.joint).length},
     temporary:inner.targets.b0,method:root+'inner.md',trace:root+'inner-best.csv',arcs:root+'inner-arcs.csv'};
  }
- return {innerStudy,rheaStudy,run,names,phases,root,alternatives,sequences,arrivalStudy,cruiseNames,jointStudy};
+ const returns=node?require('./returns-data'):ReturnData;
+ function flybyStudy(x,p){
+  const budget=run(x,p);
+  if(!budget)return null;
+  const limit=budget.picked.available_ms,extra=Number(p.encFlyReserve??0);
+  if(![0,25,50,100].includes(extra))throw Error('Invalid extra allocation.');
+  const reserve=phases.mission+extra;
+  const direct={...returns.direct,required_ms:returns.direct.through_ms+phases.mission};
+  const rows=returns.rows.map(r=>{
+   const total=r.through_ms+reserve;
+   return {...r,reserve_ms:reserve,extra_ms:extra,available_ms:limit,required_ms:total,margin_ms:limit-total,
+    saving_ms:direct.required_ms-total,avoided_ms:direct.insertion_ms-r.insertion_ms,
+    added_ms:r.through_ms-r.insertion_ms-direct.through_ms+direct.insertion_ms,
+    within_budget:r.passed&&total<=limit,meets_targets:r.passed&&r.final_excess_ms<=200&&r.insertion_ms<=100};
+  });
+  const rank=(a,b)=>a.required_ms-b.required_ms;
+  const valid=rows.filter(r=>r.passed).sort(rank);
+  const minimum=k=>valid.slice().sort((a,b)=>a[k]-b[k]||rank(a,b))[0];
+  const leaders={best:valid[0],targets:valid.find(r=>r.meets_targets),insertion:minimum('insertion_ms'),fast:minimum('extra_days'),
+    science:valid.find(r=>r.visits>=15)};
+  const picked=leaders[p.encFlyGoal]??leaders.best;
+  const key=Object.keys(leaders).find(k=>leaders[k]===picked);
+  return {direct,picked,rows,leaders,valid:valid.length,legs:returns.legs[picked.id],
+    history:Object.values(returns.legs).flat(),trace:root+'returns-'+key+'.csv',
+    arcs:root+'returns-arcs.csv',method:root+'returns.md'};
+ }
+ return {flybyStudy,innerStudy,rheaStudy,run,names,phases,root,alternatives,sequences,arrivalStudy,cruiseNames,jointStudy};
 })();
 if(typeof module==='object')module.exports=SaturnBudget;
