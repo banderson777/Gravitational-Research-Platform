@@ -1,0 +1,144 @@
+{
+  "week": "2026-12-28",
+  "published": "2027-01-01",
+  "experiments": [
+    {
+      "sourceRun": "2026-12-31T21:57:18.352Z",
+      "interpretation": "The same third harmonic can come from a sharp bend or a smooth ripple. At a bend strength of 2 µas, adding a 0.05 µas ripple reduced that signal from 0.0728 to 0.0228 µas. The original ring test also produced false alarms.",
+      "refined": "A fourth harmonic could help distinguish a bend from a threefold ripple, but a weak fourfold variation in the apparent rim could hide the bend again.",
+      "prediction": "With a 2 µas bend and a 0.04 µas fourfold ripple, the signed fourth harmonic should fall within 0.005 µas of the smooth reference. This is a chosen sensitivity target for the model.",
+      "rule": {
+        "reference": [
+          0,
+          0
+        ],
+        "trial": [
+          2,
+          2
+        ],
+        "operator": "absBelow",
+        "threshold": 0.005
+      },
+      "ifMet": "The extra shape measurement can lose its contrast. Test several ripple orientations and realistic telescope coverage before using it to locate mass.",
+      "ifMissed": "This ripple did not hide the bend to the chosen precision. Vary its phase before interpreting the remaining contrast.",
+      "model": {
+        "lab": "eht",
+        "title": "Can a second shape measurement also be fooled?",
+        "gap": "The earlier model measured only the third harmonic. This test measures the fourth and adds a separate source of fourfold structure.",
+        "mode": "mean",
+        "pLabel": "Bend strength (µas)",
+        "qLabel": "Fourfold ripple (µas)",
+        "p": [
+          0,
+          1,
+          2,
+          4
+        ],
+        "q": [
+          0,
+          0.02,
+          0.04,
+          0.08
+        ],
+        "metric": "Signed fourth harmonic (µas)",
+        "formula": "p pi x * sin abs 2 pi / - * 0.1 6 pi * x * cos * + q 8 pi * x * cos * + 8 pi * x * cos * 2 *",
+        "expected": 0,
+        "control": "A pure threefold cosine has zero projection onto the fourth harmonic over a full turn.",
+        "method": "Keep a 0.1 µas threefold variation. Add the same mean-centered bend as before and an aligned fourfold cosine. Project the radial deviations onto twice the cosine of four times the angle. The sign preserves the orientation relative to this axis.",
+        "limit": "The ripple orientation is selected to oppose the bend. This is a geometric ambiguity in an ideal outline. There is no ray tracing or observational detection."
+      }
+    },
+    {
+      "sourceRun": "2026-12-31T21:57:18.352Z",
+      "interpretation": "Even with equal totals in both directions, a 20-minute schedule produced biases from −0.776% to +1.422% at peak imbalance one. The phase of the timing error changed the outcome.",
+      "refined": "For this clock fit, alternating direction more quickly should reduce bias when the delay and gravity signal are a quarter cycle apart, even when total observing time stays balanced.",
+      "prediction": "Shortening the direction cycle from 20 to 10 minutes at full imbalance should lower the signed bias by more than 0.5 percentage points. This tests one delay phase.",
+      "rule": {
+        "reference": [
+          2,
+          2
+        ],
+        "trial": [
+          1,
+          2
+        ],
+        "operator": "below",
+        "threshold": -0.5
+      },
+      "ifMet": "Faster switching reduced the signed bias under this schedule. Check the absolute bias over all delay phases and include time lost during switching.",
+      "ifMissed": "Shortening the cycle did not produce the predicted drop. Sweep delay phase and compare the worst absolute bias before choosing a cadence.",
+      "model": {
+        "lab": "pc",
+        "title": "Does faster switching reduce clock bias?",
+        "gap": "The first extension fixed the cycle at 20 minutes. This test keeps the session balanced and changes only the cycle length at each imbalance.",
+        "mode": "clock",
+        "pLabel": "Cycle (min)",
+        "qLabel": "Peak imbalance",
+        "p": [
+          5,
+          10,
+          20,
+          30,
+          40,
+          60
+        ],
+        "q": [
+          0,
+          0.5,
+          1
+        ],
+        "metric": "Gravity bias (%)",
+        "formula": "5 q * 2 pi * x * p / cos * x 6 / cos *",
+        "expected": 0,
+        "control": "A zero directional imbalance eliminates the signed delay at every minute.",
+        "method": "Use the same 120 one-minute observations and gravity estimator. Multiply the 5 fs cosine delay by a periodic directional imbalance. Each tabulated period fits an integer number of cycles. The delay phase stays fixed at π/2 relative to the original sine. Intermediate periods may not balance exactly.",
+        "limit": "The difference of two percentage biases is expressed in percentage points. The fit omits switching time, weather, outages and real delay measurements."
+      }
+    },
+    {
+      "sourceRun": "2026-12-31T21:57:18.352Z",
+      "interpretation": "In the previous grid model at signal-to-noise ratio 30, halving the cell crossing time from 0.5 to 0.25 ms reduced the predicted residual from 5.95 to 1.52 noise units. This suggests testing whether the numerical method itself matters at fixed spacing.",
+      "refined": "A higher-order spatial derivative should reduce the residual from wave dispersion at the same grid spacing and signal strength in this linear model.",
+      "prediction": "At signal-to-noise ratio 30 and a cell crossing time of 0.5 ms, switching from the three-point to the five-point derivative should lower the residual by more than 3 noise units.",
+      "rule": {
+        "reference": [
+          0,
+          3
+        ],
+        "trial": [
+          2,
+          3
+        ],
+        "operator": "below",
+        "threshold": -3
+      },
+      "ifMet": "The higher-order calculation reduced the modeled error. Test whether the gain survives a finite time step and a separate waveform before changing a search pipeline.",
+      "ifMissed": "The change of spatial derivative did not achieve the predicted gain. Test time integration and arrival-time fitting separately.",
+      "model": {
+        "lab": "mf",
+        "title": "Can a wider derivative stencil reduce waveform error?",
+        "gap": "The previous experiment varied resolution while holding the numerical method fixed. Here the grid and duration stay fixed.",
+        "mode": "wave",
+        "pLabel": "Five-point weight",
+        "qLabel": "Signal-to-noise ratio",
+        "p": [
+          0,
+          0.5,
+          1
+        ],
+        "q": [
+          0,
+          8,
+          16,
+          30
+        ],
+        "metric": "Residual (σ)",
+        "formula": "2 pi * x * 0.02 * pi x * 0.0005 * sinc * 1 p pi x * 0.0005 * sin pi x * 0.0005 * sin * * 3 / + sqrt * 2 pi * x * 0.02 * -",
+        "expected": 0,
+        "control": "A signal of zero amplitude leaves zero signal residual for either spatial derivative.",
+        "method": "Blend the three-point and five-point centered second derivatives in a linear wave equation. For u = π times frequency times 0.0005 s, the frequency ratio is sinc(u) times the square root of 1 + p sin²(u)/3. Accumulate phase for 20 ms, then fit amplitude and constant phase using the same whitened binary black hole spectrum.",
+        "limit": "This calculation holds time continuous and omits boundary effects. It cannot measure discretization error in a full relativistic merger or the computational cost of a wider stencil."
+      }
+    }
+  ]
+}
