@@ -3,6 +3,7 @@
   "published": "2027-01-01",
   "experiments": [
     {
+      "hypothesis": "Among simulated shadows with the same diameter, a sharp bend accompanied by a second ring could help distinguish a compact dark matter concentration from a more distant one.",
       "sourceRun": "2026-12-31T21:57:18.352Z",
       "interpretation": "The same third harmonic can come from a sharp bend or a smooth ripple. At a bend strength of 2 µas, adding a 0.05 µas ripple reduced that signal from 0.0728 to 0.0228 µas. The original ring test also produced false alarms.",
       "refined": "A fourth harmonic could help distinguish a bend from a threefold ripple, but a weak fourfold variation in the apparent rim could hide the bend again.",
@@ -49,6 +50,7 @@
       }
     },
     {
+      "hypothesis": "A residual error that reverses with the direction of motion could bias a redshift estimate when the experiment samples one direction more often.",
       "sourceRun": "2026-12-31T21:57:18.352Z",
       "interpretation": "Even with equal totals in both directions, a 20-minute schedule produced biases from −0.776% to +1.422% at peak imbalance one. The phase of the timing error changed the outcome.",
       "refined": "For this clock fit, alternating direction more quickly should reduce bias when the delay and gravity signal are a quarter cycle apart, even when total observing time stays balanced.",
@@ -96,6 +98,7 @@
       }
     },
     {
+      "hypothesis": "For a fixed error in a waveform template, increasing signal strength could make a phase mismatch easier to distinguish from random detector noise.",
       "sourceRun": "2026-12-31T21:57:18.352Z",
       "interpretation": "In the previous grid model at signal-to-noise ratio 30, halving the cell crossing time from 0.5 to 0.25 ms reduced the predicted residual from 5.95 to 1.52 noise units. This suggests testing whether the numerical method itself matters at fixed spacing.",
       "refined": "A higher-order spatial derivative should reduce the residual from wave dispersion at the same grid spacing and signal strength in this linear model.",
