@@ -15,8 +15,8 @@ def splice(base,parts):
         d['dv'][h]+=extra
         for k in ['t','y','dv']:
             d[k]=np.concatenate((d[k][:i],p[k][:-1],d[k][h:]))
-        events=np.full(len(p['t']),'Trim')
-        events[p['j']]='Rhea'
+        events=np.full(len(p['t']),'Trim',dtype='U10')
+        events[p['j']]=base['events'][i]
         d['events']=np.r_[d['events'][:i],events[:-1],d['events'][h:]]
     assert np.all(np.diff(d['t'])>0)
     return d

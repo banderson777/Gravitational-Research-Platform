@@ -139,6 +139,31 @@ const SaturnBudget=(()=>{
    baseline_ms:baseline,stats,direct,tested,arrivals,candidates,fitted,patches,
    method:root+'rhea.md',trace:root+'rhea-best.csv',survey:root+'ballistic.json'};
  }
- return {rheaStudy,run,names,phases,root,alternatives,sequences,arrivalStudy,cruiseNames,jointStudy};
+ const inner=node?require('./inner-data'):InnerData;
+ function innerStudy(x,p){
+  const budget=run(x,p);
+  if(!budget)return null;
+  const limit=budget.picked.available_ms,reserve=phases.mission;
+  const baseline=inner.rows.find(r=>r.id==='fixed-dx-tx-polar').through_ms+reserve;
+  const rows=inner.rows.map(r=>{
+   const total=r.through_ms+reserve,a=inner.targets[r.goal];
+   const target=r.goal==='b0'?'Temporary':a.peri+' × '+a.apo+' km';
+   return {id:r.id,dione:inner.seq[r.d],tethys:inner.seq[r.t],changed:r.d!=='dx'||r.t!=='tx',
+    target,visits:a.south,hours:a.hours,low_km:a.low,high_km:a.high,delay_h:a.delay??0,
+    ...r,gap_m:r.gap_m??null,velocity_ms:r.velocity_ms??null,min_dione_km:r.min_dione_km??null,
+    min_tethys_km:r.min_tethys_km??null,min_enceladus_km:r.min_enceladus_km??null,
+    reserve_ms:reserve,available_ms:limit,required_ms:total,margin_ms:limit-total,
+    saving_ms:baseline-total,within_budget:total<=limit,
+    terminal_allowance_ms:limit-reserve-r.prefix_ms-r.dione_ms-r.tethys_ms};
+  });
+  const ranked=rows.filter(r=>p.encInnerMode==='original'?!r.changed:p.encInnerMode==='alternate'?r.changed:
+   p.encInnerMode==='fixed'?!r.joint:true).sort((a,b)=>a.required_ms-b.required_ms);
+  const picked=ranked.find(r=>p.encInnerGoal==='all'||r.goal===p.encInnerGoal);
+  const comparison=Object.keys(inner.targets).map(k=>ranked.find(r=>r.goal===k));
+  return {picked,comparison,rows,baseline_ms:baseline,stats:{dione:inner.dione,tethys:inner.tethys,
+    samples:inner.samples,shortlist:inner.shortlist,joint:rows.filter(r=>r.joint).length},
+    temporary:inner.targets.b0,method:root+'inner.md',trace:root+'inner-best.csv',arcs:root+'inner-arcs.csv'};
+ }
+ return {innerStudy,rheaStudy,run,names,phases,root,alternatives,sequences,arrivalStudy,cruiseNames,jointStudy};
 })();
 if(typeof module==='object')module.exports=SaturnBudget;

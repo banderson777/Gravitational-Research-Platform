@@ -25,14 +25,27 @@ def replay(m,key,path,prefix='arrival'):
     checks=np.array(checks)
     print(key,'entry (m, m/s)',norm(checks[:2,:3],axis=1)*1000,norm(checks[:2,3:],axis=1)*1000)
     print(key,'tour max (m, m/s)',norm(checks[2:,:3],axis=1).max()*1000,norm(checks[2:,3:],axis=1).max()*1000)
-    print('Insertion speed',1000*norm(incoming[-1,3:]-nb.state(602,t[-1],699)[3:]))
-    print(screen(SimpleNamespace(batch=SimpleNamespace(m=m)),t[-1],y[-1]))
+    print('Terminal speed',1000*norm(incoming[-1,3:]-nb.state(602,t[-1],699)[3:]))
+    # Continue the final arc from its independently propagated endpoint.
+    actual=y[-1]+checks[-1]
+    end=t[-1]
+    if rows[-1]['event']=='Match':
+        from inner_fit import branches
+        q=branches()[0]
+        assert q['entry']==end
+        actual=m.arc(end,actual,q['epoch'],tol=8e-13,cap=120).y[:,-1]
+        end=q['epoch']
+        print('Polar position difference (m)',1000*norm(actual[:3]-q['state'][:3]))
+    test=screen(SimpleNamespace(batch=SimpleNamespace(m=m)),end,actual if prefix=='inner' else y[-1])
+    print(test)
+    if prefix=='inner':
+        assert test['hours']==48 and test['south']>=2
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('--kernels',type=Path,required=True)
     p.add_argument('--folder',type=Path,default=nb.ROOT/'research')
-    p.add_argument('--prefix',choices=['arrival','joint','rhea'],default='arrival')
+    p.add_argument('--prefix',choices=['arrival','joint','rhea','inner'],default='arrival')
     p.add_argument('ids',nargs='+')
     args=p.parse_args()
     args.input,args.grid=None,1800

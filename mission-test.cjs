@@ -595,6 +595,63 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
    assert(s.required_ms>=q.required_ms&&s.powered_tour_burns===arcs.length-3);
   }
  }
+ {
+  const s=B.innerStudy(win,p),q=s.picked;
+  near(s.baseline_ms,B.rheaStudy(win,p).picked.required_ms,1e-6);
+  assert.equal(B.innerStudy(a.ranked.find(x=>m.iso(x.r.launch).startsWith('2039')),p),null);
+  assert.equal(s.comparison.length,4);
+  assert.equal(s.rows.length,196+s.stats.joint);assert.equal(new Set(s.rows.map(r=>r.id)).size,s.rows.length);
+  assert.equal(s.stats.samples,6886);assert.equal(s.stats.shortlist,325);
+  assert(q.changed&&q.joint&&q.goal==='ecc'&&q.saving_ms>80&&q.margin_ms<0);
+  assert(s.temporary.incoming>0&&s.temporary.energy<0);
+  const read=name=>require('fs').readFileSync(require('path').join(__dirname,'research',name+'.csv'),'utf8')
+   .trim().split(/\r?\n/).slice(1).map(row=>row.split(','));
+  const arcs=new Map(),base=read('rhea-best');
+  function cost(lines){
+   let sum=0,last=0;
+   for(const line of lines){
+    assert(+line[3]>last);last=+line[3];
+    const amount=Math.hypot(...line.slice(10,13).map(Number));
+    near(amount,+line[13],1e-6);sum+=amount;
+   }
+   return sum;
+  }
+  for(const line of read('inner-arcs')){
+   if(!arcs.has(line[0]))arcs.set(line[0],[]);
+   arcs.get(line[0]).push(line);
+  }
+  for(const row of s.rows){
+   const sum=row.prefix_ms+row.dione_ms+row.tethys_ms+row.terminal_ms+905;
+   near(row.required_ms,sum,1e-6);near(row.terminal_allowance_ms-row.terminal_ms,row.margin_ms,1e-6);
+   assert(row.reserve_ms===905&&!row.within_budget&&row.hours===48&&row.visits>=2&&row.low_km>=10&&row.high_km<=1250);
+   assert(row.required_ms>=q.required_ms);
+   if(row.joint){
+    const history=arcs.get(row.id);
+    near(cost(history),row.through_ms,1e-6);assert.equal(history.length,row.burns+2);
+    assert(row.gap_m<1&&row.velocity_ms<.001&&row.min_dione_km>=100&&row.min_tethys_km>=100&&row.min_enceladus_km>=10);
+   }else{
+    let through=s.rows.find(r=>r.id==='fixed-dx-tx-'+row.goal).through_ms;
+    for(const tag of [row.d,row.t]){
+     if(tag.endsWith('x'))continue;
+     const patch=arcs.get(tag),i=base.findIndex(x=>x[3]===patch[0][3]),j=base.findIndex(x=>x[3]===patch.at(-1)[3]);
+     assert(j>i&&i>=0);
+     through+=cost(patch)-cost(base.slice(i,j+1));
+    }
+    near(row.through_ms,through,1e-6);
+   }
+  }
+  near(cost(read('inner-best')),q.through_ms,1e-6);
+  for(const mode of ['original','alternate','fixed','all'])for(const goal of ['polar','low','ecc','b0']){
+   const r=B.innerStudy(win,{...p,encScope:'arrival',encInnerMode:mode,encInnerGoal:goal});
+   assert(r.picked.goal===goal&&r.picked.reserve_ms===905);
+   if(mode==='fixed')assert(!r.picked.joint);
+   if(mode==='alternate'||mode==='original')assert.equal(r.picked.changed,mode==='alternate');
+   if(mode==='all'&&['polar','b0'].includes(goal))near(cost(read('inner-'+goal)),r.picked.through_ms,1e-6);
+  }
+  assert(B.innerStudy(win,{...p,encCap:4000,encWet:12000}).picked.within_budget);
+  assert(!B.innerStudy(win,{...p,encCap:4000,encWet:3000}).picked.within_budget);
+  console.log('Dione and Tethys blocks, joint fits, capture screens, budget and overrides passed.');
+ }
  const bounds=require('./research/joint-boundaries.json');
  assert.equal(bounds.links.length,84);assert.equal(Object.keys(bounds.cruises).length,7);
  for(const [k,cr] of Object.entries(bounds.cruises)){
@@ -686,8 +743,8 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
  const free=B.run(win,{...p,encScope:'arrival',encCap:2900});
  assert(free.picked.passed);assert(free.picked.available_ms<2900);
  assert.throws(()=>m.check({...p,encDry:p.encWet}));
- const old={...p};for(const k of ['encRhea','encCapture','encCruise','encJoint','encArrival','encSequence','encApo','encCase','encScope','encDry','encWet','encCap','encIsp'])delete old[k];
- assert.equal(m.check(old).encRhea,'fuel');assert.equal(m.check(old).encCapture,'powered');assert.equal(m.check(old).encCap,2402);assert.equal(m.check(old).encApo,'auto');assert.equal(m.check(old).encArrival,'fuel');assert.equal(m.check(old).encJoint,'fuel');assert.equal(m.check(old).encCruise,'all');
+ const old={...p};for(const k of ['encInnerMode','encInnerGoal','encRhea','encCapture','encCruise','encJoint','encArrival','encSequence','encApo','encCase','encScope','encDry','encWet','encCap','encIsp'])delete old[k];
+ assert.equal(m.check(old).encInnerGoal,'all');assert.equal(m.check(old).encInnerMode,'all');assert.equal(m.check(old).encRhea,'fuel');assert.equal(m.check(old).encCapture,'powered');assert.equal(m.check(old).encCap,2402);assert.equal(m.check(old).encApo,'auto');assert.equal(m.check(old).encArrival,'fuel');assert.equal(m.check(old).encJoint,'fuel');assert.equal(m.check(old).encCruise,'all');
  console.log('Saturn shooting histories, dates, 3D correction norms, continuity, budgets and old notebook defaults passed.');
  const C=require('./dist/enceladus-check'),v=C.screen(win);
  assert(v.cruise.converged&&v.entry.solved&&v.cruise.clearance>1e5);
