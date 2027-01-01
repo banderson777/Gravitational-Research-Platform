@@ -860,6 +860,50 @@ const SolarMissionView=(()=>{
  function connectedTour(x){
   const B=SaturnBudget;
   if(!EnceladusCheck.matches(x))return;
+  const linked=add(analysis,'section',undefined,'md-validation md-coupled');
+  add(linked,'h3','Dione to Enceladus · Joint trajectory search');
+  add(linked,'p','28 October 2038 launch · Compare 16 Dione, 12 Tethys and seven Enceladus flybys optimized together. The first Enceladus approach and final insertion are separate events. E37 is the previous seven-flyby route.');
+  const lf=add(linked,'div',undefined,'md-test-fields');
+  const linkedGoal=field(lf,'encLinkedGoal','Rank the joint solutions',[['slower','Lowest cost below E37 approach speed'],['fuel','Lowest mission cost'],['balanced','Slowest within 10 m/s of minimum cost'],['speed','Slowest first encounter']]);
+  const linkedReserve=field(lf,'encLinkedReserve','Protected allowance',[['0','Keep 905 m/s'],['25','Add 25 m/s'],['50','Add 50 m/s'],['100','Add 100 m/s']]);
+  const linkedBody=add(linked,'div',undefined,'md-budget-body');
+  linkedBody.setAttribute('aria-live','polite');
+  function showCoupled(){
+   const s=study.coupled=B.coupledStudy(x,p),q=s.picked,b=s.reference,f=v=>fmt(v,1),box=linkedBody;
+   box.replaceChildren();
+   add(box,'div',(q.within_budget?'Remaining ':'Shortfall ')+f(Math.abs(q.margin_ms))+' m/s · '+f(q.required_ms)+' m/s required','md-verdict');
+   add(box,'strong',q.id+' · First encounter '+f(Math.abs(q.speed_reduction_ms))+' m/s '+(q.speed_reduction_ms>0?'slower':'faster')+' than E37 · '+f(Math.abs(q.saving_ms))+' m/s '+(q.saving_ms>0?'saved':'added')+' overall');
+   add(box,'p','The 10 m/s option finds the slowest first encounter within 10 m/s of the lowest mission cost. Speeds are moon-relative two-body excess estimates. Mission totals include all powered corrections and the same '+q.reserve_ms+' m/s allowance. Earth injection is separate.');
+   table(['Route','First v∞','Final v∞','Insertion','Total','Margin'],[['Previous',b],['Slower approach',s.leaders.slower],['Lowest cost',s.leaders.fuel],['Within 10 m/s',s.leaders.balanced],['Slowest',s.leaders.speed]].map(([label,r])=>[label+' · '+r.id,f(r.first_excess_ms),f(r.final_excess_ms),f(r.insertion_ms),f(r.required_ms),f(r.margin_ms)]),box);
+   add(box,'p','All values in m/s. The mass and cap settings below allow '+f(q.available_ms)+' m/s. The protected allowance includes 522 for corrections and maintenance, 250 for landing, 133 for margin and '+(q.reserve_ms-905)+' extra for extended operations.');
+   const remaining=q.available_ms-q.prefix_ms-q.reserve_ms;
+   const width=Math.max(remaining,b.through_ms-q.prefix_ms,q.through_ms-q.prefix_ms)*1.02;
+   const chart=add(box,'div',undefined,'md-fuel');
+   add(chart,'strong','Budget from Dione · '+(remaining>0?f(remaining)+' m/s available at the white line':'already exhausted'));
+   for(const r of [b,q]){
+    const items=[['Approach',r.through_ms-q.prefix_ms-r.returns_ms-r.insertion_ms],['Seven returns',r.returns_ms],['Insertion',r.insertion_ms]];
+    const bar=add(chart,'div',undefined,'md-fuel-bar');
+    for(const [label,value] of items){
+     const span=add(bar,'span');span.style.width=100*value/width+'%';span.title=label+' · '+f(value)+' m/s';
+    }
+    if(remaining>0)add(bar,'i').style.left=100*remaining/width+'%';
+    const key=add(chart,'div',undefined,'md-fuel-key');
+    for(const [label,value] of items)add(key,'span',(label==='Approach'?r.id+' · ':'')+label+' '+f(value));
+   }
+   const detail=add(box,'details');add(detail,'summary','Inspect all 35 flybys and the insertion budget');
+   add(detail,'p','Earlier burns '+f(q.prefix_ms)+' + Dione legs '+f(q.dione_ms)+' + Tethys legs '+f(q.tethys_ms)+' + Enceladus returns '+f(q.returns_ms)+' + insertion '+f(q.insertion_ms)+' m/s before reserves. Each leg starts with a flyby burn and includes the corrections up to the next encounter.');
+   table(['Encounter','UTC date','Altitude · km','Incoming v∞','Flyby burn','Leg total'],s.legs.map(r=>[r.moon+' '+r.pass_number,r.utc.slice(0,10),f(r.altitude_km),f(r.excess_ms),f(r.flyby_ms),f(r.transfer_ms)]),detail);
+   add(detail,'p','Insertion on '+q.arrival_utc.slice(0,10)+' · '+q.visits+' southern visits in 48 hours at '+f(q.low_km)+'–'+f(q.high_km)+' km altitude. Long-term orbit stability and reserve adequacy remain unverified.');
+   const trials=add(box,'details');add(trials,'summary',s.valid+' of '+s.rows.length+' fits passed trajectory checks');
+   add(trials,'p','Targets are optional. Ranking uses the achieved first speed after reconnecting the arcs. A pass requires at least 100 km flyby clearance, local continuity and a 48-hour orbit check. Budget closure is tested separately.');
+   table(['Case','Target','Achieved','Min E altitude · km','Total','Check'],s.rows.map(r=>[r.id,r.goal_ms||'Free',f(r.first_excess_ms),f(r.min_flyby_km),f(r.required_ms),r.reason||'Passed']),trials);
+   const buttons=add(box,'div',undefined,'md-flight-buttons');
+   add(buttons,'button','Export joint fits').onclick=()=>{if(!dirty)csv(s.rows,'coupled-fits');};
+   add(buttons,'button','Export joint encounters').onclick=()=>{if(!dirty)csv(s.history,'coupled-encounters');};
+   add(box,'a','Burn vectors for every case ↗').href=s.arcs;
+   add(box,'a','Joint search method and checks ↗').href=s.method;
+   metrics([['First v∞',f(q.first_excess_ms)+' m/s'],['Insertion',f(q.insertion_ms)+' m/s'],['Full mission',f(q.required_ms)+' m/s'],['Full margin',f(q.margin_ms)+' m/s']]);
+  }
   const fly=add(analysis,'section',undefined,'md-validation md-returns');
   add(fly,'h3','Seven leveraged Enceladus flybys');
   add(fly,'p','28 October 2038 · Starting at the last Tethys pass, compare seven gravity assists and the burns between them with the previous direct approach. Every case protects 905 m/s. Earth injection is separate.');
@@ -1064,7 +1108,7 @@ const SolarMissionView=(()=>{
   add(el,'h3','Connected Saturn tour · 3D multiple shooting');
   add(el,'p','Three precomputed optimizations join all 58 legs from the first Titan flyby to a 25 km polar orbit target. Change the fuel assumptions to compare them. Dates and flyby geometry were solved offline.');
   const inputs=add(el,'div',undefined,'md-test-fields');
-  const controls=[priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
+  const controls=[linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
    field(inputs,'encCase','Trajectory',[['auto','Lowest Δv'],...Object.entries(B.names)]),
    field(inputs,'encScope','Budget scope',[['mission','Full mission'],['orbit','Arrival + targeting'],['arrival','Insertion only']]),
    field(inputs,'encCap','Mission cap · m/s'),field(inputs,'encIsp','Specific impulse · s'),
@@ -1081,6 +1125,7 @@ const SolarMissionView=(()=>{
    showRhea();
    showInner();
    showReturns();
+   showCoupled();
    content.replaceChildren();
    const para=(s,c)=>add(content,'p',s,c);
    msg.textContent=(v.passed?'Within the selected budget':'Over the selected budget')+' by '+fmt(Math.abs(v.margin_ms),1)+' m/s · '+v.case_name;

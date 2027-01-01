@@ -190,6 +190,27 @@ const SaturnBudget=(()=>{
     history:Object.values(returns.legs).flat(),trace:root+'returns-'+key+'.csv',
     arcs:root+'returns-arcs.csv',method:root+'returns.md'};
  }
- return {flybyStudy,innerStudy,rheaStudy,run,names,phases,root,alternatives,sequences,arrivalStudy,cruiseNames,jointStudy};
+ const coupled=node?require('./coupled-data'):CoupledData;
+ function coupledStudy(x,p){
+  const budget=run(x,p);
+  if(!budget)return null;
+  const limit=budget.picked.available_ms,extra=Number(p.encLinkedReserve??0);
+  if(![0,25,50,100].includes(extra))throw Error('Invalid extended mission allowance.');
+  const reserve=phases.mission+extra;
+  const baseline=returns.rows.find(r=>r.id==='E37');
+  const price=r=>({...r,reserve_ms:reserve,available_ms:limit,required_ms:r.through_ms+reserve,
+   margin_ms:limit-r.through_ms-reserve,saving_ms:baseline.through_ms-r.through_ms,
+   speed_reduction_ms:baseline.first_excess_ms-r.first_excess_ms,
+   within_budget:r.passed&&r.through_ms+reserve<=limit});
+  const reference=price(baseline),rows=coupled.rows.map(price);
+  const valid=rows.filter(r=>r.passed).sort((a,b)=>a.required_ms-b.required_ms);
+  const slowest=routes=>routes.reduce((a,b)=>a.first_excess_ms<=b.first_excess_ms?a:b);
+  const leaders={slower:valid.find(r=>r.speed_reduction_ms>0),fuel:valid[0],
+   balanced:slowest(valid.filter(r=>r.required_ms<=valid[0].required_ms+10)),speed:slowest(valid)};
+  const picked=leaders[p.encLinkedGoal]??leaders.slower;
+  return {reference,rows,valid:valid.length,leaders,picked,legs:coupled.legs.filter(r=>r.case===picked.id),
+    history:coupled.legs,arcs:root+'coupled-arcs.csv',method:root+'coupled-returns.md'};
+ }
+ return {coupledStudy,flybyStudy,innerStudy,rheaStudy,run,names,phases,root,alternatives,sequences,arrivalStudy,cruiseNames,jointStudy};
 })();
 if(typeof module==='object')module.exports=SaturnBudget;

@@ -17,7 +17,7 @@ def mesh(batch,d,terminal='Enceladus'):
     idx=np.array([i for i,name in enumerate(events) if name in nb.MOONS])
     bodies=np.array([nb.MOONS[events[i]] for i in idx])
     spacing=np.repeat(np.diff(t[idx])/np.maximum(8,np.ceil(np.diff(t[idx])/
-        np.array([{'Titan':3.,'Rhea':.5,'Dione':.3,'Tethys':.22}[events[i]]*D for i in idx[:-1]]))),np.diff(idx))
+        np.array([{'Titan':3.,'Rhea':.5,'Dione':.3,'Tethys':.22,'Enceladus':.22}[events[i]]*D for i in idx[:-1]]))),np.diff(idx))
     count=np.ceil(np.diff(t)/spacing).astype(int)
     count=np.maximum(count,1)
     first=np.r_[0,count.cumsum()]

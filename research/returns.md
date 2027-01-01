@@ -32,7 +32,7 @@ The [Orbilander report, Appendix B.2.2](https://ntrs.nasa.gov/api/citations/2020
 | Unallocated margin | 133 |
 | **Total from unrounded vectors** | **2,609.06** |
 
-The insertion saving is 409.6 m/s. The pre-insertion cost increases by 308.5 m/s. The [concept budget, Exhibit 3-15](https://science.nasa.gov/wp-content/uploads/2023/11/enceladus-orbilander.pdf#page=36) leaves only 271.55 m/s from the last Tethys node onward. Even free insertion still leaves E37 about 98.3 m/s over. A useful follow-up would vary the earlier Tethys and Dione encounters to lower the initial Enceladus excess speed. Earth injection is separate. The user can add 25, 50 or 100 m/s to the protected allocation. These are sensitivities, with no estimate of the actual extension cost.
+The insertion saving is 409.6 m/s. The pre-insertion cost increases by 308.5 m/s. The [concept budget, Exhibit 3-15](https://science.nasa.gov/wp-content/uploads/2023/11/enceladus-orbilander.pdf#page=36) leaves only 271.55 m/s from the last Tethys node onward. Even free insertion still leaves E37 about 98.3 m/s over. The [joint follow-up](coupled-returns.md) varies all 16 Dione and 12 Tethys encounters together with the seven Enceladus returns. Earth injection is separate. The user can add 25, 50 or 100 m/s to the protected allocation. These are sensitivities, with no estimate of the actual extension cost.
 
 ## Search and checks
 

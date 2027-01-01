@@ -178,6 +178,26 @@ class Tour:
         A = ss.diags(weights)@J
         rhs = -A.T@(weights*jump.ravel())
         mat = A.T@A+ss.diags(reg**2)
+        if hasattr(self,'speed_goal'):
+            # Soft constraint on the pre-impulse, moon-relative two-body
+            # specific energy. Include moving-endpoint and moon acceleration.
+            q,goal,strength = self.speed_goal
+            k = j[q]
+            body = int(self.b[q])
+            mu = nb.GM[body]
+            r = y[k,:3]-moon[q,:3]
+            u = right[k-1]-moon[q,3:]
+            acc = (nb.state(body,t[k]+1,699)[3:]-nb.state(body,t[k]-1,699)[3:])/2
+            rows = slice(3*k,3*k+3)
+            du = b[3*k-3:3*k]+ss.hstack([ss.csr_matrix((3,space.shape[1])),
+                bt.tocsr()[rows]-columns(acc[None,:])@L[k:k+1]])
+            dr = ss.hstack([space[rows],ss.csr_matrix((3,l))])
+            scale = strength/max(.25,norm(u))
+            residual = scale*(.5*(u@u-goal**2)-mu/norm(r))
+            jac = scale*(ss.csr_matrix(u[None,:])@du+
+                         mu/norm(r)**3*(ss.csr_matrix(r[None,:])@dr))
+            mat += jac.T@jac
+            rhs -= residual*jac.toarray().ravel()
         sol = spsolve(mat.tocsc(),rhs) if not self.freeze else np.r_[spsolve(mat.tocsc()[:-3*l,:-3*l],rhs[:-3*l]),np.zeros(3*l)]
         # Fix active altitude and time bounds before applying a trial step.
         bound = np.minimum(self.hours*3600, np.array([21600. if i==606 else getattr(self,'return_bound',7200.) if i==602 else 7200. for i in self.b]))
