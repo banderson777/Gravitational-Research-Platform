@@ -946,6 +946,40 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
   assert.throws(()=>P.run(win,{...p,encFlightCase:'unknown'}));
   console.log('P15 finite burns, paired trials, Wilson bounds, recovery and positive-margin gates passed.');
  }
+ {
+  const R=require('./dist/p15-recovery'),D=require('./dist/p15-recovery-data'),s=R.run(win,p),q=s.picked;
+  assert.equal(R.run(a.ranked.find(x=>m.iso(x.r.launch).startsWith('2039')),p),null);
+  assert.equal(s.grid.length,48);assert.notEqual(s.search_seed,s.validation_seed);
+  assert.equal(s.rows.length,12);assert.equal(q.id,'forced');
+  for(const k of ['force','aid','trim','delay','spare','extra_kg'])assert.equal(q[k],s.grid[0][k]);
+  assert.equal(q.successes,2967);near(q.lower95,.98539767,1e-7);near(q.p05_ms,28.848,.001);
+  assert.equal(q.extra_kg,80);assert(q.meets_target&&q.bridged===q.missing&&q.missing>0);
+  assert.equal(s.replay[1].hours,720);assert.equal(s.replay[2].hours,32);
+  const by=Object.fromEntries(s.rows.map(u=>[u.id,u]));
+  assert(by.one_spare.meets_target&&by.one_spare.rate<q.rate);
+  assert.equal(by.no_spare.successes,0);assert.equal(by.slow_swap.successes,0);
+  assert.equal(by.dark.bridged,0);assert(!by.dark.meets_target&&!by.no_trim.meets_target&&!by.shared.meets_target);
+  assert(by.combined.meets_target&&!by.original.meets_target);
+  for(const u of s.rows){
+   let pass=0;
+   assert.equal(u.n,3000);assert.equal(u.successes,D.cases[u.id].success);
+   assert.equal(u.successes+Object.keys(R.failures).reduce((sum,k)=>sum+u[k],0),u.n);
+   for(const [tour,keep,eq,code,gate,miss,retry,swaps,gaps,aid,trim] of D.rows[u.id]){
+    assert(retry<=miss&&swaps<=miss&&aid<=gaps&&eq>=tour+keep-1&&trim<=tour+keep+1);
+    if(code){assert(D.stops[gate]);continue;}
+    const covered=Math.min(16.4,keep/1000);
+    const required=eq/1000+(275-covered)*326/220+630;
+    if(tour+Math.max(0,keep-16400)<1497000&&6610*Math.exp(-required/(326*9.80665))>2690+u.extra_kg)pass++;
+   }
+   assert.equal(pass,u.successes);
+  }
+  const strict=R.run(win,{...p,encChainExtra:'50'});
+  assert.equal(strict.picked.successes,0);assert.equal(strict.picked.fuel,q.completions);
+  assert.equal(strict.samples.filter(u=>u.margin_ms===null).length,q.n-q.completions);
+  const legacy={...p};delete legacy.encProtection;assert.equal(m.check(legacy).encProtection,'forced');
+  assert.throws(()=>R.run(win,{...p,encProtection:'unknown'}));
+  console.log('P15 redundancy search, independent validation, blackout and mass-adjusted reserves passed.');
+ }
  const bounds=require('./research/joint-boundaries.json');
  assert.equal(bounds.links.length,84);assert.equal(Object.keys(bounds.cruises).length,7);
  for(const [k,cr] of Object.entries(bounds.cruises)){

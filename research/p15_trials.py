@@ -97,19 +97,25 @@ def corrections(folder,model,force,precomp):
     return b,x
 def lengths(a):
     return np.sqrt(np.einsum('ij,ij->i',a,a))
-def trial(folder,model,case,count):
+def trial(folder,model,case,count,protection=None):
     force,sigma,delay,p,precomp,filtered=CASES[case]
+    seed=SEED
+    if protection:
+        assert case=='compound'
+        force,delay,seed=protection.force,protection.delay,protection.seed
     nominal=model['cmd']
     planned,error=corrections(folder,model,force,precomp)
-    rng=np.random.default_rng(SEED)
+    rng=np.random.default_rng(seed)
     state=np.zeros((count,6))
-    perturb=np.random.default_rng(SEED+2)
-    missing=np.random.default_rng(SEED+3)
+    perturb=np.random.default_rng(seed+2)
+    missing=np.random.default_rng(seed+3)
     outage_window=case in ('gaps','compound','combined_fast')
     predicted=state.copy()
     obs=np.array([sigma]*3+[sigma*.001]*3)
-    bias=np.random.default_rng(SEED+1).standard_normal((count,6))*obs*.5 if case in ('biased','compound','combined_fast') else 0.
+    bias=np.random.default_rng(seed+1).standard_normal((count,6))*obs*.5 if case in ('biased','compound','combined_fast') else 0.
     measurement=np.diag(obs**2)
+    if protection and protection.aid:
+        measurement=np.diag(protection.obs**2)
     covariance=measurement.copy()*1e6
     active=np.ones(count,bool)
     reason=np.full(count,'complete',dtype='U16')
@@ -129,7 +135,10 @@ def trial(folder,model,case,count):
             estimate=predicted+(reading-predicted)@L.T
             if outage_window and k:
                 blind=missing.random(count)<.05
-                estimate[blind]=predicted[blind]
+                if protection:
+                    estimate=protection.observe(state,reading,predicted,L,blind,active)
+                else:
+                    estimate[blind]=predicted[blind]
             covariance=(np.eye(6)-L)@covariance@(np.eye(6)-L).T+L@measurement@L.T
         feedback=-(estimate+err[:6])@model['guide'][k].T
         # One delayed retry uses the original command. The next gate retargets.
@@ -146,7 +155,10 @@ def trial(folder,model,case,count):
         outage=(u[:,0]<p)&(fired>0)
         if (case=='saturn_miss' and k==0) or (case in ('capture_miss','capture_fast') and k==split):
             outage[:]=True
+        if protection:
+            outage,blocked=protection.ignition(k,active,large,outage)
         late=outage&(delay>0)&(u[:,1]>=p)&(delay+duration*.5<dt)
+        if protection:late&=~blocked
         executed=~outage|late
         miss+=active&outage
         retry+=active&late
@@ -156,6 +168,10 @@ def trial(folder,model,case,count):
         rot=np.cross(z[:,7:10],wanted)*np.where(large,angle,rangle)[:,None]
         delivered=fired*executed*np.maximum(0,1+np.where(large,mag,rmag)*z[:,6])
         burned=(wanted+rot)*(delivered/np.maximum(1.e-16,lengths(wanted+rot)))[:,None]
+        if protection:
+            target=wanted*(fired*executed/np.maximum(speed,1.e-16))[:,None]
+            burned,trim=protection.steer(large,burned,target,active)
+            delivered+=trim
         # Local finite-thrust equivalent perturbation. A delayed retry loses
         # the position leverage of the missed interval. A missed burn has
         # neither thrust nor a nominal finite-burn offset.
@@ -171,6 +187,9 @@ def trial(folder,model,case,count):
             predicted=estimate@phi.T+model['drift'][k]
             q=max(.00015,norm(base)*(.00065 if norm(base)>.3 else .011))
             covariance=phi@(covariance+np.diag([0.]*3+[q*q]*3))@phi.T
+            if protection and protection.aid:
+                g=np.vstack([np.eye(3)*(.5*dt*dt),np.eye(3)*dt])
+                covariance+=1.e-16*(g@g.T)
             covariance=.5*(covariance+covariance.T)
         halfway=shifted@mid[:3].T
         end=shifted@phi.T+model['drift'][k]
@@ -193,6 +212,7 @@ def trial(folder,model,case,count):
             stopped[ids]=k
             reason[ids]=code
             active[ids]=False
+        if protection:fail(protection.failed,'propulsion')
         fail((duration*.5>dt)|(prior_end>model['t'][k]-.5*duration),'schedule')
         prior_end=model['t'][k]+.5*duration+late*delay
         fail(lengths(feedback)>5.,'control')

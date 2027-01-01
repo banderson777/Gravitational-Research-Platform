@@ -12,13 +12,16 @@ def check(args):
     et=t[-1]
     pre=y[-1].copy()
     pre[3:]-=dv[-1]/1000
-    delay=np.array([0.,5.,30.,180.])
-    with np.load(args.folder/'p15-fine-890.npz') as data:
+    upgrade='recovery' in args.names
+    force=1290 if upgrade else 890
+    delay=np.array([0.,5.,10.,15.,30.,180.]) if upgrade else np.array([0.,5.,30.,180.])
+    burn_file='p15-burn-1290.npz' if upgrade else 'p15-fine-890.npz'
+    with np.load(args.folder/burn_file) as data:
         command=data['cmd'][-1]
-        duration=data['adjusted'][-1,6]
-    cmd=command-(data_offset(args.folder)@m['guide'][m['split']].T)
+        offset=data['adjusted'][-1,:6]
+    cmd=command-(offset@m['guide'][m['split']].T)
     mass=mass_profile(dv)[-1]
-    duration=mass*VE*(-np.expm1(-np.linalg.norm(cmd)/VE))/890
+    duration=mass*VE*(-np.expm1(-np.linalg.norm(cmd)/VE))/force
     start=et-.5*duration+delay
     states=step(b,np.full(len(delay),et),np.tile(pre,(len(delay),1)),start-et,.16)[:,:6]
     low=np.full(len(delay),np.inf)
@@ -30,7 +33,7 @@ def check(args):
         low=np.minimum(low,out[:,49]-252.1)
         states=out[:,:6].copy()
         if i<120:
-            inc=-VE*np.log1p(-h*890/(VE*mass-i*h*890))
+            inc=-VE*np.log1p(-h*force/(VE*mass-i*h*force))
             states[:,3:]+=inc*cmd/np.linalg.norm(cmd)/1000
     end=start+duration
     # Join the 5-minute sampling clock at 600 seconds past nominal arrival.
@@ -65,8 +68,6 @@ def check(args):
         active=active[ok]
     rows=[dict(delay_s=d,hours=l,low_km=a,high_km=h,upkeep_ms=c) for d,l,a,h,c in zip(delay,hours,low,high,upkeep)]
     print(rows)
-    (args.folder/'p15-capture.json').write_text(json.dumps(rows))
-
-def data_offset(folder):
-    with np.load(folder/'p15-fine-890.npz') as data:return data['adjusted'][-1,:6]
+    target='recovery-capture.json' if upgrade else 'p15-capture.json'
+    (args.folder/target).write_text(json.dumps(rows))
 if __name__=='__main__':check(options())

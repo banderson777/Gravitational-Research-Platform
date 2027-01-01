@@ -860,6 +860,43 @@ const SolarMissionView=(()=>{
  function connectedTour(x){
   const B=SaturnBudget;
   if(!EnceladusCheck.matches(x))return;
+  const protect=add(analysis,'section',undefined,'md-validation md-protection');
+  add(protect,'h3','P15 · Autonomous recovery under combined stress');
+  add(protect,'p','Compare 48 engine, guidance and navigation designs. The selected design faces 3,000 new trials per scenario, from Saturn capture through 30 days in Enceladus orbit. Every trial includes large burn errors, tracking bias, missing observations and tenfold acceleration uncertainty.');
+  const protection=field(add(protect,'div',undefined,'md-test-fields'),'encProtection','Recovery test',Object.entries(P15Recovery.labels));
+  const recoveryBody=add(protect,'div',undefined,'md-budget-body');
+  recoveryBody.setAttribute('aria-live','polite');
+  function showProtection(){
+   const s=study.p15Recovery=P15Recovery.run(x,p),r=s.picked,box=recoveryBody;
+   const pct=x=>fmt(x*100,2)+'%',f=x=>x==null?'—':fmt(x,2);
+   box.replaceChildren();
+   add(box,'div',(r.meets_target?'Meets 95% target':'Below 95% target')+' · '+r.successes+' of '+r.n+' passed · '+pct(r.rate),'md-verdict');
+   const meter=add(box,'div',undefined,'md-fuel');
+   add(meter,'strong','One-sided 95% lower confidence bound · '+pct(r.lower95));
+   const bar=add(meter,'div',undefined,'md-fuel-bar'),seg=add(bar,'span');
+   seg.style.width=100*r.lower95+'%';seg.style.setProperty('--segment',r.meets_target?'#44c6be':'#f4b56f');
+   add(bar,'i').style.left='95%';
+   add(meter,'p',r.completions?'Margin after reserves on '+r.completions+' completed flights · median '+f(r.median_ms)+' m/s · fifth percentile '+f(r.p05_ms)+' m/s.':'No trajectory completed. Partial costs cannot establish a margin.');
+   add(box,'strong',(r.force===1290?'2 × 645':'2 × 445')+' N active · '+r.spare+' spare engines · '+r.delay+' s recovery · '+r.extra_kg+' kg added dry mass');
+   add(box,'p',(r.forced?'One main engine fails at insertion. ':'No forced insertion failure. ')+(r.burst?'Ground outages average five consecutive fixes. ':'Ground fixes drop independently. ')+(r.aid?'Auxiliary precision is '+r.aid+' m and '+r.aid+' mm/s per axis. ':'The filter relies on ground tracking. ')+r.bridged+' of '+r.missing+' missing fixes had auxiliary coverage. In-burn guidance targets '+fmt(100*r.trim,0)+'% of measured impulse error.');
+   add(box,'p','Shared faults block '+pct(r.common)+' of missed starts in this model. '+r.switched+' trials requested a standby engine. '+Object.entries(P15Recovery.failures).filter(([k])=>r[k]).map(([k,label])=>label+' · '+r[k]).join(' / '));
+   add(box,'p','Budget · '+r.cap_ms+' m/s cap · '+r.reserve_ms+' m/s protected, including '+r.allowance_ms+' m/s for this month. Adjust the shared budget below to reprice all validation trials. Wet mass stays at 6,610 kg. The extra hardware displaces propellant.');
+   const detail=add(box,'details');add(detail,'summary','Compare independent validation results');
+   add(detail,'p','All rows except the original and the first two combined-stress variants include a forced insertion failure and clustered outages. Matched trials use the same random inputs where applicable. The original uses the earlier design on fresh draws.');
+   table(['Scenario','Passed','Lower bound','5th percentile · m/s','Target'],s.rows.map(q=>[(q.id===r.id?'● ':'')+q.label,pct(q.rate),pct(q.lower95),f(q.p05_ms),q.meets_target?'Met':'Missed']),detail);
+   const grid=add(box,'details');add(grid,'summary','Inspect the 48-design search and nonlinear insertion replay');
+   add(grid,'p','Ranked by passes in 400 screening trials, then fifth percentile margin and lower mass. This ranking uses the original 2,402 m/s cap and 905 m/s reserve. Each design faces a forced loss and clustered outages. Only fresh trials count toward the target.');
+   table(['Active N','Spares','Extra kg','Aid m / mm/s','Trim','Swap s','Passed','5th pct m/s'],s.grid.map(q=>[q.force,q.spare,q.extra_kg,q.aid,pct(q.trim),q.delay,q.success+' / '+q.n,f(q.p05)]),grid);
+   add(grid,'strong','Nonlinear replay · 2 × 645 N at insertion');
+   add(grid,'p','Ideal approach and subsequent navigation. The 5 s restart completes 720 hours. Longer tested delays exceed the correction limit. A stopped replay leaves the eventual trajectory unknown.');
+   table(['Delay · s','Hours','Low · km','High · km','Upkeep · m/s'],s.replay.map(q=>[q.delay_s,q.hours,f(q.low_km),f(q.high_km),f(q.upkeep_ms)]),grid);
+   add(box,'p','Engineering sensitivity study. Full-state auxiliary fixes, engine switching and hardware mass are assumed. Trials use linearized deviations around finite-burn trajectories. The bound covers sampling uncertainty only.');
+   const buttons=add(box,'div',undefined,'md-flight-buttons');
+   for(const [label,rows,name] of [['Export recovery search',s.grid,'grid'],['Export recovery results',s.rows,'summary'],['Export recovery trials',s.samples,r.id],['Export recovery replay',s.replay,'replay']])
+    add(buttons,'button',label).onclick=()=>{if(!dirty)csv(rows,'p15-protection-'+name);};
+   add(box,'a','Recovery model, assumptions and reproduction ↗').href=B.root+'p15-recovery.md';
+   metrics([['Recovery success',pct(r.rate)],['Lower bound',pct(r.lower95)],['Completed',String(r.completions)],['Median margin',r.completions?f(r.median_ms)+' m/s':'—']]);
+  }
   const flight=add(analysis,'section',undefined,'md-validation md-p15');
   add(flight,'h3','P15 · Can the tour keep its fuel margin?');
   add(flight,'p','Test finite burns, navigation errors and missed ignitions from Saturn capture through 30 days at Enceladus. Each scenario uses the same 2,000 random draws. Success requires a positive margin and completion of the trajectory checks.');
@@ -1287,7 +1324,7 @@ const SolarMissionView=(()=>{
   add(el,'h3','Connected Saturn tour · 3D multiple shooting');
   add(el,'p','Three precomputed optimizations join all 58 legs from the first Titan flyby to a 25 km polar orbit target. Change the fuel assumptions to compare them. Dates and flyby geometry were solved offline.');
   const inputs=add(el,'div',undefined,'md-test-fields');
-  const controls=[pCase,cGoal,cNoise,cExtra,mGoal,mAllowance,bGoal,bReserve,linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
+  const controls=[protection,pCase,cGoal,cNoise,cExtra,mGoal,mAllowance,bGoal,bReserve,linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
    field(inputs,'encCase','Trajectory',[['auto','Lowest Δv'],...Object.entries(B.names)]),
    field(inputs,'encScope','Budget scope',[['mission','Full mission'],['orbit','Arrival + targeting'],['arrival','Insertion only']]),
    field(inputs,'encCap','Mission cap · m/s'),field(inputs,'encIsp','Specific impulse · s'),
@@ -1309,6 +1346,7 @@ const SolarMissionView=(()=>{
    showMonth();
    showChain();
    showFlight();
+   showProtection();
    content.replaceChildren();
    const para=(s,c)=>add(content,'p',s,c);
    msg.textContent=(v.passed?'Within the selected budget':'Over the selected budget')+' by '+fmt(Math.abs(v.margin_ms),1)+' m/s · '+v.case_name;
