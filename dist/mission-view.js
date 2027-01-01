@@ -860,6 +860,32 @@ const SolarMissionView=(()=>{
  function connectedTour(x){
   const B=SaturnBudget;
   if(!EnceladusCheck.matches(x))return;
+  const arrival=add(analysis,'section',undefined,'md-validation md-arrival');
+  add(arrival,'h3','Saturn arrival and resonant transfers');
+  add(arrival,'p','28 October 2038 departure · Same incoming Saturn state, different capture burns and Titan returns. Rank the lowest-cost screened solution for each route. All totals protect 905 m/s for operations, landing and margin.');
+  const order=field(add(arrival,'div',undefined,'md-test-fields'),'encArrival','Rank routes by',[['fuel','Full mission Δv'],['speed','Speed before insertion'],['burns','Fewest burns ≥ 0.1 m/s']]);
+  const body=add(arrival,'div',undefined,'md-budget-body');
+  body.setAttribute('aria-live','polite');
+  function showArrival(){
+   const s=study.saturnArrival=B.arrivalStudy(x,p),r=s.picked;
+   const f=n=>fmt(n,1),day=t=>t.slice(0,10);
+   body.replaceChildren();
+   add(body,'div',(r.within_budget?'Remaining ':'Shortfall ')+f(Math.abs(r.margin_ms))+' m/s · '+f(r.required_ms)+' m/s required','md-verdict');
+   add(body,'strong','Titan '+r.titan+' · '+(r.resonance==='Direct'?'Direct insertion':'Enceladus '+r.resonance+' return'));
+   add(body,'p','Capture '+f(r.saturn_ms)+' + orbit raise '+f(r.raise_ms)+' + tour '+f(r.tour_ms)+' + insertion '+f(r.insertion_ms)+' + reserves 905 m/s. This saves '+f(r.saved_ms)+' m/s against the previous 54-leg minimum. The mission cap and mass settings below apply here.');
+   add(body,'p','First Titan encounter on '+day(r.first_utc)+' after '+r.delay+' extra Titan periods. Raise radius '+fmt(r.apo_radius_km,0)+' km from the center of Saturn. Minimum sampled Titan altitude '+f(r.min_titan_km)+' km. The first Titan correction of '+f(r.first_ms)+' m/s is included in the tour.');
+   if(r.resonance!=='Direct')add(body,'p','Compared with direct capture on this same tour, arrival speed falls by '+f(r.return_slowdown_ms)+' m/s. The full cost '+(r.return_cost_ms>0?'rises':'falls')+' by '+f(Math.abs(r.return_cost_ms))+' m/s.');
+   table(['Extra Titan periods','Titan returns','Enceladus','Arrival · m/s','Insertion · m/s','Burns ≥ 0.1','Full · m/s','Margin · m/s'],s.rows.map(q=>[
+    (q===r?'● ':'')+q.delay,q.titan,q.resonance,f(q.speed_ms),f(q.insertion_ms),q.large,f(q.required_ms),f(q.margin_ms)]),body);
+   add(body,'p','Ratios give moon periods per spacecraft revolutions in the starting design. Speed is relative to Enceladus at 25 km before insertion. Direct means no extra Enceladus return. Slower arrivals can require more fuel on the way.');
+   const info=add(body,'details');add(info,'summary','Capture, clearance and numerical checks');
+   add(info,'p',day(r.arrival_utc)+' · 25 × '+r.apo_km+' km initial orbit at '+f(r.inclination_deg)+'°. Sampled altitude '+f(r.min_orbit_km)+'–'+f(r.max_orbit_km)+' km over 48 hours, with '+r.south_visits+' visits south of 75° S. '+r.retained+' of '+r.tested+' tested insertions passed for this route.');
+   add(info,'p','Step refinement gives a maximum position difference of '+fmt(r.entry_m,2)+' m during entry and '+fmt(r.join_m,2)+' m in the tour. A separate replay found tour differences up to 0.78 m for the lowest-cost case and 2.06 m for the slowest arrival. The model uses instantaneous burns. Long-term orbital stability, Saturn ring hazards, navigation errors and operational feasibility remain open.');
+   const actions=add(body,'div',undefined,'md-flight-buttons');
+   add(actions,'button','Export arrival comparison CSV').onclick=()=>{if(!dirty)csv(s.rows,'saturn-arrivals');};
+   for(const [label,url] of [['Selected burn vectors',r.trace],['Raise dates',s.epochs],['Capture trials',s.trials],['Method and limitations',s.method]])add(body,'a',label+' ↗').href=url;
+   metrics([['Launch',M.iso(x.r.launch)],['Enceladus',day(r.arrival_utc)],['Full mission',f(r.required_ms)+' m/s'],['Full margin',f(r.margin_ms)+' m/s']]);
+  }
   const panel=add(analysis,'section',undefined,'md-validation md-options');
   add(panel,'h3','Alternative tours and low-energy capture');
   add(panel,'p','Compare seven precomputed burn schedules from the same Titan arrival. Each pays for every correction and protects 905 m/s for operations, landing and margin. Change the mission cap or spacecraft in the 58-leg comparison below.');
@@ -895,7 +921,7 @@ const SolarMissionView=(()=>{
   add(el,'h3','Connected Saturn tour · 3D multiple shooting');
   add(el,'p','Three precomputed optimizations join all 58 legs from the first Titan flyby to a 25 km polar orbit target. Change the fuel assumptions to compare them. Dates and flyby geometry were solved offline.');
   const inputs=add(el,'div',undefined,'md-test-fields');
-  const controls=[sequence,apo,
+  const controls=[order,sequence,apo,
    field(inputs,'encCase','Trajectory',[['auto','Lowest Δv'],...Object.entries(B.names)]),
    field(inputs,'encScope','Budget scope',[['mission','Full mission'],['orbit','Arrival + targeting'],['arrival','Insertion only']]),
    field(inputs,'encCap','Mission cap · m/s'),field(inputs,'encIsp','Specific impulse · s'),
@@ -907,8 +933,7 @@ const SolarMissionView=(()=>{
   function paint(){
    const b=study.connectedTour=B.run(x,p),v=b.picked;
    showOptions();
-   const a=study.saturnOptions.picked;
-   metrics([['Launch',M.iso(x.r.launch)],['Tour target',a.arrival_utc.slice(0,10)],['Full mission',fmt(a.required_ms,0)+' m/s'],['Full margin',fmt(a.margin_ms,0)+' m/s']]);
+   showArrival();
    content.replaceChildren();
    const para=(s,c)=>add(content,'p',s,c);
    msg.textContent=(v.passed?'Within the selected budget':'Over the selected budget')+' by '+fmt(Math.abs(v.margin_ms),1)+' m/s · '+v.case_name;

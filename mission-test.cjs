@@ -545,6 +545,34 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
   }
   near(cost,s.tour_ms+s.insertion_ms,1e-5);
  }
+ const arrival=B.arrivalStudy(win,p),slow=B.arrivalStudy(win,{...p,encArrival:'speed',encScope:'arrival'});
+ assert.equal(arrival.rows.length,13);assert.equal(arrival.picked.id,'15b');
+ assert.equal(slow.picked.id,'12r22');assert.equal(slow.picked.reserve_ms,905);
+ near(arrival.picked.saved_ms,285.4542,.01);near(arrival.picked.margin_ms,-658.8214,.01);
+ near(slow.picked.speed_ms,288.5222,.01);near(slow.picked.return_cost_ms,87.1006,.01);
+ assert.equal(B.arrivalStudy(a.ranked.find(x=>m.iso(x.r.launch).startsWith('2039')),p),null);
+ assert.throws(()=>m.check({...p,encArrival:'fiction'}));
+ const history=id=>require('fs').readFileSync(require('path').join(__dirname,'research','arrival-'+id+'.csv'),'utf8').trim().split(/\r?\n/).slice(1).map(r=>r.split(','));
+ const trials=history('trials');
+ assert.equal(trials.length,616);
+ for(const q of arrival.rows){
+  const shots=history(q.id),candidates=trials.filter(r=>r[0]===q.id&&r[9]==='True');
+  assert.equal(candidates.length,q.retained);
+  near(Math.min(...candidates.map(r=>Number(r[7])+Number(r[8]))),q.tour_ms+q.insertion_ms,1e-5);
+  assert.equal(shots.length,q.burns+3);
+  let fuel=0;
+  for(const [i,r] of shots.entries()){
+   assert.equal(r[0],q.id);assert.equal(+r[1],i);assert(!i||+shots[i-1][3]<+r[3]);
+   near(Math.hypot(+r[10],+r[11],+r[12]),+r[13],1e-6);fuel+=+r[13];
+  }
+  near(+shots[2][13],q.first_ms,1e-6);near(fuel+905,q.required_ms,1e-5);
+  assert(q.entry_m<10000&&q.entry_ms<.001&&q.join_m<1&&q.join_ms<.001&&q.min_titan_km>=1500);
+  assert(q.south_visits>=2&&q.min_orbit_km>=10&&q.max_orbit_km<=1250&&!q.within_budget);
+  if(q.resonance!=='Direct')assert(q.return_slowdown_ms>0&&q.return_cost_ms>0);
+ }
+ const larger=B.arrivalStudy(win,{...p,encCap:4000,encWet:12000});
+ assert(larger.picked.within_budget);assert(!B.arrivalStudy(win,{...p,encCap:4000}).picked.within_budget);
+ console.log('Saturn arrival, Titan and Enceladus resonances, vector costs and reserve checks passed.');
  const alt=B.alternatives(win,p),best=alt.picked;
  assert.equal(alt.compare.length,7);assert.equal(alt.rows.length,77);
  assert.equal(best.legs,54);assert(best.saving_ms>190&&best.margin_ms<0&&best.screened);
@@ -578,8 +606,8 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
  const free=B.run(win,{...p,encScope:'arrival',encCap:2900});
  assert(free.picked.passed);assert(free.picked.available_ms<2900);
  assert.throws(()=>m.check({...p,encDry:p.encWet}));
- const old={...p};for(const k of ['encSequence','encApo','encCase','encScope','encDry','encWet','encCap','encIsp'])delete old[k];
- assert.equal(m.check(old).encCap,2402);assert.equal(m.check(old).encApo,'auto');
+ const old={...p};for(const k of ['encArrival','encSequence','encApo','encCase','encScope','encDry','encWet','encCap','encIsp'])delete old[k];
+ assert.equal(m.check(old).encCap,2402);assert.equal(m.check(old).encApo,'auto');assert.equal(m.check(old).encArrival,'fuel');
  console.log('Saturn shooting histories, dates, 3D correction norms, continuity, budgets and old notebook defaults passed.');
  const C=require('./dist/enceladus-check'),v=C.screen(win);
  assert(v.cruise.converged&&v.entry.solved&&v.cruise.clearance>1e5);

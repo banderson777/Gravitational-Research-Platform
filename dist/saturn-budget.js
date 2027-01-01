@@ -67,6 +67,26 @@ const SaturnBudget=(()=>{
   return {picked,compare,rows,remaining_ms:limit-fixed,reference_ms:base,trace:root+'options-'+picked.id+'.csv',
    captures:root+'options-captures.csv',method:root+'saturn-options.md'};
  }
- return {run,names,phases,root,alternatives,sequences};
+ const arrivals=node?require('./arrival-data'):ArrivalData;
+ function arrivalStudy(x,p){
+  const reference=alternatives(x,{...p,encSequence:'auto',encApo:'auto'});
+  if(!reference)return null;
+  const baseline=reference.picked,limit=baseline.available_ms;
+  const rows=arrivals.map(q=>{
+   // First Titan, approach and any return burns are already in the tour sum.
+   const total=q.saturn_ms+q.raise_ms+q.tour_ms+q.insertion_ms+phases.mission;
+   const direct=arrivals.find(v=>v.delay===q.delay&&v.resonance==='Direct');
+   const speedChange=direct.speed_ms-q.speed_ms;
+   const costChange=q.tour_ms+q.insertion_ms-direct.tour_ms-direct.insertion_ms;
+   return {...q,reserve_ms:phases.mission,required_ms:total,available_ms:limit,
+    margin_ms:limit-total,saved_ms:baseline.required_ms-total,within_budget:total<=limit,
+    return_slowdown_ms:speedChange,return_cost_ms:costChange,trace:root+'arrival-'+q.id+'.csv'};
+  });
+  const key={fuel:'required_ms',speed:'speed_ms',burns:'large'}[p.encArrival];
+  rows.sort((a,b)=>a[key]-b[key]||a.required_ms-b.required_ms);
+  return {picked:rows[0],rows,baseline_ms:baseline.required_ms,method:root+'saturn-arrival.md',
+   trials:root+'arrival-trials.csv',epochs:root+'arrival-epochs.csv'};
+ }
+ return {run,names,phases,root,alternatives,sequences,arrivalStudy};
 })();
 if(typeof module==='object')module.exports=SaturnBudget;

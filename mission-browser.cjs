@@ -298,6 +298,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.match(await read('analysis'),/Autonomous recovery/);
   assert.match(await read('analysis'),/Ballistic hopper/);
   assert.equal(await page.locator('.md-errors button').count(),58);
+  const arrival=()=>page.textContent('.md-arrival .md-verdict');
+  assert.match(await arrival(),/658.8/);
+  await page.selectOption('#md-encArrival','speed');
+  assert.match(await arrival(),/748.5/);
   const options=()=>page.textContent('.md-options .md-verdict');
   assert.match(await options(),/944.3/);
   await page.selectOption('#md-encSequence','few');assert.match(await options(),/949.2/);

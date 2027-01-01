@@ -84,16 +84,16 @@ struct Model {
   for(int j=0;j<6;j++)y[6+j*7]=1;
   double *stats=out+48;
   for(int i=0;i<10;i++)stats[i]=1e25;
-  double end=t+dt;
+  double end=t+dt,dir=dt>0?1.:-1.;
   for(int n=0;n<20000;n++){
    double lim=21600.;
    if(!rhs(t,y,k[0],stats,lim))return false;
    if(n==0)memcpy(out+42,k[0]+3,3*sizeof(double));
-   if(t>=end){
+   if(dir*(t-end)>=0){
     memcpy(out,y,sizeof(y));memcpy(out+45,k[0]+3,3*sizeof(double));return true;
    }
-   double h=min(lim*resolution,end-t);
-   if(h<1e-6&&end-t>1e-6)return false;
+   double h=dir*min(lim*resolution,abs(end-t));
+   if(abs(h)<1e-6&&abs(end-t)>1e-6)return false;
    for(int j=1;j<=12;j++){
     memcpy(w,y,sizeof(y));
     const double *co=j==12?B:A+12*j;
@@ -115,7 +115,7 @@ extern "C" API int shoot(const double *table,int rows,double spacing,const doubl
  #pragma omp parallel for schedule(dynamic,8) reduction(+:failed)
  for(int i=0;i<count;i++){
   const double *row=args+8*i;
-  if(row[1]<=0||!m.arc(row[0],row[1],row+2,out+58*i))failed++;
+  if(row[1]==0||!m.arc(row[0],row[1],row+2,out+58*i))failed++;
  }
  return failed;
 }

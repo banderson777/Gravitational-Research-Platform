@@ -66,12 +66,13 @@ def screen(a,end,y):
     south = int(np.sum((lat[:-1]>-75)&(lat[1:]<=-75)))+int(lat[0]<=-75)
     return dict(hours=sol.t[-1]/3600,low=min(h),high=max(h),south=south)
 
-def report(a,d,plan,name,folder):
-    t,y,dv = (d[key] for key in ('t','y','dv'))
+def report(a,d,plan,name,folder,leads=None):
+    t,y,j,dv = (d[key] for key in ('t','y','j','dv'))
     end = t[-1]
     moon = nb.state(602,end,699)
     rows = []
-    leads = [6,8,10,12,14,16,18,20,22,24,26] if name.startswith('short') else [8,14,20]
+    if leads is None:
+        leads = [6,8,10,12,14,16,18,20,22,24,26] if name.startswith('short') else [8,14,20]
     trials = ((lead,*shot) for lead in leads for shot in target(a,d,lead))
     for lead,sign,approach,k,start,state,trim,point,incoming,tangent,inc,gap,vel in trials:
         burns = np.r_[norm(dv[:k],axis=1),norm(trim)]*1000
