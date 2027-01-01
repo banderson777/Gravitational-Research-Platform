@@ -851,6 +851,63 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
   const legacy={...p};delete legacy.encMonthGoal;delete legacy.encMonthAllowance;
   assert.equal(m.check(legacy).encMonthGoal,'fuel');
  }
+ {
+  const s=B.linkedMonth(win,p),q=s.picked,source=require('./dist/linked-month-data');
+  assert.equal(B.linkedMonth(a.ranked.find(x=>m.iso(x.r.launch).startsWith('2039')),p),null);
+  assert.equal(s.valid,13);assert.equal(s.rows.length,16);assert.equal(q.id,'P15');
+  near(q.margin_ms,41.6576,.001);near(q.saving_ms,186.4805,.001);
+  assert(q.within_budget&&s.rows.some(r=>!r.passed&&r.required_ms<q.required_ms));
+  assert.equal(s.legs.length,59);assert.equal(s.days.length,31);
+  assert.equal(s.leaders.early.cruise,'early');assert.equal(s.leaders.tilted.cruise,'tilted');
+  const csv=file=>require('fs').readFileSync(require('path').join(__dirname,'research',file+'.csv'),'utf8')
+   .trim().split(/\r?\n/).slice(1).map(x=>x.split(','));
+  const arcs=csv('linked-month-arcs'),bounds=require('./research/joint-boundaries.json');
+  const original=csv('boundary-arcs').filter(x=>x[0]==='F21b').at(-1),plan=B.resonanceStudy(win,p).rows.find(x=>x.id==='R01-plan');
+  const target=[plan.insert_x_ms,plan.insert_y_ms,plan.insert_z_ms];
+  for(const r of s.rows){
+   const trace=arcs.filter(x=>x[0]===r.id),last=trace.at(-1),legs=source.legs.filter(x=>x.case===r.id);
+   const cr=bounds.cruises[r.cruise];
+   assert.equal(trace[0][2],'Saturn');assert.equal(trace[1][2],'Raise');assert.equal(last[2],'Insertion');
+   assert(trace.slice(1).every((x,i)=>+x[3]>+trace[i][3]));assert.equal(+trace[0][3],cr.epoch);
+   for(let k=0;k<3;k++){
+    near(+trace[0][4+k],cr.saturnState[k],1e-7);
+    near(trace[0][7+k]-trace[0][10+k]/1000,cr.saturnState[3+k],1e-9);
+    near(+last[4+k],+original[4+k],1e-7);
+    near(+last[7+k],+original[7+k]+(target[k]-original[10+k])/1000,1e-9);
+   }
+   assert.equal(last[3],original[3]);
+   const marks=trace.map((x,i)=>x[2]==='Trim'?-1:i).filter(i=>i>=0);
+   const sum=lines=>lines.reduce((n,x)=>n+Math.hypot(...x.slice(10,13)),0);
+   assert.equal(marks.length,62);assert.equal(legs.length,59);
+   for(const [i,l] of legs.entries()){
+    assert.equal(trace[marks[2+i]][2],l.moon);
+    near(sum(trace.slice(marks[2+i],marks[3+i])),l.transfer_ms,1e-6);
+   }
+   near(sum(trace.slice(2,marks[2])),r.approach_ms,1e-6);
+   near(sum(trace.slice(marks[2],marks[5])),r.titan_ms,1e-6);
+   near(sum(trace.slice(marks[5],marks[54])),r.middle_ms,1e-6);
+   near(sum(trace.slice(marks[54],-1)),r.returns_ms,1e-6);
+   near(sum(trace),r.through_ms,1e-6);
+   near(sum(trace)+905+Math.max(0,r.keep_ms-16.4),r.required_ms,1e-6);
+   if(!r.passed){assert(r.reason&&!r.within_budget);continue;}
+   assert(r.entry_m<10000&&r.gap_m<1&&r.vel_ms<.001&&r.entry_vel_ms<.001);
+   assert(r.min_flyby_km>=100&&r.min_titan_km>=1500&&r.min_rhea_km>=100);
+   assert(r.jupiter_km>=100000&&r.c3<=100&&r.required_ms>=q.required_ms);
+  }
+  for(const k of Object.keys(s.leaders)){
+   const pick=B.linkedMonth(win,{...p,encChainGoal:k,encScope:'arrival',encChainExtra:'25'}).picked;
+   assert(pick.passed&&pick.id===s.leaders[k].id&&pick.reserve_ms===930);
+   near(pick.required_ms,s.leaders[k].required_ms+25,1e-6);
+  }
+  assert(!s.alternatives.at(-1).within_budget);
+  near(q.keep_ms,18.95124667,1e-6);
+  near(B.linkedMonth(win,{...p,encMonthAllowance:'0'}).picked.required_ms,q.through_ms+905+q.keep_ms,1e-6);
+  assert(!B.linkedMonth(win,{...p,encWet:3000}).picked.within_budget);
+  assert.throws(()=>B.linkedMonth(win,{...p,encChainExtra:'-100'}));
+  const old={...p};delete old.encChainGoal;delete old.encChainNoise;delete old.encChainExtra;
+  assert.equal(m.check(old).encChainNoise,'10');
+  console.log('Saturn arrival, all 59 flybys, stationkeeping state, stress trials and reserves passed.');
+ }
  const bounds=require('./research/joint-boundaries.json');
  assert.equal(bounds.links.length,84);assert.equal(Object.keys(bounds.cruises).length,7);
  for(const [k,cr] of Object.entries(bounds.cruises)){

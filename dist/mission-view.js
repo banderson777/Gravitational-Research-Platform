@@ -860,6 +860,47 @@ const SolarMissionView=(()=>{
  function connectedTour(x){
   const B=SaturnBudget;
   if(!EnceladusCheck.matches(x))return;
+  const link=add(analysis,'section',undefined,'md-validation md-chain');
+  add(link,'h3','Saturn arrival to Enceladus · Full tour and 30 days in orbit');
+  add(link,'p','Compare the May and June 2045 Saturn arrivals for the October 2038 launch. Follow three Titan flybys through Rhea, Dione, Tethys and seven Enceladus encounters to the same 30-day science orbit.');
+  const cf=add(link,'div',undefined,'md-test-fields');
+  const cGoal=field(cf,'encChainGoal','Choose a linked trajectory',[['fuel','Lowest total cost'],['early','May arrival'],['tilted','June arrival'],['speed','Slowest first Enceladus approach'],['burns','Fewest burns ≥ 0.1 m/s']]);
+  const cNoise=field(cf,'encChainNoise','Navigation uncertainty · 1σ per axis',[['ideal','Perfect navigation and burns'],['1','1 m and 1 mm/s'],['10','10 m and 10 mm/s'],['100','100 m and 100 mm/s']]);
+  const cExtra=field(cf,'encChainExtra','Additional reserve beyond 905 m/s',[['0','No increase'],['10','Add 10 m/s'],['20','Add 20 m/s'],['25','Add 25 m/s'],['50','Add 50 m/s']]);
+  const cBox=add(link,'div',undefined,'md-budget-body');
+  cBox.setAttribute('aria-live','polite');
+  function showChain(){
+   const s=study.linkedMonth=B.linkedMonth(x,p),q=s.picked,f=v=>fmt(v,1),box=cBox;
+   box.replaceChildren();
+   add(box,'div',(q.within_budget?'Remaining ':'Shortfall ')+f(Math.abs(q.margin_ms))+' m/s · '+f(q.required_ms)+' of '+f(q.available_ms)+' m/s','md-verdict');
+   add(box,'strong',q.id+' · '+f(q.saving_ms)+' m/s saved against R01-plan with identical maintenance assumptions');
+   add(box,'p','Saturn on '+q.saturn_utc.slice(0,10)+' · First Titan pass '+f(q.titan_shift_h)+' hours later than the prior tour · First Rhea pass on '+q.rhea_utc.slice(0,10)+'.');
+   const budget=add(box,'div',undefined,'md-fuel');
+   const parts=[['Capture',q.capture_ms,'#80b9ff'],['Raise and approach',q.raise_ms+q.approach_ms,'#bc9cff'],['Titan to Rhea',q.titan_ms,'#ffbe70'],['Rhea to Enceladus',q.middle_ms,'#44c6be'],['Seven returns',q.returns_ms,'#78c6ed'],['Insertion',q.insertion_ms,'#a1da86'],['Protected',q.reserve_ms,'#647c9c'],['Extra upkeep',q.charged_keep_ms,'#fc8996']];
+   const bar=add(budget,'div',undefined,'md-fuel-bar'),scale=Math.max(q.available_ms,q.required_ms)*1.02;
+   for(const [name,value,color] of parts){
+    const seg=add(bar,'span');seg.style.width=100*value/scale+'%';seg.style.setProperty('--segment',color);seg.title=name+' · '+f(value)+' m/s';
+   }
+   add(bar,'i').style.left=100*q.available_ms/scale+'%';
+   add(budget,'p','White line · available Δv. '+f(q.through_ms)+' m/s through insertion + '+q.reserve_ms+' protected + '+fmt(q.charged_keep_ms,2)+' extra for stationkeeping.');
+   add(box,'p','Upkeep uses '+fmt(q.keep_ms,2)+' m/s'+(q.noise==='ideal'?' in the ideal replay.':' in the costliest of 12 navigation trials.')+' The monthly allowance below covers up to '+f(q.allowance_ms)+' m/s inside the 275 m/s maintenance allocation. These tests start after ideal insertion.');
+   table(['Navigation σ','30-day upkeep','Extra upkeep','Total','Margin'],s.alternatives.map(r=>[(q.noise===r.noise?'● ':'')+(r.noise==='ideal'?'Ideal':r.noise+' m · '+r.noise+' mm/s'),fmt(r.keep_ms,2),fmt(r.charged_keep_ms,2),f(r.required_ms),f(r.margin_ms)]),box);
+   add(box,'p','All costs in m/s. The model assumes instantaneous burns and ideal state handoffs. The result is a fuel estimate. It cannot establish flight readiness or a probability of success.');
+   const list=add(box,'details');add(list,'summary','Compare '+s.rows.length+' complete fits and inspect the fuel budget');
+   table(['Phase','Cost · m/s'],parts.map(([name,value])=>[name,fmt(value,3)]),list);
+   table(['Case','Saturn UTC','Titan legs','First v∞','Insertion','Margin','Checks'],s.rows.map(r=>[(q.id===r.id?'● ':'')+r.id,r.saturn_utc.slice(0,10),f(r.titan_ms),f(r.first_excess_ms),f(r.insertion_ms),f(r.margin_ms),r.reason||'Passed']),list);
+   add(list,'p','Titan legs include every impulse from the first Titan pass up to the first Rhea pass. First v∞ is the estimated excess speed at the first Enceladus approach. The cap and spacecraft mass settings below apply to the entire tour. Earth injection is separate.');
+   const legs=add(box,'details');add(legs,'summary','Inspect all 59 flybys and trajectory checks');
+   add(legs,'p','First Enceladus pass on '+q.first_utc.slice(0,19).replace('T',' ')+' UTC at '+f(q.first_alt_km)+' km altitude. Arrival on '+q.arrival_utc.slice(0,10)+' UTC. The shared R01-plan replay spans 720 hours. Maximum local position discrepancies are '+fmt(q.entry_m,2)+' m at the Saturn join and '+fmt(q.gap_m,3)+' m during the tour.');
+   table(['Flyby','UTC','Altitude · km','Incoming v∞','Leg · m/s'],s.legs.map(r=>[r.moon+' '+r.pass_number,r.utc.slice(0,16).replace('T',' '),f(r.altitude_km),f(r.excess_ms),fmt(r.transfer_ms,2)]),legs);
+   const controls=add(box,'div',undefined,'md-flight-buttons');
+   for(const [label,rows,name] of [['Export linked fits',s.rows,'linked-fits'],['Export linked flybys',s.legs,q.id+'-flybys'],['Export upkeep budgets',s.alternatives,q.id+'-budgets'],['Export ideal month',s.days,q.id+'-orbit']])
+    add(controls,'button',label).onclick=()=>{if(!dirty)csv(rows,name);};
+   add(box,'a','Complete trajectories ↗').href=s.arcs;
+   add(box,'a','R01-plan stationkeeping burns ↗').href=s.burns;
+   add(box,'a','Methods and assumptions ↗').href=s.method;
+   metrics([['Titan legs',f(q.titan_ms)+' m/s'],['Upkeep',fmt(q.keep_ms,2)+' m/s'],['Full mission',f(q.required_ms)+' m/s'],['Full margin',f(q.margin_ms)+' m/s']]);
+  }
   const month=add(analysis,'section',undefined,'md-validation md-month');
   add(month,'h3','Enceladus · Resonances and 30-day stationkeeping');
   add(month,'p','Start at the same first Enceladus encounter on the October 2038 mission. Compare seven, eight or nine flybys and test whether a weak capture saves fuel after a month in orbit.');
@@ -1205,7 +1246,7 @@ const SolarMissionView=(()=>{
   add(el,'h3','Connected Saturn tour · 3D multiple shooting');
   add(el,'p','Three precomputed optimizations join all 58 legs from the first Titan flyby to a 25 km polar orbit target. Change the fuel assumptions to compare them. Dates and flyby geometry were solved offline.');
   const inputs=add(el,'div',undefined,'md-test-fields');
-  const controls=[mGoal,mAllowance,bGoal,bReserve,linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
+  const controls=[cGoal,cNoise,cExtra,mGoal,mAllowance,bGoal,bReserve,linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
    field(inputs,'encCase','Trajectory',[['auto','Lowest Δv'],...Object.entries(B.names)]),
    field(inputs,'encScope','Budget scope',[['mission','Full mission'],['orbit','Arrival + targeting'],['arrival','Insertion only']]),
    field(inputs,'encCap','Mission cap · m/s'),field(inputs,'encIsp','Specific impulse · s'),
@@ -1225,6 +1266,7 @@ const SolarMissionView=(()=>{
    showCoupled();
    showBoundary();
    showMonth();
+   showChain();
    content.replaceChildren();
    const para=(s,c)=>add(content,'p',s,c);
    msg.textContent=(v.passed?'Within the selected budget':'Over the selected budget')+' by '+fmt(Math.abs(v.margin_ms),1)+' m/s · '+v.case_name;
