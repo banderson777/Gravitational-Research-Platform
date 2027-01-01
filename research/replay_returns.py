@@ -1,10 +1,13 @@
-"""Adaptive DOP853 replay from the last Tethys encounter or first Dione."""
+"""Adaptive DOP853 replay from the first changed encounter."""
 import csv
 from leveraged import np,norm,options,setup,nb,screen,R
 from rhea_report import ROOT
 
 def verify(ref,key):
-    if key.startswith('J'):
+    if key.startswith('F'):
+        with (ROOT/'boundary-arcs.csv').open() as f:rows=[row for row in csv.reader(f) if row[0]==key]
+        start=[i for i,row in enumerate(rows) if row[2]=='Rhea'][-3]
+    elif key.startswith('J'):
         with (ROOT/'coupled-arcs.csv').open() as f:rows=[row for row in csv.reader(f) if row[0]==key]
         start=next(i for i,row in enumerate(rows) if row[2]=='Dione')
     else:
@@ -40,6 +43,13 @@ def verify(ref,key):
             rmin=min(norm(p-np.array([nb.state(602,s,699)[:3] for s in ts]),axis=1))
             if rmin<R+100:raise ValueError('Low pass')
     test=screen(ref,t[-1],actual)
+    if key.startswith('F'):
+        def stop(dt,z):
+            h=norm(z[:3]-nb.state(602,t[-1]+dt,699)[:3])-R
+            return min(h-10,1250-h)
+        stop.terminal=True
+        extended=ref.batch.m.arc(t[-1],actual,t[-1]+7*86400,tol=8e-13,cap=180,events=stop)
+        test['week_hours']=extended.t[-1]/3600
     print(key,rows[0][0],'largest local differences m and m/s',np.max(gaps,axis=0),
           '950 km entries',len(crossings),'sampled altitudes',np.round(np.array(crossings)[:,1]-R,1),test,flush=True)
     assert np.max(gaps,axis=0)[0]<1 and np.max(gaps,axis=0)[1]<.001
@@ -47,7 +57,7 @@ def verify(ref,key):
 
 if __name__=='__main__':
     args=options()
-    if any(key.startswith('J') for key in args.names):
+    if any(key.startswith(('J','F')) for key in args.names):
         from coupled_returns import setup as extended,Batch
         from types import SimpleNamespace
         ref=SimpleNamespace(batch=Batch(args.library,extended(args)))

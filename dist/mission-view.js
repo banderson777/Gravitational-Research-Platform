@@ -860,6 +860,45 @@ const SolarMissionView=(()=>{
  function connectedTour(x){
   const B=SaturnBudget;
   if(!EnceladusCheck.matches(x))return;
+  const boundary=add(analysis,'section',undefined,'md-validation md-boundary');
+  add(boundary,'h3','Rhea to Enceladus · Transfer and capture');
+  add(boundary,'p','28 October 2038 launch · Compare the last three Rhea passes, 16 Dione encounters, 12 Tethys encounters and seven leveraged Enceladus flybys in one trajectory. The previous route is J27.');
+  const bf=add(boundary,'div',undefined,'md-test-fields');
+  const bGoal=field(bf,'encBoundaryGoal','Choose a capture strategy',[['fuel','Lowest mission cost'],['long','Longest orbit within limits'],['insertion','Smallest insertion burn'],['handoff','Cheapest Rhea to Dione transfer'],['science','Most southern visits in 48 hours']]);
+  const bReserve=field(bf,'encBoundaryReserve','Operations and reserves',[['0','Protect 905 m/s'],['25','Add 25 m/s'],['50','Add 50 m/s'],['100','Add 100 m/s']]);
+  const bBody=add(boundary,'div',undefined,'md-budget-body');
+  bBody.setAttribute('aria-live','polite');
+  function showBoundary(){
+   const s=study.boundary=B.boundaryStudy(x,p),q=s.picked,b=s.reference,f=v=>fmt(v,1),box=bBody;
+   box.replaceChildren();
+   add(box,'div',(q.within_budget?'Remaining ':'Shortfall ')+f(Math.abs(q.margin_ms))+' m/s · '+f(q.required_ms)+' m/s required','md-verdict');
+   add(box,'strong',q.id+' · '+f(Math.abs(q.saving_ms))+' m/s '+(q.saving_ms>=0?'saved':'added')+' compared with J27 · '+q.visits+' southern visits in 48 hours');
+   const timeline=add(box,'div',undefined,'md-fuel');
+   add(timeline,'strong','Time inside the 10–1,250 km altitude range');
+   const bar=add(timeline,'div',undefined,'md-fuel-bar');
+   add(bar,'span').style.width=100*q.week_hours/168+'%';
+   add(bar,'i').style.left=100*48/168+'%';
+   add(timeline,'p',(q.week_hours===168?'Stayed within limits for the full seven-day test.':'Last complete interval within limits ended at '+f(q.week_hours)+' hours.')+' The white line marks the 48-hour requirement. No stationkeeping burns are applied in this check.');
+   const labels={fuel:'Lowest cost',long:'Longest stay',insertion:'Insertion',handoff:'Transfer',science:'South visits'};
+   table(['Priority','Rhea to Dione','Seven returns','Insertion','Total','Margin','Hours'],[
+    ['J27','—',f(b.returns_ms),f(b.insertion_ms),f(b.required_ms),f(b.margin_ms),'—'],
+    ...Object.entries(s.leaders).map(([k,r])=>[(p.encBoundaryGoal===k?'● ':'')+labels[k]+' · '+r.id,f(r.handoff_ms),f(r.returns_ms),f(r.insertion_ms),f(r.required_ms),f(r.margin_ms),f(r.week_hours)])],box);
+   add(box,'p','Costs in m/s. The mass and cap controls below allow '+f(q.available_ms)+' m/s. After protecting '+q.reserve_ms+' m/s and paying all approach burns, '+(q.insertion_allowance_ms>=0?f(q.insertion_allowance_ms)+' m/s remains for insertion.':'the budget is already short by '+f(-q.insertion_allowance_ms)+' m/s before insertion.')+' Earth injection is separate.');
+   const orbit=add(box,'details');add(orbit,'summary','Inspect the transfer, capture orbit and all 38 flybys');
+   add(orbit,'p','Last Rhea pass '+q.rhea_utc.slice(0,10)+' → first Dione pass '+q.dione_utc.slice(0,10)+' · '+f(q.transfer_days)+' days · '+f(q.dione_excess_ms)+' m/s Dione excess speed.');
+   add(orbit,'p','Estimated Enceladus excess speed falls from '+f(q.first_excess_ms)+' to '+f(q.final_excess_ms)+' m/s before insertion on '+q.arrival_utc.slice(0,19).replace('T',' ')+' UTC. Initial two-body orbit '+f(q.peri_km)+' × '+f(q.apo_km)+' km. The moving-body model gives '+f(q.low_km)+'–'+f(q.high_km)+' km in 48 hours. A zero excess estimate means the local two-body energy is nonpositive.');
+   add(orbit,'p','Each leg includes its departure burn and all trims before the next encounter. The budget includes '+f(q.prefix_ms)+' m/s before these legs, the separate insertion burn and 522 m/s for corrections and maintenance, 250 for landing and 133 for margin, plus '+(q.reserve_ms-905)+' extra.');
+   table(['Encounter','UTC date','Altitude · km','Incoming v∞','Leg cost'],s.legs.map(r=>[r.moon+' '+r.pass_number,r.utc.slice(0,10),f(r.altitude_km),f(r.excess_ms),f(r.transfer_ms)]),orbit);
+   const fits=add(box,'details');add(fits,'summary',s.valid+' of '+s.rows.length+' capture options passed the trajectory checks');
+   add(fits,'p','Joint fits vary encounter times and geometry through insertion. Retuned cases replace the final burn at the same incoming state. Week search cases aim for 168 hours without an altitude violation. Ranking requires clearance, numerical continuity, 48 hours within altitude limits and at least two southern visits. The seven-day test is an additional comparison. When several orbits last a week, the least expensive wins. All trajectories assume instantaneous burns.');
+   table(['Case','Capture','Insertion','Total','Hours in range','Check'],s.rows.map(r=>[r.id,r.choice,f(r.insertion_ms),f(r.required_ms),r.passed?f(r.week_hours):'—',r.reason||'Passed']),fits);
+   const buttons=add(box,'div',undefined,'md-flight-buttons');
+   add(buttons,'button','Export capture comparison').onclick=()=>{if(!dirty)csv(s.rows,'rhea-capture');};
+   add(buttons,'button','Export transfer legs').onclick=()=>{if(!dirty)csv(s.history,'rhea-transfer-legs');};
+   add(box,'a','Complete burn histories ↗').href=s.arcs;
+   add(box,'a','Transfer and capture methods ↗').href=s.method;
+   metrics([['Rhea to Dione',f(q.handoff_ms)+' m/s'],['Insertion',f(q.insertion_ms)+' m/s'],['Full mission',f(q.required_ms)+' m/s'],['Full margin',f(q.margin_ms)+' m/s']]);
+  }
   const linked=add(analysis,'section',undefined,'md-validation md-coupled');
   add(linked,'h3','Dione to Enceladus · Joint trajectory search');
   add(linked,'p','28 October 2038 launch · Compare 16 Dione, 12 Tethys and seven Enceladus flybys optimized together. The first Enceladus approach and final insertion are separate events. E37 is the previous seven-flyby route.');
@@ -1108,7 +1147,7 @@ const SolarMissionView=(()=>{
   add(el,'h3','Connected Saturn tour · 3D multiple shooting');
   add(el,'p','Three precomputed optimizations join all 58 legs from the first Titan flyby to a 25 km polar orbit target. Change the fuel assumptions to compare them. Dates and flyby geometry were solved offline.');
   const inputs=add(el,'div',undefined,'md-test-fields');
-  const controls=[linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
+  const controls=[bGoal,bReserve,linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
    field(inputs,'encCase','Trajectory',[['auto','Lowest Δv'],...Object.entries(B.names)]),
    field(inputs,'encScope','Budget scope',[['mission','Full mission'],['orbit','Arrival + targeting'],['arrival','Insertion only']]),
    field(inputs,'encCap','Mission cap · m/s'),field(inputs,'encIsp','Specific impulse · s'),
@@ -1126,6 +1165,7 @@ const SolarMissionView=(()=>{
    showInner();
    showReturns();
    showCoupled();
+   showBoundary();
    content.replaceChildren();
    const para=(s,c)=>add(content,'p',s,c);
    msg.textContent=(v.passed?'Within the selected budget':'Over the selected budget')+' by '+fmt(Math.abs(v.margin_ms),1)+' m/s · '+v.case_name;

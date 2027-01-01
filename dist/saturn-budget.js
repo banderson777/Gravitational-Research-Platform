@@ -211,6 +211,28 @@ const SaturnBudget=(()=>{
   return {reference,rows,valid:valid.length,leaders,picked,legs:coupled.legs.filter(r=>r.case===picked.id),
     history:coupled.legs,arcs:root+'coupled-arcs.csv',method:root+'coupled-returns.md'};
  }
- return {coupledStudy,flybyStudy,innerStudy,rheaStudy,run,names,phases,root,alternatives,sequences,arrivalStudy,cruiseNames,jointStudy};
+ const boundary=node?require('./boundary-data'):BoundaryData;
+ function boundaryStudy(x,p){
+  const budget=run(x,p);
+  if(!budget)return null;
+  const limit=budget.picked.available_ms,extra=Number(p.encBoundaryReserve??0);
+  if(![0,25,50,100].includes(extra))throw Error('Invalid reserve increase.');
+  const reserve=phases.mission+extra,previous=coupled.rows.find(r=>r.id==='J27');
+  const price=r=>{
+   const total=r.through_ms+reserve;
+   return {...r,available_ms:limit,reserve_ms:reserve,required_ms:total,margin_ms:limit-total,
+    insertion_allowance_ms:limit-total+r.insertion_ms,within_budget:r.passed&&total<=limit,
+    saving_ms:previous.through_ms-r.through_ms};
+  };
+  const reference=price(previous),rows=boundary.rows.map(price);
+  const valid=rows.filter(r=>r.passed).sort((a,b)=>a.required_ms-b.required_ms);
+  const pick=(k,sign=1)=>valid.reduce((a,b)=>sign*(a[k]-b[k])<=0?a:b);
+  const leaders={fuel:valid[0],handoff:pick('handoff_ms'),insertion:pick('insertion_ms'),
+    long:pick('week_hours',-1),science:pick('visits',-1)};
+  const picked=leaders[p.encBoundaryGoal]??leaders.fuel;
+  return {reference,rows,valid:valid.length,leaders,picked,legs:boundary.legs.filter(r=>r.case===picked.id),
+    history:boundary.legs,arcs:root+'boundary-arcs.csv',method:root+'boundary.md'};
+ }
+ return {boundaryStudy,coupledStudy,flybyStudy,innerStudy,rheaStudy,run,names,phases,root,alternatives,sequences,arrivalStudy,cruiseNames,jointStudy};
 })();
 if(typeof module==='object')module.exports=SaturnBudget;

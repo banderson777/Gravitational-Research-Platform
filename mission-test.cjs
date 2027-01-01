@@ -744,6 +744,56 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
   assert.throws(()=>m.check({...p,encLinkedGoal:'bad'}));
   console.log('Joint 35-encounter trajectories, charged impulses, speed ranking and protected budgets passed.');
  }
+ {
+  const s=B.boundaryStudy(win,p),q=s.picked;
+  assert.equal(B.boundaryStudy(a.ranked.find(x=>m.iso(x.r.launch).startsWith('2039')),p),null);
+  near(s.reference.required_ms,B.coupledStudy(win,p).picked.required_ms,1e-6);
+  assert.equal(s.history.length,38*s.rows.length);
+  assert.equal(s.leaders.long.week_hours,168);
+  assert.equal(new Set(s.rows.map(r=>r.fit)).size,21);
+  assert(s.leaders.long.required_ms>q.required_ms&&q.week_hours<168);
+  assert(q.passed&&q.margin_ms<0&&q.saving_ms>0&&s.valid<s.rows.length);
+  const arcs=require('fs').readFileSync(require('path').join(__dirname,'research','boundary-arcs.csv'),'utf8')
+   .trim().split(/\r?\n/).slice(1).map(x=>x.split(','));
+  const sum=lines=>lines.reduce((n,x)=>n+Math.hypot(...x.slice(10,13).map(Number)),0);
+  for(const r of s.rows){
+   const lines=arcs.filter(x=>x[0]===r.id),legs=s.history.filter(l=>l.case===r.id);
+   const marks=lines.map((x,i)=>x[2]==='Trim'?-1:i).filter(i=>i>=0).slice(-39);
+   assert.equal(legs.length,38);assert.equal(lines.at(-1)[2],'Insertion');
+   assert(lines.slice(1).every((x,i)=>+x[3]>+lines[i][3]));
+   near(sum(lines)+905,r.required_ms,1e-6);near(sum(lines.slice(0,marks[0])),r.prefix_ms,1e-6);
+   for(const [start,end,cost] of [[0,2,r.rhea_ms],[2,3,r.handoff_ms],[3,19,r.dione_ms],[19,31,r.tethys_ms],[31,38,r.returns_ms]])
+    near(sum(lines.slice(marks[start],marks[end])),cost,1e-6);
+   near(sum(lines.slice(-1)),r.insertion_ms,1e-6);
+   near(r.insertion_allowance_ms-r.insertion_ms,r.margin_ms,1e-6);
+   for(const [i,l] of legs.entries()){
+    assert.equal(l.moon,i<3?'Rhea':i<19?'Dione':i<31?'Tethys':'Enceladus');
+    assert.equal(l.moon,lines[marks[i]][2]);
+    near(l.transfer_ms,sum(lines.slice(marks[i],marks[i+1])),1e-6);
+    assert(l.days>0);
+   }
+   near(r.transfer_days,legs[2].days,1e-7);
+   near(r.dione_excess_ms,legs[3].excess_ms,1e-6);
+   if(r.passed){
+    assert(r.min_flyby_km>=100&&r.min_rhea_km>=100&&r.min_dione_km>=100&&r.min_tethys_km>=100);
+    assert(r.gap_m<1&&r.vel_ms<.001&&r.hours===48&&r.visits>=2&&r.week_hours<=168);
+    assert(r.required_ms>=q.required_ms&&r.week_hours<=s.leaders.long.week_hours);
+    assert(r.insertion_ms>=s.leaders.insertion.insertion_ms&&r.handoff_ms>=s.leaders.handoff.handoff_ms&&r.visits<=s.leaders.science.visits);
+   }else assert(r.reason&&!r.within_budget);
+  }
+  for(const [key,lead] of Object.entries(s.leaders)){
+   const t=B.boundaryStudy(win,{...p,encBoundaryGoal:key,encBoundaryReserve:'50',encScope:'arrival'});
+   assert.equal(t.picked.id,lead.id);assert.equal(t.picked.reserve_ms,955);assert.equal(t.legs.length,38);
+   near(t.picked.margin_ms,lead.margin_ms-50,1e-6);
+   near(t.picked.saving_ms,lead.saving_ms,1e-6);
+  }
+  const large=B.boundaryStudy(win,{...p,encCap:4000,encWet:12000});
+  assert(large.picked.within_budget&&large.rows.every(r=>r.passed||!r.within_budget));
+  assert(!B.boundaryStudy(win,{...p,encCap:4000,encWet:3000}).picked.within_budget);
+  assert.throws(()=>m.check({...p,encBoundaryReserve:'-25'}));
+  assert.throws(()=>m.check({...p,encBoundaryGoal:'bad'}));
+  console.log('Rhea transition, linked 38-encounter histories, capture options and reserve accounting passed.');
+ }
  const bounds=require('./research/joint-boundaries.json');
  assert.equal(bounds.links.length,84);assert.equal(Object.keys(bounds.cruises).length,7);
  for(const [k,cr] of Object.entries(bounds.cruises)){
@@ -835,7 +885,8 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
  const free=B.run(win,{...p,encScope:'arrival',encCap:2900});
  assert(free.picked.passed);assert(free.picked.available_ms<2900);
  assert.throws(()=>m.check({...p,encDry:p.encWet}));
- const old={...p};for(const k of ['encLinkedGoal','encLinkedReserve','encFlyGoal','encFlyReserve','encInnerMode','encInnerGoal','encRhea','encCapture','encCruise','encJoint','encArrival','encSequence','encApo','encCase','encScope','encDry','encWet','encCap','encIsp'])delete old[k];
+ const old={...p};for(const k of ['encBoundaryGoal','encBoundaryReserve','encLinkedGoal','encLinkedReserve','encFlyGoal','encFlyReserve','encInnerMode','encInnerGoal','encRhea','encCapture','encCruise','encJoint','encArrival','encSequence','encApo','encCase','encScope','encDry','encWet','encCap','encIsp'])delete old[k];
+ assert.equal(m.check(old).encBoundaryGoal,'fuel');assert.equal(m.check(old).encBoundaryReserve,'0');
  assert.equal(m.check(old).encLinkedGoal,'slower');assert.equal(m.check(old).encLinkedReserve,'0');
  assert.equal(m.check(old).encFlyGoal,'best');assert.equal(m.check(old).encFlyReserve,'0');assert.equal(m.check(old).encInnerGoal,'all');assert.equal(m.check(old).encInnerMode,'all');assert.equal(m.check(old).encRhea,'fuel');assert.equal(m.check(old).encCapture,'powered');assert.equal(m.check(old).encCap,2402);assert.equal(m.check(old).encApo,'auto');assert.equal(m.check(old).encArrival,'fuel');assert.equal(m.check(old).encJoint,'fuel');assert.equal(m.check(old).encCruise,'all');
  console.log('Saturn shooting histories, dates, 3D correction norms, continuity, budgets and old notebook defaults passed.');

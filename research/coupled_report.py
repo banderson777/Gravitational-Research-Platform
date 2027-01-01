@@ -5,6 +5,23 @@ from coupled_returns import np,norm,options,setup,baseline,nb,Batch,excess
 from leveraged import screen,D,R
 from rhea_report import ROOT,write_trace,writer
 
+def encounters(tail,code,groups):
+    y,t,dv,j,events,out=(tail[k] for k in ('y','t','dv','j','events','out'))
+    v=1000*norm(dv,axis=1)
+    legs=[]
+    for body,lo,hi in groups:
+        r=norm(y[:,:3]-np.array([nb.state(body,s,699)[:3] for s in t]),axis=1)
+        marks=j[lo:hi+1]
+        cuts=[0]+[l+np.argmax(r[l:h+1]) for l,h in zip(marks,marks[1:])]
+        assert min(r[cuts[1:]])>5000
+        for n,(l,h) in enumerate(zip(marks,marks[1:])):
+            u=y[l,3:]-dv[l]-nb.state(body,t[l],699)[3:]
+            clearance=min(out[cuts[n]:cuts[n+1],48+body-601])-nb.RADII[body]
+            legs.append(dict(case=code,moon=events[l],pass_number=n+1,utc=nb.utc(t[l]),days=(t[h]-t[l])/D,
+                altitude_km=clearance,local_ms=1000*norm(u),excess_ms=1000*np.sqrt(max(0,u@u-2*nb.GM[body]/r[l])),
+                flyby_ms=v[l],trims_ms=sum(v[l+1:h]),transfer_ms=sum(v[l:h])))
+    return legs
+
 def audit(ref,folder,name,code):
     seed,goal=name.split('-')[-2:]
     d=baseline('returns-'+seed+'.csv')
@@ -17,18 +34,7 @@ def audit(ref,folder,name,code):
     assert norm(y[0,:3]-d['y'][i,:3])<1e-7 and norm(y[-1]-d['y'][-1])<1e-7
     assert norm(y[0,3:]-dv[0]-d['y'][i,3:]+d['dv'][i])<1e-8
     v=1000*norm(dv,axis=1)
-    legs=[]
-    for body,lo,hi in [(604,0,16),(603,16,28),(602,28,35)]:
-        r=norm(y[:,:3]-np.array([nb.state(body,s,699)[:3] for s in t]),axis=1)
-        marks=j[lo:hi+1]
-        cuts=[0]+[l+np.argmax(r[l:h+1]) for l,h in zip(marks,marks[1:])]
-        assert min(r[cuts[1:]])>5000
-        for n,(l,h) in enumerate(zip(marks,marks[1:])):
-            u=y[l,3:]-dv[l]-nb.state(body,t[l],699)[3:]
-            clearance=min(out[cuts[n]:cuts[n+1],48+body-601])-nb.RADII[body]
-            legs.append(dict(case=code,moon=events[l],pass_number=n+1,utc=nb.utc(t[l]),days=(t[h]-t[l])/D,
-                altitude_km=clearance,local_ms=1000*norm(u),excess_ms=1000*np.sqrt(max(0,u@u-2*nb.GM[body]/r[l])),
-                flyby_ms=v[l],trims_ms=sum(v[l+1:h]),transfer_ms=sum(v[l:h])))
+    legs=encounters(tail,code,[(604,0,16),(603,16,28),(602,28,35)])
     prefix=1000*sum(norm(d['dv'][:i],axis=1))
     m=out[:,48:].min(axis=0)-np.array(list(nb.RADII.values()))
     if seed not in ref.post:ref.post[seed]=screen(ref,t[-1],y[-1])

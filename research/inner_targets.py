@@ -2,7 +2,7 @@
 from inner_fit import nb,original,init,options,np,norm,json
 from saturn_capture import screen,R,unit
 
-def coast(t,x,pole):
+def coast(t,x,pole,hours=48):
     """Vectorized Enceladus-centered inertial approximation, with differential Saturn tides."""
     mu=nb.GM[602]
     def field(z,b):
@@ -10,7 +10,7 @@ def coast(t,x,pole):
         b=b[:,None]
         s=r+b
         return np.vstack((z[3:],-mu*r/norm(r,axis=0)**3-nb.GM[699]*(s/norm(s,axis=0)**3-b/norm(b)**3)))
-    path=np.array([nb.state(602,t+dt,699)[:3] for dt in range(0,172801,30)])
+    path=np.array([nb.state(602,t+dt,699)[:3] for dt in range(0,3600*hours+1,30)])
     idx=np.arange(len(x))
     z=x.T
     visits=np.zeros(len(x),int)
