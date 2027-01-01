@@ -9,11 +9,11 @@ def joins(folder,tag):
     return [q for key in GRID for q in json.loads((folder/('joins-'+key+'.json')).read_text())
             if q['tag']==tag and q['safe']]
 
-def mesh(batch,d):
+def mesh(batch,d,terminal='Enceladus'):
     # Insert integration nodes on long coasts. Preserve every original impulse.
     t,y=d['t'],d['y']
     events=d['events'].copy()
-    events[-1]='Enceladus'
+    events[-1]=terminal
     idx=np.array([i for i,name in enumerate(events) if name in nb.MOONS])
     bodies=np.array([nb.MOONS[events[i]] for i in idx])
     spacing=np.repeat(np.diff(t[idx])/np.maximum(8,np.ceil(np.diff(t[idx])/

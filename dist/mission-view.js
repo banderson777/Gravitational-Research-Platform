@@ -860,6 +860,40 @@ const SolarMissionView=(()=>{
  function connectedTour(x){
   const B=SaturnBudget;
   if(!EnceladusCheck.matches(x))return;
+  const rhea=add(analysis,'section',undefined,'md-validation md-rhea');
+  add(rhea,'h3','Rhea returns and Enceladus capture');
+  add(rhea,'p','28 October 2038 launch · Saturn 30 days early · 12 extra Titan periods. Compare the same cruise and final Tethys approach across Rhea sequences. The mass and cap below apply to every case. All keep 905 m/s for operations, landing and margin.');
+  const optionsRhea=add(rhea,'div',undefined,'md-test-fields');
+  const returns=field(optionsRhea,'encRhea','Rhea search',[['fuel','Lowest cost'],['reference','Previous joint tour'],['original','Refit original ratios'],['fewest','Fewest tour burns']]);
+  const capture=field(optionsRhea,'encCapture','Enceladus arrival',[['powered','Powered · 25 × 45 km'],['temporary','Temporary · 48 h test']]);
+  const outputRhea=add(rhea,'div',undefined,'md-budget-body');
+  outputRhea.setAttribute('aria-live','polite');
+  function showRhea(){
+   const s=study.rhea=B.rheaStudy(x,p),q=s.picked,box=outputRhea,b=s.arrivals[0],f=v=>fmt(v,1);
+   box.replaceChildren();
+   add(box,'div',(q.within_budget?'Remaining ':'Shortfall ')+f(Math.abs(q.margin_ms))+' m/s · '+f(q.required_ms)+' m/s required','md-verdict');
+   add(box,'strong','Powered '+f(q.powered_ms)+' m/s · Temporary capture '+f(q.temporary_ms)+' m/s');
+   add(box,'p','Rhea changes save '+f(s.baseline_ms-q.powered_ms)+' m/s against the previous '+f(s.baseline_ms)+' m/s tour. The selected case uses '+f(q.through_ms)+' m/s before reserves. Earth injection is separate.');
+   add(box,'p','Early '+q.early+' · Middle '+q.middle+' · Late '+q.late+'. Ratios give Rhea periods to spacecraft revolutions in the starting design.');
+   if(q.capture==='temporary')add(box,'p','The final '+f(q.approach_replaced_ms)+' m/s of burns, including insertion, are replaced by a '+f(q.trim_ms)+' m/s retargeting burn and a '+f(q.match_ms)+' m/s velocity match. The spacecraft then coasts for '+f(b.lead_h)+' hours to the polar pass.');
+   const compare=add(box,'details');add(compare,'summary','Compare Rhea sequences and burn counts');
+   add(compare,'p',s.candidates+' candidate blocks · '+s.fitted+' fitted against JPL ephemerides · '+s.rows.length+' schedules including joint refits. Burn counts cover the powered tour from Titan through the approach. All costs include reserves.');
+   table(['Early ratios','Middle ratios','Late ratios','Joint refit','Burns','Selected arrival · m/s'],s.leaders.map(r=>[(q===r?'● ':'')+r.early,r.middle,r.late,r.refit?'Yes':'No',r.powered_tour_burns,f(r.required_ms)]),compare);
+   add(box,'strong','Can tides from Saturn replace insertion?');
+   add(box,'p','Skipping the burn at '+f(s.direct.speed)+' m/s exceeds local escape speed ('+f(s.direct.escape)+' m/s). The spacecraft climbs past 1,250 km altitude in '+f(s.direct.hours*60)+' minutes.');
+   add(box,'p','With a slower approach, the best temporary capture gives '+b.visits+' south-polar visits in 48 hours, starting '+b.delay_h+' hours later. Reaching it costs '+f(b.penalty_ms)+' m/s extra. Long-term stability and landing access remain untested.');
+   const detail=add(box,'details');add(detail,'summary','Inspect temporary capture and energy changes');
+   add(detail,'p',fmt(s.stats.samples,0)+' three-body seeds → '+s.stats.positive+' incoming candidates → '+s.tested+' moving-moon trials → '+s.arrivals.length+' linked arrivals. Each row uses the cheapest of its tested approaches. The search found '+s.patches+' valid connections in total.');
+   table(['Delay · h','Retarget · m/s','Match · m/s','Altitude · km','Visits','Full · m/s'],s.arrivals.map(r=>[r.delay_h,f(r.trim_ms),f(r.match_ms),f(r.min_km)+'–'+f(r.max_km),r.visits,f(r.required_ms)]),detail);
+   add(detail,'p','For the cheapest approach, specific energy relative to Enceladus changes from +'+f(b.incoming_Jkg)+' J/kg outside the '+f(s.stats.hill)+' km reference Hill radius to '+f(b.polar_Jkg)+' J/kg at the pole without another burn. The test requires at least two visits south of 75° S and 48 hours at altitudes of 10–1,250 km. The altitude ranges use the nominal polar states.');
+   const buttons=add(box,'div',undefined,'md-flight-buttons');
+   add(buttons,'button','Export Rhea search CSV').onclick=()=>{if(!dirty)csv(s.rows,'rhea');};
+   add(buttons,'button','Export capture CSV').onclick=()=>{if(!dirty)csv(s.arrivals,'temporary-capture');};
+   add(box,'a','Lowest-cost powered trajectory ↗').href=s.trace;
+   add(box,'a','Capture states and rejected trials ↗').href=s.survey;
+   add(box,'a','Search method and limits ↗').href=s.method;
+   metrics([['Launch',M.iso(x.r.launch)],['Arrival',q.capture==='powered'?'Powered':'48 h coast'],['Full mission',f(q.required_ms)+' m/s'],['Full margin',f(q.margin_ms)+' m/s']]);
+  }
   const joint=add(analysis,'section',undefined,'md-validation md-joint');
   add(joint,'h3','Joint cruise and moon tour');
   add(joint,'p','28 October 2038 launch · Compare unpowered Jupiter passes, Saturn approaches and moon flybys. Each precomputed route includes all corrections and protects 905 m/s for operations, landing and margin. The mass and mission cap settings below apply here.');
@@ -954,7 +988,7 @@ const SolarMissionView=(()=>{
   add(el,'h3','Connected Saturn tour · 3D multiple shooting');
   add(el,'p','Three precomputed optimizations join all 58 legs from the first Titan flyby to a 25 km polar orbit target. Change the fuel assumptions to compare them. Dates and flyby geometry were solved offline.');
   const inputs=add(el,'div',undefined,'md-test-fields');
-  const controls=[goal,cruise,order,sequence,apo,
+  const controls=[returns,capture,goal,cruise,order,sequence,apo,
    field(inputs,'encCase','Trajectory',[['auto','Lowest Δv'],...Object.entries(B.names)]),
    field(inputs,'encScope','Budget scope',[['mission','Full mission'],['orbit','Arrival + targeting'],['arrival','Insertion only']]),
    field(inputs,'encCap','Mission cap · m/s'),field(inputs,'encIsp','Specific impulse · s'),
@@ -968,6 +1002,7 @@ const SolarMissionView=(()=>{
    showOptions();
    showArrival();
    showJoint();
+   showRhea();
    content.replaceChildren();
    const para=(s,c)=>add(content,'p',s,c);
    msg.textContent=(v.passed?'Within the selected budget':'Over the selected budget')+' by '+fmt(Math.abs(v.margin_ms),1)+' m/s · '+v.case_name;

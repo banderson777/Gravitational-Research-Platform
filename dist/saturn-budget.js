@@ -111,6 +111,34 @@ const SaturnBudget=(()=>{
   return {picked,summary,stages,rows,baseline_ms:baseline,trace,
     boundaries:root+'joint-boundaries.json',method:root+'joint-tour.md'};
  }
- return {run,names,phases,root,alternatives,sequences,arrivalStudy,cruiseNames,jointStudy};
+ const rhea=node?require('./rhea-data'):RheaData;
+ function rheaStudy(x,p){
+  const budget=run(x,p);
+  if(!budget)return null;
+  const limit=budget.picked.available_ms,reserve=phases.mission;
+  const baseline=rhea.rows[0].through+reserve;
+  const {links,stats,direct,tested,candidates,fitted,patches}=rhea;
+  const link=p.encCapture==='temporary'?links[0]:null;
+  const rows=rhea.rows.map(r=>{
+   const [early,middle,late]=r.blocks.map(b=>rhea.sequences[b]);
+   const powered=r.through+reserve,total=powered+(link?.change??0);
+   return {id:r.id,early,middle,late,refit:r.refit,changed:r.changed,
+    capture:link?'temporary':'powered',delay_h:link?.delay??0,
+    through_ms:total-reserve,reserve_ms:reserve,required_ms:total,available_ms:limit,margin_ms:limit-total,
+    within_budget:total<=limit,saving_ms:baseline-total,powered_ms:powered,temporary_ms:powered+links[0].change,
+    powered_tour_burns:r.burns,insertion_ms:link?0:rhea.insertion,approach_replaced_ms:link?.removed??0,
+    trim_ms:link?.trim??0,match_ms:link?.match??0};
+  });
+  const ranked=rows.slice().sort((a,b)=>a.required_ms-b.required_ms);
+  const fewest=ranked.reduce((a,b)=>a.powered_tour_burns<=b.powered_tour_burns?a:b);
+  const picked=({reference:rows[0],fewest,original:ranked.find(r=>!r.changed)})[p.encRhea]??ranked[0];
+  const arrivals=links.map(q=>({seed:q.id,delay_h:q.delay,visits:q.south,hours:q.hours,min_km:q.low,max_km:q.high,
+   incoming_Jkg:q.incoming,polar_Jkg:q.energy,lead_h:(q.epoch-q.entry)/3600,trim_ms:q.trim,match_ms:q.match,
+   replaced_ms:q.removed,penalty_ms:q.change,required_ms:picked.powered_ms+q.change,margin_ms:limit-picked.powered_ms-q.change}));
+  return {picked,rows,leaders:[...new Set([picked,rows[0],ranked.find(r=>!r.changed),fewest,...ranked.slice(0,4)])],
+   baseline_ms:baseline,stats,direct,tested,arrivals,candidates,fitted,patches,
+   method:root+'rhea.md',trace:root+'rhea-best.csv',survey:root+'ballistic.json'};
+ }
+ return {rheaStudy,run,names,phases,root,alternatives,sequences,arrivalStudy,cruiseNames,jointStudy};
 })();
 if(typeof module==='object')module.exports=SaturnBudget;

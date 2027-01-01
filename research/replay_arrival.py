@@ -32,7 +32,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('--kernels',type=Path,required=True)
     p.add_argument('--folder',type=Path,default=nb.ROOT/'research')
-    p.add_argument('--prefix',choices=['arrival','joint'],default='arrival')
+    p.add_argument('--prefix',choices=['arrival','joint','rhea'],default='arrival')
     p.add_argument('ids',nargs='+')
     args=p.parse_args()
     args.input,args.grid=None,1800

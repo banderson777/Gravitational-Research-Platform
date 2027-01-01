@@ -39,13 +39,16 @@ class Batch:
             raise ValueError('Invalid segment duration, singular state or uncovered ephemeris')
         return out
 
-def orbit(plan,ts):
+def orbit(plan,ts,boundaries=None):
     # Build bounded Kepler arcs for initial guesses only, matching each end
     # to its finite periapsis in the real instantaneous moon frame.
     epochs,states,marks,bodies = [],[],[],[]
     for j,s in enumerate(plan['steps']):
         t,i,initial,kick = nb.encounter(plan,ts,j)
         end,k,target,_ = nb.encounter(plan,ts,j+1)
+        if boundaries is not None:
+            if j==0:initial[:3]=boundaries[0][:3]
+            if j+1==len(plan['steps']):target=boundaries[1].copy()
         marks.append(len(epochs))
         bodies.append(i)
         b = nb.state(i,t,699)
