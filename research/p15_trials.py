@@ -99,6 +99,7 @@ def lengths(a):
     return np.sqrt(np.einsum('ij,ij->i',a,a))
 def trial(folder,model,case,count,protection=None):
     force,sigma,delay,p,precomp,filtered=CASES[case]
+    instruments=getattr(protection,'measure',None)
     seed=SEED
     if protection:
         assert case=='compound'
@@ -130,7 +131,9 @@ def trial(folder,model,case,count,protection=None):
         u=rng.random((count,2))
         reading=state+z[:,:6]*obs+bias
         estimate=reading
-        if filtered:
+        if instruments:
+            estimate,covariance=instruments(k,state,predicted,covariance,reading,blind=missing.random(count)<.05)
+        elif filtered:
             L=np.linalg.solve(covariance+measurement,covariance.T).T
             estimate=predicted+(reading-predicted)@L.T
             if outage_window and k:
@@ -178,14 +181,21 @@ def trial(folder,model,case,count,protection=None):
         shifted=state.copy()
         shifted[:,:3]+=executed[:,None]*err[:3]-late[:,None]*delay*burned
         shifted[:,3:]+=burned-cmd+executed[:,None]*(cmd-base+err[3:6])
+        extension=0.
+        if instruments and k==split:
+            delta,extension=protection.partial(active,executed)
+            shifted+=delta
+            estimate+=delta
         if filtered:
             # Telemetry reports whether the engine fired. Magnitude and
             # pointing errors remain unknown until the next observation.
             sent=wanted*(fired*executed/np.maximum(speed,1.e-16))[:,None]
+            if instruments:sent=protection.telemetry(burned,sent)
             estimate[:,:3]+=executed[:,None]*err[:3]-late[:,None]*delay*sent
             estimate[:,3:]+=sent-cmd+executed[:,None]*(cmd-base+err[3:6])
             predicted=estimate@phi.T+model['drift'][k]
             q=max(.00015,norm(base)*(.00065 if norm(base)>.3 else .011))
+            if instruments:q=protection.process(base)
             covariance=phi@(covariance+np.diag([0.]*3+[q*q]*3))@phi.T
             if protection and protection.aid:
                 g=np.vstack([np.eye(3)*(.5*dt*dt),np.eye(3)*dt])
@@ -213,8 +223,8 @@ def trial(folder,model,case,count,protection=None):
             reason[ids]=code
             active[ids]=False
         if protection:fail(protection.failed,'propulsion')
-        fail((duration*.5>dt)|(prior_end>model['t'][k]-.5*duration),'schedule')
-        prior_end=model['t'][k]+.5*duration+late*delay
+        fail((duration*.5+extension+late*delay>dt)|(prior_end>model['t'][k]-.5*duration),'schedule')
+        prior_end=model['t'][k]+.5*duration+late*delay+extension
         fail(lengths(feedback)>5.,'control')
         fail(~np.isfinite(excursion)|(excursion>250000),'envelope')
         fail((local>model['corridor'][k]).any(axis=1),'orbit' if k>=split else 'clearance')

@@ -980,6 +980,45 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
   assert.throws(()=>R.run(win,{...p,encProtection:'unknown'}));
   console.log('P15 redundancy search, independent validation, blackout and mass-adjusted reserves passed.');
  }
+ {
+  const T=require('./dist/p15-technology'),D=require('./dist/p15-technology-data'),s=T.run(win,p);
+  assert.equal(T.run(a.ranked.find(x=>m.iso(x.r.launch).startsWith('2039')),p),null);
+  assert.equal(s.rows.length,30);assert.equal(s.burns.length,90);
+  const by=Object.fromEntries(s.rows.map(r=>[r.id,r]));
+  assert.equal(s.picked.successes,1178);assert.equal(s.picked.early,784);
+  assert.equal(by.pair.range_gates,180);assert.equal(by.short.range_gates,0);assert.equal(by.range_only.optical_gates,0);
+  assert.equal(by.long.range_gates,360);assert.equal(by.approach.range_gates,0);
+  assert.equal(by.confirm.successes,4826);assert.equal(by.confirm_shared.successes,4697);
+  assert.notEqual(by.confirm.seed,s.seed);near(by.confirm.lower95,.960678899,1e-8);
+  assert(by.confirm.meets_target&&!by.confirm_shared.meets_target&&!by.heritage.meets_target);
+  assert.equal(s.rows.reduce((a,r)=>a+r.n,0),66000);
+  for(const r of s.rows){
+   assert.equal(r.successes,D.cases[r.id].reference_passes);
+   assert.equal(r.successes+Object.keys(T.failures).reduce((n,k)=>n+r[k],0),r.n);
+   assert.equal(r.meets_target,r.lower95>=.95);
+   let pass=0;
+   for(const [tour,keep,eq,code,gate,index] of D.trials[r.id]){
+    assert(index>=-1&&index<45&&eq>=tour+keep-1);
+    if(code){assert(D.stops[gate]);continue;}
+    const total=eq/1000+(275-Math.min(16.4,keep/1000))*326/220+630;
+    if(tour+Math.max(keep-16400,0)<1497000&&6610*Math.exp(-total/(326*9.80665))>2690+r.extra_kg)pass++;
+   }
+   assert.equal(pass,r.successes);
+  }
+  for(const b of s.burns){
+   const loss=b.loss/(b.force_n===445?1:2);
+   near(b.extension_s,loss*Math.min(b.recovery_s??Infinity,(1-b.onset)*b.nominal_s/(1-loss)),1e-8);
+   assert(b.step_error_m<6);
+  }
+  const v=T.run(win,{...p,encTech:'confirm'});
+  assert.equal(v.buckets.length,9);assert.equal(v.buckets.reduce((a,b)=>a+b.n,0),v.picked.insertions);
+  assert.equal(v.samples.filter(u=>u.status==='pass').length,4826);
+  assert.equal(T.run(win,{...p,encTech:'healthy'}).buckets.length,0);
+  assert.equal(T.run(win,{...p,encChainExtra:'50'}).picked.successes,0);
+  const legacy={...p};delete legacy.encTech;assert.equal(m.check(legacy).encTech,'pair');
+  assert.throws(()=>T.run(win,{...p,encTech:'unknown'}));
+  console.log('P15 measured geometry, partial thrust response, budgets and held-out tracking cases passed.');
+ }
  const bounds=require('./research/joint-boundaries.json');
  assert.equal(bounds.links.length,84);assert.equal(Object.keys(bounds.cruises).length,7);
  for(const [k,cr] of Object.entries(bounds.cruises)){

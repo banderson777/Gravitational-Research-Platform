@@ -860,6 +860,56 @@ const SolarMissionView=(()=>{
  function connectedTour(x){
   const B=SaturnBudget;
   if(!EnceladusCheck.matches(x))return;
+  const tech=add(analysis,'section',undefined,'md-validation md-technology');
+  add(tech,'h3','P15 · Flight technology during communications outages');
+  add(tech,'p','Can a spacecraft navigate on its own and finish a partially failed insertion burn? Follow the Saturn tour through 30 days in Enceladus orbit. The camera measures direction and the altimeter measures height. Velocity must be estimated from motion during a blackout.');
+  const tChoice=field(add(tech,'div',undefined,'md-test-fields'),'encTech','Hardware and outage scenario',Object.entries(P15Technology.labels));
+  const tBox=add(tech,'div',undefined,'md-budget-body');
+  tBox.setAttribute('aria-live','polite');
+  function showTechnology(){
+   const s=study.p15Technology=P15Technology.run(x,p),r=s.picked,box=tBox;
+   const pct=v=>v==null?'—':fmt(v*100,2)+'%',f=v=>v==null?'—':fmt(v,2);
+   box.replaceChildren();
+   add(box,'div',(r.meets_target?'Meets 95% target':'Below 95% target')+' · '+r.successes+' of '+r.n+' passed · '+pct(r.rate),'md-verdict');
+   const meter=add(box,'div',undefined,'md-fuel');
+   add(meter,'strong','One-sided 95% lower confidence bound · '+pct(r.lower95));
+   const bar=add(meter,'div',undefined,'md-fuel-bar'),seg=add(bar,'span');
+   seg.style.width=100*r.lower95+'%';seg.style.setProperty('--segment',r.meets_target?'#44c6be':'#f4b56f');
+   add(bar,'i').style.left='95%';
+   add(meter,'p',r.early+' trials stopped before insertion. Median remaining margin among completed trajectories · '+f(r.median_ms)+' m/s. Fifth percentile · '+f(r.p05_ms)+' m/s.');
+   add(box,'strong',(r.force===445?'1 × 445':'2 × 645')+' N firing · '+r.spare+' spare · '+(!r.response?'healthy insertion':r.spare?r.response+' s to replace a degraded engine':'reduced thrust until cutoff'));
+   add(box,'p',(r.days?r.days+' days without Earth tracking '+(r.center?'during the early tour. ':'centered on insertion. '):'No extended outage. ')+(r.passes?r.passes+' ground opportunities per update outside the outage, each with a 5% initial miss risk. ':'All scheduled fixes outside the outage arrive. ')+(r.shared?'A shared fault blocks the backup after 10% of first misses. ':'')+r.extra_kg+' kg added at fixed wet mass.');
+   add(box,'p','Camera error · '+r.pixel+' pixel · map scale · '+r.floor+' m · '+({none:'no ranging',ola:'0.2–7.5 km lidar',lola:'20–70 km altimeter'})[r.laser]+'. During the scheduled outage, '+r.optical_gates+' of '+r.gates+' updates have camera geometry and '+r.range_gates+' allow a range measurement.');
+   add(box,'p','Among '+r.insertions+' insertion ignitions, the 95th percentile pre-burn errors were '+f(r.position95_m)+' m and '+f(r.velocity95_mm_s)+' mm/s. '+r.extended+' burns continued at reduced thrust without a successful swap.');
+   add(box,'strong','Independent validation · 30 days offline, 5 s switch');
+   add(box,'p','Two tracking opportunities outside the outage. Select a row to inspect its 5,000 fresh trials. The confidence bound covers sampling uncertainty only.');
+   const jump=q=>{const b=document.createElement('button');b.textContent=q.label;b.onclick=()=>{tChoice.value=q.id;update(false);};return b;};
+   const compare=(el,rows)=>table(['Scenario','Pass rate','Lower bound','Before insertion · losses','Median m/s'],rows.map(q=>[jump(q),pct(q.rate),pct(q.lower95),q.early,f(q.median_ms)]),el);
+   compare(box,s.rows.filter(q=>q.id.startsWith('confirm')));
+   const comparison=add(box,'details');add(comparison,'summary','Compare 28 screening cases and inspect failures');
+   add(comparison,'p','Each screen uses 2,000 matched draws. Unless varied, the study assumes a 30-day blackout, one ground opportunity outside it, a 30 s switch and two active engines. Perfect outside means every scheduled ground fix outside the outage arrives.');
+   compare(comparison,s.rows.filter(q=>!q.id.startsWith('confirm')));
+   add(comparison,'p','Selected case · '+Object.entries(P15Technology.failures).map(([k,label])=>label+' '+r[k]).join(' / '));
+   if(r.response){
+    const burns=add(box,'details');add(burns,'summary','Inspect partial engine failures by onset and severity');
+    add(burns,'p','One engine loses 25–75% of its thrust. The spacecraft extends the burn to deliver the scheduled impulse. These rates include only trials that ignited at insertion. The overall test also counts earlier losses.');
+    table(['Onset','Loss on one engine','Ignitions','Passed','Lower bound','Median extension · s'],s.buckets.map(q=>[pct(q.onset),pct(q.loss),q.n,pct(q.rate),pct(q.lower95),f(q.median_extension_s)]),burns);
+   }
+   const evidence=add(box,'details');add(evidence,'summary','Which capabilities have flown?');
+   for(const [source,url,description] of [
+    ['Cassini imaging','https://pds-imaging.jpl.nasa.gov/documentation/iss_data_user_guide_180916.pdf','Camera scale informs the synthetic bearings. Center-finding error and map registration are assumed.'],
+    ['OSIRIS-REx navigation','https://ntrs.nasa.gov/citations/20210025791','Bennu proximity operations illustrate navigation with mapped terrain. Performance at Enceladus remains open.'],
+    ['LRO altimetry','https://science.nasa.gov/wp-content/uploads/2024/01/lro-space-science-paper.pdf#page=7','The reference laser uses the lunar instrument range window. Terrain and plume returns need testing.'],
+    ['Cassini propulsion','https://science.nasa.gov/mission/cassini/engine/','Cassini carried one active and one backup main engine.'],
+    ['Juno propulsion','https://www.jpl.nasa.gov/news/press_kits/juno/spacecraft/','Juno used a 645 N engine. The paired installation and switch delays here are hypothetical.']
+   ]){const line=add(evidence,'p');add(line,'a',source+' ↗').href=url;line.append(' · '+description);}
+   add(box,'p','Shared budget · '+r.cap_ms+' m/s cap · '+r.reserve_ms+' m/s protected. Finite-thrust responses use N-body propagation. Trial deviations are linearized. Flight reliability has yet to be demonstrated.');
+   const buttons=add(box,'div',undefined,'md-flight-buttons');
+   for(const [label,rows,name] of [['Export hardware cases',s.rows,'cases'],['Export hardware trials',s.samples,r.id],['Export partial burns',s.burns,'burns'],['Export fault groups',s.buckets,'groups']])
+    if(rows.length)add(buttons,'button',label).onclick=()=>{if(!dirty)csv(rows,'p15-technology-'+name);};
+   add(box,'a','Flight evidence, model limits and reproduction ↗').href=B.root+'p15-technology.md';
+   metrics([['Mission success',pct(r.rate)],['Lower bound',pct(r.lower95)],['Before insertion',r.early+' losses'],['Median margin',f(r.median_ms)+' m/s']]);
+  }
   const protect=add(analysis,'section',undefined,'md-validation md-protection');
   add(protect,'h3','P15 · Autonomous recovery under combined stress');
   add(protect,'p','Compare 48 engine, guidance and navigation designs. The selected design faces 3,000 new trials per scenario, from Saturn capture through 30 days in Enceladus orbit. Every trial includes large burn errors, tracking bias, missing observations and tenfold acceleration uncertainty.');
@@ -1324,7 +1374,7 @@ const SolarMissionView=(()=>{
   add(el,'h3','Connected Saturn tour · 3D multiple shooting');
   add(el,'p','Three precomputed optimizations join all 58 legs from the first Titan flyby to a 25 km polar orbit target. Change the fuel assumptions to compare them. Dates and flyby geometry were solved offline.');
   const inputs=add(el,'div',undefined,'md-test-fields');
-  const controls=[protection,pCase,cGoal,cNoise,cExtra,mGoal,mAllowance,bGoal,bReserve,linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
+  const controls=[tChoice,protection,pCase,cGoal,cNoise,cExtra,mGoal,mAllowance,bGoal,bReserve,linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
    field(inputs,'encCase','Trajectory',[['auto','Lowest Δv'],...Object.entries(B.names)]),
    field(inputs,'encScope','Budget scope',[['mission','Full mission'],['orbit','Arrival + targeting'],['arrival','Insertion only']]),
    field(inputs,'encCap','Mission cap · m/s'),field(inputs,'encIsp','Specific impulse · s'),
@@ -1347,6 +1397,7 @@ const SolarMissionView=(()=>{
    showChain();
    showFlight();
    showProtection();
+   showTechnology();
    content.replaceChildren();
    const para=(s,c)=>add(content,'p',s,c);
    msg.textContent=(v.passed?'Within the selected budget':'Over the selected budget')+' by '+fmt(Math.abs(v.margin_ms),1)+' m/s · '+v.case_name;
