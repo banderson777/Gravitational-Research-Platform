@@ -50,7 +50,7 @@ class Dual(Network):
         assert self.out[k] and not self.ground[k]
         return super().measure(k,state,predicted,covariance,np.full_like(reading,np.nan),blind)
 
-    def receive(self,k,ref):
+    def paths(self,k):
         # Loss blocks persist with probability .8 per fix. Common cause is
         # assigned once per radio episode and persists until that episode ends.
         old=self.down
@@ -62,6 +62,10 @@ class Dual(Network):
         radio=~self.down & ~self.window[k]
         optical=(self.down & ~self.laser_down & ~self.link_shared & ~(start & self.cold)
                  & self.in_reach[k] & self.backup_link & ~self.window[k])
+        return radio,optical,self.link_shared & ~self.window[k]
+
+    def receive(self,k,ref):
+        radio,optical,blocked=self.paths(k)
         contact=radio|optical
         # Coarse network-time acquisition only. A two-way time tag estimates
         # common phase and slope after lock. No resetting one-way range errors.
@@ -81,7 +85,7 @@ class Dual(Network):
         # Include time through the following coast for a missed update.
         end=self.ends[k]
         self.longest=np.maximum(self.longest,np.where(active&~received,end-self.last,0.))
-        obs=np.column_stack((radio&received,optical&received,~contact,lost,self.link_shared&~self.window[k]))
+        obs=np.column_stack((radio&received,optical&received,~contact,lost,blocked))
         self.counts+=obs*active[:,None]
         self.timeline.append([round(self.day[k],7),int(active.sum()),*map(int,obs[active].sum(0))])
         return received

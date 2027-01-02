@@ -1137,6 +1137,51 @@ for(const times of multi.times)assert.equal(m.evaluate(q,times).assists.length,2
   assert.throws(()=>H.run(win,{...p,encHoldover:'bad'}));
   console.log('Dual-link outages, time acquisition, observation accounting and 48,000 fuel gates passed.');
  }
+ {
+  const I=require('./dist/p15-isolation'),D=require('./dist/p15-isolation-data'),s=I.run(win,p);
+  const by=Object.fromEntries(s.rows.map(r=>[r.id,r]));
+  assert.equal(I.run(a.ranked.find(x=>m.iso(x.r.launch).startsWith('2039')),p),null);
+  assert.equal(s.rows.length,8);assert.equal(s.screen.length,24);
+  assert.equal(s.winner,'s17');assert.equal(s.picked.successes,3858);near(s.picked.lower95,.9593650141,1e-8);
+  assert.equal(by.baseline.successes,3658);assert.equal(by.persistent.successes,3747);
+  assert(s.picked.meets_target&&!by.persistent.meets_target&&!by.single.meets_target&&!by.unpowered.meets_target);
+  assert(by.unpowered.rate>.95&&by.unpowered.powered===0&&by.persistent.restored===0);
+  assert.equal(s.history.filter(q=>q.forced).length,13);
+  assert.equal(s.picked.restored,32771);
+  assert.equal(s.picked.powered,13314);
+  assert.equal(s.picked.denied,440);
+  assert.equal(s.picked.extra_kg,128);
+  for(const k of ['wh','scan_rate','coverage','frames'])assert.equal(s.picked[k],s.screen[0][k]);
+  assert.notEqual(s.picked.seed,s.screen[0].seed);
+  assert.deepEqual([...s.screen].sort((a,b)=>b.successes-a.successes||a.extra_kg-b.extra_kg||a.frames-b.frames||a.id.localeCompare(b.id)),s.screen);
+  for(const r of [...s.rows,...s.screen]){
+   assert.equal(r.n,r.rank?800:4000);assert.equal(r.earth,0);assert.equal(r.common,.1);
+   assert.equal(r.successes,D.cases[r.id].reference_passes);
+   assert(r.powered<=r.restored&&r.shared<=r.starts&&r.denied<=r.blocked);
+   let pass=0;
+   for(const v of D.trials[r.id]){
+    const [tour,keep,eq,code,gate]=v;
+    const cost=eq/1000+(275-Math.min(16.4,keep/1000))*326/220+630;
+    if(!code&&tour+Math.max(0,keep-16400)<1497000&&6610*Math.exp(-cost/(326*9.80665))>2690+r.extra_kg)pass++;
+    assert.equal(v[8]+v[9]+v[10]+v[11],Math.min(gate+1,2388));
+    assert(v[16]<=v[15]&&v[15]<=v[9]+v[11]&&v[17]<=v[12]);
+   }
+   assert.equal(pass,r.successes);
+   if(r.rank)continue;
+   const trace=D.history[r.id];assert.equal(trace.length,2388);
+   for(const [i,[active,rf,op,dark,late,blocked,starts,shared,recovered,powered,denied]] of trace.entries()){
+    assert.equal(active,rf+op+dark+late);assert(denied<=blocked&&powered<=recovered);
+    if(Math.abs(D.days[i]-r.center)<15){
+     assert.equal(active,dark);assert.equal(recovered,0);
+    }
+   }
+   for(let j=0;j<10;j++)assert.equal(trace.reduce((t,q)=>t+q[j+1],0),D.trials[r.id].reduce((t,q)=>t+q[j+8],0));
+  }
+  const limited=I.run(win,{...p,encIsolation:'before',encChainExtra:'50'});
+  assert(limited.picked.successes<by.before.successes);assert.equal(limited.screen[0].id,s.winner);
+  assert.throws(()=>I.run(win,{...p,encIsolation:'s00'}));
+  console.log('Fault containment, blackout windows, observation totals and all 51,200 trial budgets passed.');
+ }
  const bounds=require('./research/joint-boundaries.json');
  assert.equal(bounds.links.length,84);assert.equal(Object.keys(bounds.cruises).length,7);
  for(const [k,cr] of Object.entries(bounds.cruises)){

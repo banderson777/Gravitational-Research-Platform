@@ -860,6 +860,42 @@ const SolarMissionView=(()=>{
  function connectedTour(x){
   const B=SaturnBudget;
   if(!EnceladusCheck.matches(x))return;
+  const iPanel=add(analysis,'section',undefined,'md-validation md-isolation');
+  add(iPanel,'h3','P15 · Fault isolation during a 30-day blackout');
+  add(iPanel,'p','All four radio paths drop together. Ten percent of radio outages initially disable optical reception too. The spacecraft must also cross a 30-day gap with zero relay fixes and complete the tour and 30 days in orbit without Earth tracking.');
+  const iChoice=field(add(iPanel,'div',undefined,'md-test-fields'),'encIsolation','Recovery experiment',Object.entries(P15Isolation.labels));
+  const iBox=add(iPanel,'div',undefined,'md-budget-body');
+  iBox.setAttribute('aria-live','polite');
+  function showIsolation(){
+   const s=study.p15Isolation=P15Isolation.run(x,p),r=s.picked,box=iBox;
+   const pct=v=>fmt(v*100,2)+'%',f=v=>v==null?'—':fmt(v,2),n=v=>fmt(v,0);
+   box.replaceChildren();
+   add(box,'div',(r.meets_target?'Meets 95% target':'Below 95% target')+' · '+r.successes+' of '+r.n+' passed · '+pct(r.rate),'md-verdict');
+   const meter=add(box,'div',undefined,'md-fuel');
+   add(meter,'strong','One-sided 95% lower confidence bound · '+pct(r.lower95));
+   const bar=add(meter,'div',undefined,'md-fuel-bar'),seg=add(bar,'span');
+   seg.style.width=100*r.lower95+'%';seg.style.setProperty('--segment',r.meets_target?'#44c6be':'#f4b56f');
+   add(bar,'i').style.left='95%';
+   add(meter,'p',r.early+' losses before insertion. Median margin among finishers · '+f(r.median_ms)+' m/s. Protected budget · '+r.reserve_ms+' m/s. Total added hardware · '+r.extra_kg+' kg.');
+   table(['Reserve power','Search rate','Fault isolation','Images per moon'],[[r.wh+' Wh',r.scan_rate+' µrad²/s',pct(r.coverage),r.frames]],box);
+   const dark=s.history.filter(q=>q.forced);
+   add(box,'p','Blackout centered '+n(-r.center)+' days before insertion · '+dark.length+' checkpoints · '+n(dark.reduce((t,q)=>t+q.radio+q.optical,0))+' relay fixes. Onboard moon images, inertial sensing, clock holdover and trajectory prediction continue.');
+   add(box,'strong','Recovery across all active trials');
+   add(box,'p',n(r.shared)+' of '+n(r.starts)+' radio outage episodes affected both channels. '+(r.persistent?'This stress test disables recovery for the entire shared episode. ':r.coverage?'Recovery requires successful diagnosis, optical reacquisition and sufficient power. ':'The original system must wait for the shared outage to end. ')+'Restored opportunities still require clock lock.');
+   table(['Optical opportunities restored','On reserve power','Energy shortfalls','Clock misses'],[[n(r.restored),n(r.powered),n(r.denied),n(r.late)]],box);
+   add(box,'strong','Independent validation · 4,000 trials per row');
+   const jump=q=>{const b=document.createElement('button');b.textContent=q.label;b.onclick=()=>{iChoice.value=q.id;update(false);};return b;};
+   table(['Configuration','Passed','Lower bound','Lost before insertion','Meets target'],s.rows.map(q=>[jump(q),pct(q.rate),pct(q.lower95),q.early,q.meets_target?'Yes':'No']),box);
+   const search=add(box,'details');add(search,'summary','Review the 24 designs and their original ranking');
+   add(search,'p','Each design used the same 800 search trials. Rank uses the original budget and breaks ties by mass then frame count. Changing reserves recalculates the results and keeps the validated hardware fixed.');
+   table(['Rank','Wh','µrad²/s','Isolation','Images','Added kg','Passed'],s.screen.map(q=>[q.rank,q.wh,q.scan_rate,pct(q.coverage),q.frames,q.extra_kg,pct(q.rate)]),search);
+   add(box,'p','These confidence bounds describe sampling uncertainty. The power, pointing and fault models assume a functioning flight computer and independent navigation camera. Relay deployment, cruise and landing are excluded.');
+   const buttons=add(box,'div',undefined,'md-flight-buttons');
+   for(const [label,rows,name] of [['Export isolation cases',s.rows,'cases'],['Export isolation search',s.screen,'search'],['Export isolation trials',s.samples,r.id],['Export isolation timeline',s.history,r.id+'-timeline']])
+    add(buttons,'button',label).onclick=()=>{if(!dirty)csv(rows,'p15-isolation-'+name);};
+   add(box,'a','Fault model, assumptions and reproduction ↗').href=B.root+'p15-isolation.md';
+   metrics([['Mission success',pct(r.rate)],['Lower bound',pct(r.lower95)],['Earth fixes','0'],['Median margin',f(r.median_ms)+' m/s']]);
+  }
   const hPanel=add(analysis,'section',undefined,'md-validation md-holdover');
   add(hPanel,'h3','P15 · Dual-link outages and clock holdover');
   add(hPanel,'p','Can the spacecraft finish the Saturn tour and 30 days in orbit without Earth tracking? All four radio paths drop together. A separate optical terminal can take over. When both paths fail, the spacecraft predicts its motion using onboard dynamics, moon images, altimetry and inertial measurements where available.');
@@ -1530,7 +1566,7 @@ const SolarMissionView=(()=>{
   add(el,'h3','Connected Saturn tour · 3D multiple shooting');
   add(el,'p','Three precomputed optimizations join all 58 legs from the first Titan flyby to a 25 km polar orbit target. Change the fuel assumptions to compare them. Dates and flyby geometry were solved offline.');
   const inputs=add(el,'div',undefined,'md-test-fields');
-  const controls=[hChoice,netChoice,aChoice,tChoice,protection,pCase,cGoal,cNoise,cExtra,mGoal,mAllowance,bGoal,bReserve,linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
+  const controls=[iChoice,hChoice,netChoice,aChoice,tChoice,protection,pCase,cGoal,cNoise,cExtra,mGoal,mAllowance,bGoal,bReserve,linkedGoal,linkedReserve,priority,extra,innerMode,innerGoal,returns,capture,goal,cruise,order,sequence,apo,
    field(inputs,'encCase','Trajectory',[['auto','Lowest Δv'],...Object.entries(B.names)]),
    field(inputs,'encScope','Budget scope',[['mission','Full mission'],['orbit','Arrival + targeting'],['arrival','Insertion only']]),
    field(inputs,'encCap','Mission cap · m/s'),field(inputs,'encIsp','Specific impulse · s'),
@@ -1557,6 +1593,7 @@ const SolarMissionView=(()=>{
    showAutonomy();
    showNetwork();
    showHoldover();
+   showIsolation();
    content.replaceChildren();
    const para=(s,c)=>add(content,'p',s,c);
    msg.textContent=(v.passed?'Within the selected budget':'Over the selected budget')+' by '+fmt(Math.abs(v.margin_ms),1)+' m/s · '+v.case_name;
